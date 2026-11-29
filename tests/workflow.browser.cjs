@@ -71,7 +71,9 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   assert.equal(await page.locator('.skin-tile:visible').count(),0);
   await select('check');
   assert.equal(await page.locator('.skin-tile:visible').count(),0);
-  await page.locator('#palette-picker summary').click();
+  assert.equal(await page.locator('#palette-toggle').getAttribute('aria-expanded'),'false');
+  await page.locator('#palette-toggle').click();
+  assert.equal(await page.locator('#palette-toggle').getAttribute('aria-expanded'),'true');
   assert.equal(await page.locator('.skin-tile:visible').count(),50);
   await page.locator('#skin-filter').selectOption('Green');
   assert.equal(await page.locator('#skin-groups > section:visible').count(),1);
@@ -92,6 +94,8 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   assert.equal(await page.locator('#selected-name').textContent(),'Green 03');
   assert.equal(await page.locator('.skin-tile:visible').count(),0);
   await select('create');
+  assert.equal(await page.locator('#workflow-progress').isVisible(),false);
+  assert.match(await page.locator('#production-image-count').textContent(),/0\/25点/);
   assert.equal(await page.locator('#choose-background').isVisible(),false);
   assert.equal(await page.locator('#production-tools details').evaluate(el=>el.open),false);
   await page.locator('[data-slot="talkBackground"] .part-open').click();

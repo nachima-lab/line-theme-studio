@@ -1,3 +1,4 @@
+import {hasPartDesign} from './image-prompt.js';
 import {IMAGE_SLOTS} from './store.js';
 
 const menuOff=id=>/^menu-.+-off$/.test(id);
@@ -7,7 +8,7 @@ export function nextImage(project,exclude){
  const redo=IMAGE_SLOTS.find(slot=>slot.id!==exclude&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
  const missing=IMAGE_SLOTS.filter(slot=>slot.id!==exclude&&!images[slot.id]);
- return missing.find(slot=>Object.keys(design?.parts[slot.id]??{}).length>0)??missing[0];
+ return missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
 }
 
 export function setupProductionList({selectColorSource,toggleRedo,openPart}){
@@ -36,7 +37,9 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
    redo.type='button';
    redo.className='production-card-action';
    redo.addEventListener('click',()=>toggleRedo(id));
-   card.append(state,redo);
+   const redoHelp=document.createElement('p');
+   redoHelp.className='production-card-action redo-help';
+   card.append(state,redo,redoHelp);
    let color;
    if(menuOff(id)){
     color=document.createElement('button');
@@ -49,7 +52,7 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
     });
     card.append(color);
    }
-   cards.set(id,{card,state,redo,color});
+   cards.set(id,{card,state,redo,redoHelp,color});
   }
   previewSlot.value='talkBackground';
  }
@@ -60,14 +63,16 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')
    :'原画25点が登録済みです。確認タブで仕上がりを確認できます。';
   jump.hidden=!suggested;
-  for(const [id,{state,redo,color}] of cards){
+  for(const [id,{state,redo,redoHelp,color}] of cards){
    const registered=Boolean(project?.images[id]);
    const marked=Boolean(project?.production.design?.redo.includes(id));
-   const design=Object.keys(project?.production.design?.parts[id]??{}).length>0;
-   const text=marked&&registered?'作り直し予定':registered?'登録済み':design?'下書きあり・未登録':'未登録';
+   const design=hasPartDesign(project?.production.design?.parts[id]);
+   const text=marked&&registered?'作り直し予定':registered?'登録済み':design?'設計済み・画像未登録':'未登録';
    if(state.textContent!==text)state.textContent=text;
    redo.hidden=!registered;
-   redo.textContent=marked?'作り直し指定を解除':'作り直し予定にする';
+   redo.textContent=marked?'作り直し予定を解除':'作り直し予定にする';
+   redoHelp.hidden=!registered;
+   redoHelp.textContent=marked?'おすすめの候補に入っています。':'登録した画像を残したまま、おすすめの候補に追加します。';
    redo.setAttribute('aria-pressed',String(marked));
    if(color)color.hidden=!registered;
   }

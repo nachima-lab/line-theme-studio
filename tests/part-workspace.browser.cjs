@@ -33,16 +33,60 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await find('part-import-input').fill(pasted);
   await field(page).fill('  下書きの構図  ');
   await find('workflow-check').tap();
+  assert.equal(await find('workflow-progress').isVisible(),true);
+  await page.reload();
+  await ready(page);
+  assert.equal(await find('workflow-check').getAttribute('aria-selected'),'true');
   await find('workflow-create').tap();
+  assert.equal(await find('workflow-progress').isVisible(),false);
   assert.equal(await field(page).inputValue(),'  下書きの構図  ');
   await page.reload();
   await ready(page);
   assert.equal(await field(page).inputValue(),'  下書きの構図  ');
   assert.equal(await find('part-import-input').inputValue(),pasted);
+  await page.locator('#part-image-section').scrollIntoViewIfNeeded();
+  const scroll=await page.evaluate(()=>window.scrollY);
+  await page.evaluate(()=>sessionStorage.clear());
+  await page.reload();
+  await ready(page);
+  assert.equal(await find('workflow-create').getAttribute('aria-selected'),'true');
+  assert.equal(await field(page).inputValue(),'  下書きの構図  ');
+  assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scroll)<10);
+  // Simulate a return where both tab storage and history state were dropped.
+  await page.evaluate(()=>{
+   sessionStorage.clear();
+   history.replaceState(null,'');
+  });
+  await page.reload();
+  await ready(page);
+  assert.match(await find('part-heading').textContent(),/トーク OFF/);
+  assert.equal(await find('part-import-input').inputValue(),pasted);
+  const openedUrls=[];
+  await context.route('https://chatgpt.com/**',route=>{
+   openedUrls.push(route.request().url());
+   return route.fulfill({status:200,contentType:'text/html',body:'<title>ChatGPT navigation test</title>'});
+  });
+  const link=page.locator('#part-consultation a');
+  assert.equal(await link.getAttribute('href'),'https://chatgpt.com/');
+  assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
+  const popupOpened=page.waitForEvent('popup');
+  await link.tap();
+  const popup=await popupOpened;
+  await popup.waitForLoadState();
+  assert.deepEqual(openedUrls,['https://chatgpt.com/']);
+  await popup.close();
+  // Model Safari re-opening the app in this history entry after a same-tab excursion.
+  await page.goto('https://chatgpt.com/');
+  await page.goBack();
+  await ready(page);
+  assert.equal(await field(page).inputValue(),'  下書きの構図  ');
+  assert.equal(await find('part-import-input').inputValue(),pasted);
+
   assert.equal(await find('part-import-review').isVisible(),false);
   await find('part-back').tap();
   assert.equal(await group.evaluate(el=>el.open),true);
   assert.equal(await off.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await page.locator(card('menu-talk-off')+' .part-edit-status').isVisible(),true);
   const after=await page.locator(card('menu-talk-off')).evaluate(el=>el.getBoundingClientRect().top);
   assert.ok(Math.abs(after-before)<10,{before,after});
   await off.tap();

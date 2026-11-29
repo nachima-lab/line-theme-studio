@@ -20,10 +20,19 @@ let saveQueue=Promise.resolve(),imageQueue=Promise.resolve();
 let dirty=false,busy=false,saveError=null;
 const groupsEl=document.getElementById('skin-groups');
 const palette=document.getElementById('palette-picker');
+const paletteToggle=document.getElementById('palette-toggle');
+function updatePaletteToggle(){
+ paletteToggle.textContent=palette.hidden?'配色を変更':'配色一覧を閉じる';
+ paletteToggle.setAttribute('aria-expanded',String(!palette.hidden));
+}
+paletteToggle.addEventListener('click',()=>{
+ palette.hidden=!palette.hidden;
+ updatePaletteToggle();
+});
 
 const menuSlotsEl=document.getElementById('menu-slots');
 const main=document.querySelector('main');
-const editors=main.querySelectorAll('.preview-section,.assets-section,.picker-section,.production-section:not(#design-panel),.workflow-shortcuts');
+const editors=main.querySelectorAll('.preview-section,.assets-section,.production-section:not(#design-panel),.workflow-shortcuts');
 const assetViews=new Map(),pendingImages=new Map();
 const statusEl=document.getElementById('save-status');
 const partImageStatus=document.getElementById('part-image-save-status');
@@ -326,10 +335,10 @@ function tile(skin){
  sample.append(strip);const label=document.createElement('span');label.className='tile-name';label.textContent=skin.displayName;button.append(sample,label);
  button.addEventListener('click',()=>{
   chooseSkin(skin.id);
-  palette.open=false;
-  const summary=palette.querySelector('summary');
-  summary.focus({preventScroll:true});
-  summary.scrollIntoView({block:'nearest'});
+  palette.hidden=true;
+  paletteToggle.focus({preventScroll:true});
+  paletteToggle.scrollIntoView({block:'nearest'});
+  updatePaletteToggle();
  });
  return button;
 }
@@ -357,7 +366,6 @@ async function init(){
  try{
   skins=await loadSkins();
   skinIds=skins.map(skin=>skin.id);
-  document.getElementById('skin-count').textContent=skins.length+'種類';
   const skinFilter=document.getElementById('skin-filter');
   skinFilter.addEventListener('change',()=>{
    for(const section of groupsEl.children)section.hidden=Boolean(skinFilter.value)&&section.dataset.group!==skinFilter.value;
@@ -374,7 +382,7 @@ async function init(){
   partPanel.init();
   productionList.init();
   renderCollection();
-  partPanel.restore(activeProject());
+  openStage.restore(()=>partPanel.restore(activeProject()));
   newButton.disabled=exportButton.disabled=chooseBackup.disabled=false;
   status('自動保存が有効です');
  }catch(error){

@@ -34,7 +34,8 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const success=writePartState(partDraftKey(session.project.id,session.slot.id),hasDraft?record:null);
   get('draft-status').textContent=!success?'下書きをブラウザに保存できません。この画面を閉じる前に内容を控えてください。'
    :session.conflict?'保存済みの設計が変わりました。下書きを確認して続けるか、破棄してください。'
-   :hasDraft?'このブラウザに未保存の下書きがあります。':'';
+   :hasDraft?'編集中の内容あり。作品にはまだ保存されていません。':'';
+  session.card.querySelector('.part-edit-status').hidden=!hasDraft;
   get('discard').hidden=!hasDraft;
   get('rebase').hidden=get('conflict').hidden=!session.conflict||!hasDraft;
   if(session.conflict){
@@ -241,7 +242,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const character=slot===characterSlot;
   get('heading').textContent=character?'キャラ表作成の指示文':slot.label+'を作る';
   fields.hidden=save.hidden=character;
-  for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation']){
+  for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation','chatgpt-help']){
    get(id).hidden=character;
   }
   get('close').hidden=!character;
@@ -287,8 +288,10 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   keepDraft();
   rememberView();
   update();
-  get('heading').focus({preventScroll:true});
-  editor.scrollIntoView({block:'start'});
+  if(!restored){
+   get('heading').focus({preventScroll:true});
+   editor.scrollIntoView({block:'start'});
+  }
  }
  editor.addEventListener('input',event=>{
   if(session&&(fields.contains(event.target)||get('character-field').contains(event.target))){
@@ -398,12 +401,20 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    button.type='button';button.className='part-open';button.textContent='この画像を作る';
    button.setAttribute('aria-label',slot.label+'を作る');
    button.addEventListener('click',()=>open(slot,button));
-   card.append(button);
+   const draftStatus=document.createElement('p');
+   draftStatus.className='part-edit-status';draftStatus.hidden=true;
+   draftStatus.textContent='編集中の内容あり';
+   card.append(draftStatus,button);
   }
  };
  function sync(project){
+  if(isWorkspace()&&project?.id!==session.project.id)leaveWorkspace();
+  for(const {id} of slots){
+   const record=project&&readPartState(partDraftKey(project.id,id));
+   const label=slotCard(id)?.querySelector('.part-edit-status');
+   if(label)label.hidden=!(record?.fields||record?.json);
+  }
   if(!isWorkspace())return;
-  if(project?.id!==session.project.id){leaveWorkspace();return;}
   session.project=project;
   if(!session.saving&&!same(session.base,baseline(project,session.slot.id))){
    const hadDraft=session.edited||Boolean(importInput.value);
@@ -423,7 +434,9 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  function restore(project){
   const state=readPartState('view');
   const slot=state&&project&&state.projectId===project.id&&slots.find(item=>item.id===state.slotId);
-  if(slot)open(slot,undefined,state);
+  if(!slot)return false;
+  open(slot,undefined,state);
+  return true;
  }
  return {init,sync,restore,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

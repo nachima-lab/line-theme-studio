@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f5f1"><title>LINE着せかえ制作室</title><link rel="stylesheet" href="./css/style.css"></head>
-<body><header class="app-header"><div><h1>LINE着せかえ制作室</h1></div><span class="count" id="skin-count">読み込み中</span></header>
+<body><header class="app-header"><div><h1>LINE着せかえ制作室</h1></div></header>
 <main>
 <div class="workflow-context">
   <label for="project-list">作業する作品</label>
@@ -42,7 +42,7 @@
  <div class="production-controls">
   <button type="button" id="design-copy">相談文をコピー</button>
   <button type="button" id="design-copy-current">別のチャット用に設定をコピー</button>
-  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a>
+  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
  </div>
  <textarea id="design-copy-text" aria-label="手動でコピーする内容" readonly hidden></textarea>
  <label for="design-input">ChatGPTの回答を貼り付け</label>
@@ -109,6 +109,7 @@
 <div id="part-list-screen">
 <section class="assets-section" aria-labelledby="assets-heading" hidden>
  <h2 id="assets-heading">作る画像一覧（全25点）</h2>
+ <p id="production-image-count"></p>
  <p>好きな画像から始められます。</p>
  <div class="production-recommendation">
   <p id="production-recommendation"></p>
@@ -159,7 +160,8 @@
 <section class="preview-section" hidden aria-label="画面プレビュー">
  <h2>着せかえの見た目</h2>
  <p>現在の配色：<span id="selected-name"></span></p>
- <details id="palette-picker" class="picker-section" hidden><summary>配色を変更</summary><div class="picker-title" id="picker-title"><p>全50種類。選んだ配色はプレビューと作品に反映されます。</p></div><label class="skin-filter-label" for="skin-filter">色のグループ</label> <select id="skin-filter"><option value="">すべての系統</option></select><div id="skin-groups" class="skin-groups"></div></details>
+ <button type="button" id="palette-toggle" aria-controls="palette-picker" aria-expanded="false">配色を変更</button>
+ <div id="palette-picker" class="picker-section" hidden><div class="picker-title" id="picker-title"><p>全50種類。選んだ配色はプレビューと作品に反映されます。</p></div><label class="skin-filter-label" for="skin-filter">色のグループ</label> <select id="skin-filter"><option value="">すべての系統</option></select><div id="skin-groups" class="skin-groups"></div></div>
  <div class="preview-tabs" role="tablist" aria-label="画面プレビュー">
   <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected="true">トーク</button>
   <button type="button" role="tab" id="tab-passcode" aria-controls="panel-passcode" aria-selected="false" tabindex="-1">パスコード</button>
@@ -254,10 +256,11 @@
  <button type="button" id="part-rebase" hidden>保存内容を確認して編集を続ける</button>
  <button type="button" id="part-discard" hidden>未保存の入力を破棄</button>
  <div class="production-controls" id="part-consultation">
-  <button type="button" id="part-copy-consultation">構図の相談文をコピー</button>
-  <button type="button" id="part-copy-revision" hidden>修正の相談文をコピー</button>
-  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a>
+  <button type="button" id="part-copy-consultation">構図・配置の相談文をコピー</button>
+  <button type="button" id="part-copy-revision" hidden>構図・配置の相談文をコピー</button>
+  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
  </div>
+ <p id="part-chatgpt-help">ChatGPTアプリを使う場合は、コピー後にアプリへ切り替えて貼り付けます。</p>
  <details id="part-import">
   <summary>ChatGPTの回答を貼り付け</summary>
   <label for="part-import-input">この画像についての回答</label>

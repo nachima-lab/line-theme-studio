@@ -194,3 +194,12 @@ main{display:block;padding-inline:max(15px,env(safe-area-inset-left));padding-ri
 .part-primary:is(button,details){border:2px solid #805038;border-radius:8px}
 button.part-primary{background:#805038;color:#fff}
 details.part-primary{padding-inline:8px}
+
+body[data-workflow-stage="create"] #workflow-progress{display:none}
+#production-image-count{margin:8px 0;font-weight:700}
+#palette-toggle{display:block;width:100%;min-height:44px;margin:0 0 12px;font:inherit;text-align:left;padding:8px 12px}
+#palette-toggle::after{content:"▾";float:right}
+#palette-toggle[aria-expanded="true"]::after{content:"▴"}
+.part-edit-status{margin:0;color:#764c30;font-size:.85rem}
+#part-image-card .part-edit-status,#part-list-screen .part-edit-status[hidden]{display:none}
+.redo-help{font-size:.82rem;line-height:1.4;margin:4px 0 8px}

@@ -4,6 +4,7 @@ import {IMAGE_SLOTS} from './store.js';
 
 export function setupWorkflowProgress(){
  const root=document.getElementById('workflow-progress');
+ const imageTotal=document.getElementById('production-image-count');
  const fields=['progress-sheet','progress-images','progress-sales','progress-zip','workflow-next']
   .map(id=>document.getElementById(id));
  return (project,zipReady)=>{
@@ -11,6 +12,7 @@ export function setupWorkflowProgress(){
   if(!project)return;
   const sheet=Boolean(project.production.characterSheet);
   const imageCount=IMAGE_SLOTS.filter(slot=>project.images[slot.id]).length;
+  imageTotal.textContent=imageCount+'/'+IMAGE_SLOTS.length+'点 登録済み';
   const sales=project.sales;
   const languages=Object.keys(SALES_LANGUAGES).filter(language=>
    Object.keys(SALES_FIELDS).every(key=>sales?.texts[language]?.[key]?.trim()));
