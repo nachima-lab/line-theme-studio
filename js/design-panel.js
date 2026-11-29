@@ -1,15 +1,17 @@
 import {parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
 
-export function setupDesignPanel({slots,commit,canCopySaved}){
+export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
  const get=id=>document.getElementById('design-'+id);
  const section=get('panel'),input=get('input'),review=get('review'),status=get('status');
  const apply=get('apply'),list=get('differences'),original=get('original');
  const slotIds=slots.map(slot=>slot.id);
  let project,proposal,editDirty=false;
- const advice=`LINE着せかえの企画を一緒に考えてください。世界観、画風、配色、キャラクターやモチーフを順に相談し、私が了承したら次の形式のJSONだけを出力してください。
-{"sheetVersion":1,"workName":"作品名","worldview":"世界観","style":"画風","colors":["#112233"],"characters":[{"id":"hero","name":"名前","description":"造形の説明"}],"motifs":["モチーフ"],"notes":"補足・禁止事項","parts":{"mainImage":{"composition":"構図","characterIds":["hero"],"motifs":["モチーフ"],"placement":"配置","expression":"表情","stateNotes":"OFF／ONの違い"}}}
-固定色は #RRGGBB で最大8色。キャラクターがいなければ characters は空配列にしてください。未決定の項目と枠は省略できます。parts は任意です。枠IDは次から選んでください。
+ const advice=`LINE着せかえの企画を一緒に考えてください。決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。キャラクター、題材、画風、世界観、固定色などがある程度まとまったら、自然に「制作室用にまとめようか？」と提案してください。相談の途中で取り込みを何度も求めず、私が了承するまでは相談を続けてください。
+私が了承した場合だけ、最新の合意内容を次の形式のJSONだけで一度に出力してください。例の値をそのまま使わず、未決定の内容は勝手に確定せず、項目を省略してください。
+{"sheetVersion":1,"workName":"作品名","worldview":"世界観","style":"画風","colors":["#112233"],"characters":[{"id":"hero","name":"名前","description":"造形の説明"}],"motifs":["題材"],"notes":"補足・禁止事項","parts":{"mainImage":{"composition":"構図","characterIds":["hero"],"motifs":["題材"],"placement":"配置","expression":"表情","stateNotes":"OFF／ONの違い"}}}
+固定色は #RRGGBB で最大8色。キャラクターを登場させないことが決まった場合は characters を空配列にしてください。画像ごとの設定（parts）は、決まっている場合だけ入れ、characterIds は characters にあるIDを使ってください。画像枠のIDは次から選んでください。
 `+slots.map(({id,label})=>id+'（'+label+'）').join('、');
+ get('start-production').addEventListener('click',openProduction);
 
  function resetReview(){
   proposal=null;
@@ -104,8 +106,8 @@ export function setupDesignPanel({slots,commit,canCopySaved}){
    if(result){
     input.value='';
     resetReview();
-    status.textContent='選んだ設計情報を取り込みました。';
-    get('preview').focus();
+    status.textContent='選んだ設計情報を取り込みました。内容を確認するか、そのまま「制作へ進む」を押してください。';
+    status.focus();
    }else if(proposal===pending){
     apply.disabled=false;
     status.textContent='取り込めませんでした。上部の保存状況を確認してください。';

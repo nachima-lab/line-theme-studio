@@ -23,13 +23,18 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   const find=id=>page.locator('#'+id);
   await find('design-copy').click();
   await wait(page,'design-status','コピーしました');
-  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/"sheetVersion":1/);
+  const advice=await page.evaluate(()=>navigator.clipboard.readText());
+  for(const term of ['制作室用にまとめようか？','了承した場合だけ','未決定の内容は勝手に確定せず','取り込みを何度も求めず','"sheetVersion":1']){
+   assert.ok(advice.includes(term),term);
+  }
+  assert.equal(await find('export-backup').isVisible(),false);
+  assert.equal(await find('design-character-prompt').isVisible(),false);
   const png=await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
   const image={name:'test-image.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
   await page.locator('[data-slot="mainImage"] input').setInputFiles(image);
   await wait(page,'progress-images','1/25');
   await saved(page);
-  await page.getByText('制作メモ・キャラ表',{exact:true}).click();
+  await page.getByText('企画の内容を確認・修正',{exact:true}).click();
   await find('production-world').fill('手入力の世界観');
   await saved(page);
   await page.evaluate(()=>{
@@ -67,10 +72,20 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   assert.equal(await find('production-style').inputValue(),'水彩');
   assert.equal(await find('production-world').inputValue(),'確認後の手入力');
   assert.deepEqual(await page.evaluate(()=>window.imageWrites),[]);
-  await page.getByText('キャラクター・題材・補足を編集',{exact:true}).click();
   await find('design-notes').fill('手動で更新した補足');
   await find('design-save').click();
   await wait(page,'design-edit-status','設計情報を保存しました');
+  await find('design-start-production').click();
+  assert.equal(await find('workflow-create').getAttribute('aria-selected'),'true');
+  await page.locator('[data-slot="mainImage"] .part-open').click();
+  await find('part-copy').click();
+  await wait(page,'part-status','コピーしました');
+  const imagePrompt=await page.evaluate(()=>navigator.clipboard.readText());
+  for(const term of ['水彩','確認後の手入力','#AABBCC','鳥','青い帽子','星','中央','手動で更新した補足']){
+   assert.ok(imagePrompt.includes(term),term);
+  }
+  await find('part-back').click();
+  await find('workflow-prepare').click();
   assert.deepEqual(await page.evaluate(()=>window.imageWrites),[]);
   await page.evaluate(()=>{
    window.copyWrites=[];
@@ -83,6 +98,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
    }
   });
   await find('design-notes').fill('まだ保存していない補足');
+  await page.getByText('別のチャットで相談を続ける',{exact:true}).click();
   await find('design-copy-current').click();
   await wait(page,'design-status','現在の設計シートをコピーしました');
   const copied=await page.evaluate(()=>navigator.clipboard.readText());
@@ -103,6 +119,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   assert.deepEqual(await page.evaluate(()=>window.copyWrites),[]);
   assert.match(await find('progress-images').textContent(),/1\/25/);
   const event=page.waitForEvent('download');
+  await page.locator('#project-backup summary').click();
   await find('export-backup').click();
   const path=await (await event).path();
   await page.reload();
@@ -121,7 +138,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   const other=await page.context().newPage();
   await other.goto(base);
   await wait(other,'save-status','自動保存が有効');
-  await other.getByText('キャラクター・題材・補足を編集',{exact:true}).click();
+  await other.getByText('企画の内容を確認・修正',{exact:true}).click();
   await other.locator('#design-notes').fill('別タブの更新');
   await other.locator('#design-save').click();
   await wait(other,'design-edit-status','設計情報を保存しました');
