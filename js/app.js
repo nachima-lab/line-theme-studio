@@ -1,4 +1,5 @@
-import {setupProductionList,nextImage} from './production-list.js';
+import {setupProfileComparison} from './profile-preview.js';
+import {setupProductionList,nextImage,menuPairId} from './production-list.js';
 import {setupPartPanel} from './part-panel.js';
 import {setupDesignPanel} from './design-panel.js';
 import {setupSalesPanel} from './sales-panel.js';
@@ -32,7 +33,7 @@ paletteToggle.addEventListener('click',()=>{
 
 const menuSlotsEl=document.getElementById('menu-slots');
 const main=document.querySelector('main');
-const editors=main.querySelectorAll('.preview-section,.assets-section,.production-section:not(#design-panel),.workflow-shortcuts');
+const editors=main.querySelectorAll('.preview-section,.assets-section,.production-section:not(#design-panel):not(#production-tools),.workflow-shortcuts');
 const assetViews=new Map(),pendingImages=new Map();
 const statusEl=document.getElementById('save-status');
 const partImageStatus=document.getElementById('part-image-save-status');
@@ -48,11 +49,18 @@ const renameButton=document.getElementById('rename-project');
 const deleteButton=document.getElementById('delete-project');
 const openStage=setupWorkflowTabs();
 const extraPreviews=setupExtraPreviews();
+const profileComparison=setupProfileComparison();
+const diagnosticLink=document.getElementById('image-diagnostic-link');
+const visibleErrors='[data-image-error],#background-preview-error:not([hidden]),#production-character-error:not([hidden]),#passcode-preview-error:not([hidden]),#menu-preview-error:not([hidden])';
+new MutationObserver(()=>{
+ const hidden=!document.querySelector(visibleErrors);
+ if(diagnosticLink.hidden!==hidden)diagnosticLink.hidden=hidden;
+}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-image-error']});
 const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
 const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage});
-const productionList=setupProductionList({openStage,selectColorSource:renderProduction.selectColorSource,toggleRedo,openPart:partPanel.openById});
+const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById});
 setupPreviewTabs(productionList.selectPreview);
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
@@ -76,6 +84,7 @@ function retryFailedPreviews(){
  backgroundPreview.retry();
  for(const view of assetViews.values())view.display.retry();
  extraPreviews.retryFailed();
+ profileComparison.retry();
  renderProduction.retryFailed();
 }
 window.addEventListener('pageshow',retryFailedPreviews);
@@ -175,6 +184,7 @@ function updateProject(changes){
  queueSave();
  renderExport(updated);
  extraPreviews.renderProject(updated);
+ profileComparison.render(updated);
  renderProduction(updated);
  renderDesign(updated);
  productionList.render(updated);
@@ -208,6 +218,14 @@ function toggleRedo(slotId){
  updateProject({production:{...production,design:{...production.design,redo:[...redo]}}});
 }
 
+function selectTool(id,method){
+ const tools=document.getElementById('production-tools');
+ if(!renderProduction.selectSource(id,method))return;
+ document.getElementById('part-tools').hidden=false;
+ tools.hidden=false;
+ tools.scrollIntoView({block:'start'});
+}
+
 function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
  pendingImages.delete(slotId);
  const project=activeProject();
@@ -220,6 +238,12 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
  const production={...project.production,undo};
  if((replacement||!item)&&production.design?.redo.includes(slotId)){
   production.design={...production.design,redo:production.design.redo.filter(id=>id!==slotId)};
+ }
+ const pair=menuPairId(slotId);
+ if(replacement&&item&&pair&&slotId.endsWith('-off')&&project.images[slotId]&&images[pair+'-on']){
+  const redo=new Set(production.design?.redo);
+  redo.add(pair+'-on');
+  production.design={...production.design,redo:[...redo]};
  }
  updateProject({images,production});
  if(slotId==='talkBackground')showBackground();
@@ -309,7 +333,7 @@ function initAssetSlots(){
   const display=createRecoverablePreview({
    label:slot.label,
    attach:image=>preview.replaceChildren(...(image?[image]:[])),
-   report:message=>{if(message)preview.textContent=message;},
+   report:message=>{preview.toggleAttribute('data-image-error',Boolean(message));if(message)preview.textContent=message;},
    savePreview:(projectId,item,copy)=>savePreviewRepair(slot.id,projectId,item,copy)
   });
   assetViews.set(slot.id,{label:slot.label,preview,name,upload,remove,display});
@@ -353,6 +377,7 @@ function renderCollection(){
  if(project)chooseSkin(project.skinId,false);
  renderExport(project);
  extraPreviews.renderProject(project);
+ profileComparison.render(project);
  renderProduction(project,true);
  renderDesign(project);
  productionList.render(project);
@@ -363,6 +388,7 @@ function renderCollection(){
 }
 
 async function init(){
+ let openingSavedWorks=false;
  try{
   skins=await loadSkins();
   skinIds=skins.map(skin=>skin.id);
@@ -377,7 +403,9 @@ async function init(){
    const grid=document.createElement('div');grid.className='tiles';grid.append(...items.map(tile));
    section.dataset.group=group;section.append(heading,grid);groupsEl.append(section);
   }
+  openingSavedWorks=true;
   ({collection,revision}=await loadCollection(skinIds));
+  openingSavedWorks=false;
   initAssetSlots();
   partPanel.init();
   productionList.init();
@@ -388,6 +416,7 @@ async function init(){
  }catch(error){
   const message=document.getElementById('load-error');
   message.hidden=false;
+  message.toggleAttribute('data-image-error',openingSavedWorks);
   message.textContent='作品を開けませんでした。'+error.message;
   status('初期化に失敗しました',true);
  }

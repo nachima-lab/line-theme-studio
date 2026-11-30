@@ -63,7 +63,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   assert.match(await page.locator('#workflow-next').textContent(),/企画を相談するか/);
   assert.equal(await tab('create').getAttribute('aria-selected'),'true');
   assert.equal(await page.locator('[data-slot]').count(),25);
-  await page.locator('.menu-assets summary').click();
+  await page.locator('.menu-assets > summary').click();
   assert.equal(await page.locator('.menu-pair').count(),9);
   for(const pair of await page.locator('.menu-pair').all()){
    assert.deepEqual(await pair.locator('h4').allTextContents(),['OFF','ON']);
@@ -113,6 +113,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await page.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('バックアップを復元しました'));
    assert.match(await page.locator('#progress-images').textContent(),/25\/25/);
    await select('apply');
+   assert.equal(await page.locator('#submission-export').evaluate(zip=>Boolean(zip.compareDocumentPosition(document.querySelector('#sales-section'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
    await page.locator('#submission-generate').click();
    const download=page.locator('#submission-download');
    await download.waitFor({state:'visible',timeout:120000});
@@ -131,5 +132,13 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   assert.equal(await page.locator('.workflow-bar').evaluate(el=>getComputedStyle(el).position),'static');
   await field.fill('短い表示領域でも入力');
   assert.deepEqual(errors,[]);
+  assert.equal(await page.locator('#image-diagnostic-link').isVisible(),false);
+  await page.addInitScript(()=>{
+   indexedDB.open=()=>{throw new DOMException('読み込み失敗のテスト','UnknownError');};
+  });
+  await page.reload();
+  await visible('#load-error');
+  await visible('#image-diagnostic-link');
+  assert.equal(await page.locator('#image-diagnostic-link').getAttribute('href'),'./diagnostic.html');
  }finally{await browser.close();}
 });

@@ -3,15 +3,18 @@ import {IMAGE_SLOTS} from './store.js';
 
 const menuOff=id=>/^menu-.+-off$/.test(id);
 
+export const menuPairId=id=>/^menu-.+-(off|on)$/.test(id??'')?id.replace(/-(off|on)$/,''):null;
+
 export function nextImage(project,exclude){
+ const excluded=slot=>slot.id===exclude;
  const {images,production:{design}}=project;
- const redo=IMAGE_SLOTS.find(slot=>slot.id!==exclude&&images[slot.id]&&design?.redo.includes(slot.id));
+ const redo=IMAGE_SLOTS.find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
- const missing=IMAGE_SLOTS.filter(slot=>slot.id!==exclude&&!images[slot.id]);
+ const missing=IMAGE_SLOTS.filter(slot=>!excluded(slot)&&!images[slot.id]);
  return missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
 }
 
-export function setupProductionList({selectColorSource,toggleRedo,openPart}){
+export function setupProductionList({selectTool,toggleRedo,openPart}){
  const cards=new Map();
  const recommendation=document.getElementById('production-recommendation');
  const jump=document.getElementById('production-recommendation-jump');
@@ -19,10 +22,6 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
  const previewJump=document.getElementById('preview-source-jump');
  let suggested;
 
- function focusTarget(element){
-  element.focus({preventScroll:true});
-  element.scrollIntoView({block:'start'});
- }
  jump.addEventListener('click',()=>{if(suggested)openPart(suggested.id);});
  previewJump.addEventListener('click',()=>openPart(previewSlot.value));
 
@@ -47,12 +46,22 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
     color.className='production-card-action';
     color.textContent='OFF画像を色替えしてON版を作る';
     color.setAttribute('aria-label',label+'からONを作る');
-    color.addEventListener('click',()=>{
-     if(selectColorSource(id))focusTarget(document.getElementById('production-source'));
-    });
+    color.id=id+'-color';
+    color.addEventListener('click',()=>selectTool(id,'color'));
     card.append(color);
    }
-   cards.set(id,{card,state,redo,redoHelp,color});
+   const processing=document.createElement('details');
+   processing.className='production-card-action';
+   const summary=document.createElement('summary');
+   summary.textContent='背景を加工';
+   const transparent=document.createElement('button');
+   transparent.type='button';
+   transparent.className='production-card-action';
+   transparent.textContent='背景の白を透明にする';
+   transparent.addEventListener('click',()=>selectTool(id,'transparent'));
+   processing.append(summary,transparent);
+   card.append(processing);
+   cards.set(id,{card,state,redo,redoHelp,color,processing});
   }
   previewSlot.value='talkBackground';
  }
@@ -63,7 +72,7 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')
    :'原画25点が登録済みです。確認タブで仕上がりを確認できます。';
   jump.hidden=!suggested;
-  for(const [id,{state,redo,redoHelp,color}] of cards){
+  for(const [id,{state,redo,redoHelp,color,processing}] of cards){
    const registered=Boolean(project?.images[id]);
    const marked=Boolean(project?.production.design?.redo.includes(id));
    const design=hasPartDesign(project?.production.design?.parts[id]);
@@ -75,6 +84,7 @@ export function setupProductionList({selectColorSource,toggleRedo,openPart}){
    redoHelp.textContent=marked?'おすすめの候補に入っています。':'登録した画像を残したまま、おすすめの候補に追加します。';
    redo.setAttribute('aria-pressed',String(marked));
    if(color)color.hidden=!registered;
+   processing.hidden=!registered;
   }
  }
 

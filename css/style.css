@@ -213,3 +213,23 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 #design-copy{width:100%;background:#382a21;color:#fff}
 #design-character-next{display:inline-flex;align-items:center;min-height:44px;margin-right:8px}
 .design-color-swatch{display:inline-block;width:24px;height:24px;border:1px solid #756c63;border-radius:4px;margin:2px}
+
+.part-pair,.profile-comparison-row {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:.5rem;
+}
+.part-pair > * {min-width:0;overflow-wrap:anywhere}
+.profile-comparison-row {max-width:30rem}
+.profile-comparison-row figure {margin:0;text-align:center}
+.profile-image {
+ display:grid;
+ place-items:center;
+ aspect-ratio:1;
+ overflow:hidden;
+ background:#eee;
+}
+.profile-image img {width:100%;height:100%;object-fit:contain}
+.profile-round img {object-fit:cover}
+.profile-round {border-radius:50%}
+#profile-comparison > summary {min-height:44px;align-content:center;cursor:pointer}

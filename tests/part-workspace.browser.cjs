@@ -21,7 +21,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await ready(page);
   await find('workflow-create').tap();
   const group=page.locator('.menu-assets');
-  await group.locator('summary').tap();
+  await group.locator(':scope > summary').tap();
   const off=part('menu-talk-off');
   await off.scrollIntoViewIfNeeded();
   const before=await page.locator(card('menu-talk-off')).evaluate(el=>Math.max(64,el.getBoundingClientRect().top));
@@ -102,7 +102,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await other.goto(base);
   await ready(other);
   await other.locator('#workflow-create').tap();
-  await other.locator('.menu-assets summary').tap();
+  await other.locator('.menu-assets > summary').tap();
   await other.locator(card('menu-talk-off')+' .part-open').tap();
   await other.locator('#part-options > summary').tap();
   assert.equal(await field(other).inputValue(),'');
@@ -132,7 +132,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await page.waitForFunction(first=>document.querySelector('#project-list').value!==first,first);
   await find('workflow-create').tap();
   assert.equal(await find('part-workspace').isVisible(),false);
-  await group.locator('summary').evaluate(el=>el.parentElement.open=true);
+  await group.locator(':scope > summary').evaluate(el=>el.parentElement.open=true);
   await off.tap();
   assert.equal(await field(page).inputValue(),'');
   await find('project-list').selectOption(first);
@@ -145,12 +145,12 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
    const file=name=>({name,mimeType:'image/png',buffer:Buffer.from(png,'base64')});
    for(const name of ['最初.png','差し替え.png']){
     const chooser=page.waitForEvent('filechooser');
-    await page.locator('#part-image-card .asset-upload').tap();
+    await page.locator('#part-image-card [data-slot=menu-talk-off] .asset-upload').tap();
     await (await chooser).setFiles(file(name));
-    await page.waitForFunction(name=>document.querySelector('#part-image-card .asset-filename').textContent===name,name);
+    await page.waitForFunction(name=>document.querySelector('#part-image-card [data-slot=menu-talk-off] .asset-filename').textContent===name,name);
     await text(page,'part-image-save-status','自動保存済み');
    }
-   await page.locator('#part-image-card .asset-remove').tap();
+   await page.locator('#part-image-card [data-slot=menu-talk-off] .asset-remove').tap();
    await text(page,'progress-images','0/25');
    await text(page,'part-image-save-status','自動保存済み');
   }

@@ -126,14 +126,15 @@ export function setupProductionTools(setImage){
   }
   refreshControls();
  };
- render.selectColorSource=id=>{
-  if(!project?.images[id]||!/^menu-.+-off$/.test(id))return false;
-  if(kind.value!=='color'||slots.value!==id){
-   kind.value='color';
+ render.selectSource=(id,method)=>{
+  if(!project?.images[id]||(method==='color'&&!/^menu-.+-off$/.test(id)))return false;
+  if(kind.value!==method||slots.value!==id){
+   kind.value=method;
    refreshSlots();
    slots.value=id;
    invalidate();
   }
+  kind.closest('label').hidden=slots.closest('label').hidden=true;
   kind.closest('details').open=true;
   return true;
  };

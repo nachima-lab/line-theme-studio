@@ -1,3 +1,4 @@
+import {menuPairId} from './production-list.js';
 import {downloadCharacterSheet} from './character-download.js';
 import {partDraftKey,readPartState,writePartState} from './part-workspace-state.js';
 import {PART_FIELDS,parsePartSheet,validateDesign} from './design-sheet.js';
@@ -11,6 +12,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  const reference=get('reference'),referenceField=get('reference-field'),fallback=get('fallback');
  const copy=get('copy'),consult=get('copy-consultation'),copyRevision=get('copy-revision'),save=get('save');
  const ids=slots.map(slot=>slot.id);
+ const menuPairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off'));
  const controls=new Map();
  const importInput=get('import-input'),importReview=get('import-review'),importStatus=get('import-status');
  const importChanges=get('import-changes'),importApply=get('import-apply');
@@ -19,6 +21,11 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  const slotCard=id=>document.querySelector('[data-slot="'+id+'"]');
  const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
  const savedPart=(project,id)=>project?.production.design?.parts[id];
+ const pairedPart=(project,id)=>{
+  const pair=menuPairId(id);
+  const own=savedPart(project,id);
+  return pair&&id.endsWith('-on')?{...savedPart(project,pair+'-off'),...own}:own;
+ };
  const isWorkspace=()=>session&&session.slot!==characterSlot;
  const characterIds=project=>(project.production.design?.characters??[]).map(character=>character.id);
  const baseline=(project,id)=>({part:savedPart(project,id)??null,characters:characterIds(project)});
@@ -57,6 +64,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   if(!isWorkspace())return;
   const project=activeProject(),id=session.slot.id;
   if(project?.id!==session.project.id)return;
+  const pair=menuPairId(id);
   const [action,hint]=session.conflict?['conflict','保存済みの設定と下書きを確認']
    :proposal?['import-apply','変更を確認して、この画像の設定を保存']
    :session.edited?['save','手入力した設定を保存']
@@ -64,20 +72,34 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    :session.consulted?['import','ChatGPTで相談し、回答を貼り付け']
       :!project.images[id]&&session.generatedPrompt?['image-card','ChatGPTで作った画像を選んで登録']
    :!project.images[id]?['copy','画像作成の指示をコピーして、ChatGPTで画像を作る']
+   :pair&&id.endsWith('-off')&&!project.images[pair+'-on']?[id+'-color','OFFから色替えしてONを作るか、ONを別に作る']
    :['next-slot','画像は登録済みです。必要なら差し替え、次の画像へ'];
   get('next-action').textContent='次におすすめ：'+hint;
   const emphasized=editor.querySelector('.part-primary');
   const target=action==='image-card'
    ?session.card.querySelector('.asset-upload,#choose-background')
-   :get(action);
+   :document.getElementById(action)||get(action);
   if(emphasized!==target){
    emphasized?.classList.remove('part-primary');
    target.classList.add('part-primary');
   }
-  const next=nextImage(project,id)??slots[slots.findIndex(slot=>slot.id===id)+1];
+  const nextPair=pair&&menuPairs[(menuPairs.findIndex(slot=>menuPairId(slot.id)===pair)+1)%menuPairs.length];
+  const next=nextPair||nextImage(project,id)||slots[slots.findIndex(slot=>slot.id===id)+1];
   get('next-slot').hidden=!next;
-  if(next)get('next-slot').textContent='次の画像へ：'+next.label;
+  if(next)get('next-slot').textContent=pair&&menuPairId(next.id)
+   ?'次のペアへ：'+next.label.replace(/ (OFF|ON)$/,''):'次の画像へ：'+next.label;
   session.next=next;
+  copy.textContent=pair?(id.endsWith('-on')?'ON':'OFF')+'画像作成の指示をコピー':'画像作成の指示をコピー';
+  get('copy-on').hidden=!pair||id.endsWith('-on')||!project.images[pair+'-off'];
+  get('switch-side').hidden=!pair;
+  if(pair)get('switch-side').textContent=id.endsWith('-on')?'OFFの設定を開く':'ONの設定を開く';
+  get('pair-review').hidden=!pair||!project.images[pair+'-on']||!project.production.design?.redo.includes(pair+'-on');
+  get('pair-design').hidden=!pair;
+  if(pair){
+   const common=savedPart(project,pair+'-off');
+   get('pair-design').textContent='ペア共通の構図：'+(common?.composition||'未設定')+'／モチーフ：'+(common?.motifs?.join('、')||'未設定');
+  }
+
  }
 
  function rememberView(){
@@ -87,8 +109,10 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  function leaveWorkspace({restorePosition=false}={}){
   if(!isWorkspace())return;
   keepDraft();
-  const {marker,card,anchorId,groupOpen,offset}=session;
-  marker.replaceWith(card);
+  const {cards,anchorId,groupOpen,offset}=session;
+  for(const {marker,card} of cards)marker.replaceWith(card);
+  get('tools').hidden=true;
+  document.getElementById('production-tools').hidden=true;
   workspace.hidden=true;
   listScreen.hidden=false;
   editor.hidden=true;
@@ -268,13 +292,18 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    return;
   }
   openStage('create',false);
-  const card=slotCard(slot.id);
-  const marker=document.createComment('画像枠の元の位置');
-  Object.assign(session,{card,marker,anchorId:previous?.anchorId??slot.id,
+  const card=slotCard(slot.id),pair=menuPairId(slot.id);
+  const cards=(pair?[slotCard(pair+'-off'),slotCard(pair+'-on')]:[card]).map(card=>({
+   card,marker:document.createComment('画像枠の元の位置')
+  }));
+  Object.assign(session,{card,cards,anchorId:previous?.anchorId??slot.id,
    groupOpen:previous?.groupOpen??group.open,
    offset:previous?.offset??Math.max(card.getBoundingClientRect().top,document.querySelector('.workflow-bar').offsetHeight+12)});
-  card.before(marker);
-  get('image-card').append(card);
+  get('image-card').classList.toggle('part-pair',Boolean(pair));
+  for(const {card,marker} of cards){
+   card.before(marker);
+   get('image-card').append(card);
+  }
   workspace.append(editor);
   workspace.hidden=false;
   listScreen.hidden=true;
@@ -359,7 +388,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    update();
   });
  });
- async function copyPrompt(mode){
+ async function copyPrompt(mode,slotOverride){
   if(!session)return;
   const pending=session;
   fallback.hidden=true;
@@ -371,16 +400,20 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
     throw new Error('先に準備でキャラクターを含む企画を保存してください。');
    }
    const revise=mode==='revise';
-   const part=mode==='consult'||session.slot===characterSlot?undefined:savedPart(project,session.slot.id);
+   const slot=slotOverride??session.slot;
+   const part=mode==='consult'||slot===characterSlot?undefined:mode==='generate'?pairedPart(project,slot.id):savedPart(project,slot.id);
    if(revise&&!hasPartDesign(part))throw new Error('保存済みの個別設計がありません。');
    const source=mode==='consult'?withPart(project,session.slot.id,undefined):project;
-   const result=imagePrompt(source,session.slot,{part,revise,generate:mode==='generate',useReference:reference.checked});
+   const result=imagePrompt(source,slot,{part,revise,generate:mode==='generate',useReference:reference.checked});
+   const pair=menuPairId(slot.id);
+   const offReference=mode==='generate'&&pair&&slot.id.endsWith('-on')&&project.images[pair+'-off'];
+   if(offReference)result.text+='\n\n登録済みのOFF画像を添付します。同じ機能のON版として、形と識別性を保ってください。';
    if(isWorkspace()&&result.consultation){
     session.consulted=true;
     get('import').open=true;
     updateWorkspace();
    }
-   const attach=result.reference?' 登録済みのキャラ表を添付してください。':'';
+   const attach=(result.reference?' 登録済みのキャラ表を添付してください。':'')+(offReference?' 登録済みのOFF画像を添付してください。':'');
    get('download-character').hidden=!result.reference;
    try{
     await navigator.clipboard.writeText(result.text);
@@ -400,12 +433,23 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   }catch(error){status.textContent=error.message;}
  }
  get('download-character').addEventListener('click',()=>downloadCharacterSheet(activeProject()?.production.characterSheet));
+ get('copy-on').addEventListener('click',()=>{
+  if(!isWorkspace())return;
+  const slot=slots.find(slot=>slot.id===menuPairId(session.slot.id)+'-on');
+  if(slot)copyPrompt('generate',slot);
+ });
+ get('switch-side').addEventListener('click',()=>{
+  if(!isWorkspace())return;
+  const slot=slots.find(slot=>slot.id===menuPairId(session.slot.id)+(session.slot.id.endsWith('-on')?'-off':'-on'));
+  if(slot)open(slot);
+ });
  copy.addEventListener('click',()=>copyPrompt('generate'));
  consult.addEventListener('click',()=>copyPrompt('consult'));
  copyRevision.addEventListener('click',()=>copyPrompt('revise'));
 
  document.getElementById('design-character-prompt').addEventListener('click',event=>open(characterSlot,event.currentTarget));
  function init(){
+  get('tools').append(document.getElementById('production-tools'));
   for(const slot of slots){
    const card=document.querySelector('[data-slot="'+slot.id+'"]');
    const button=document.createElement('button');

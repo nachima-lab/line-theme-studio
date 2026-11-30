@@ -7,6 +7,7 @@
   <select id="project-list" disabled></select>
   <p id="save-status" class="save-status" role="status">保存状態を確認中…</p>
  <p id="load-error" class="error" role="alert" hidden></p>
+ <a id="image-diagnostic-link" href="./diagnostic.html" target="_blank" rel="noopener" hidden>読み込みエラーを診断する</a>
 </div>
 <div id="workflow-progress" class="workflow-progress" hidden>
  <ul aria-label="制作の進捗"><li id="progress-sheet"></li><li id="progress-images"></li><li id="progress-sales"></li><li id="progress-zip"></li></ul>
@@ -204,6 +205,11 @@
   <p class="notice">アイコンをタップしてOFF／ONを確認できます。横にスワイプすると全9種を表示できます。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
+ <details id="profile-comparison">
+  <summary>プロフィールの見た目</summary>
+  <p>中央で円形に表示した場合の目安です。LINEの画面とは異なることがあります。</p>
+  <div id="profile-comparison-images"></div>
+ </details>
  <div class="preview-source-controls">
   <label for="preview-source-slot">直したい画像</label>
   <select id="preview-source-slot"></select>
@@ -212,26 +218,7 @@
 </section>
 </div>
 <div class="workflow-panel" id="workflow-panel-apply" role="tabpanel" aria-labelledby="workflow-apply" hidden>
-<nav class="workflow-shortcuts" hidden aria-label="この工程の項目"><a href="#sales-heading">販売情報へ</a><a href="#submission-heading">提出用画像へ</a></nav>
-<section id="sales-section" class="production-section" aria-labelledby="sales-heading" hidden>
- <h2 id="sales-heading">販売情報を入力する</h2>
- <p>現在の配色：<span id="sales-skin"></span></p>
- <label>販売情報の言語 <select id="sales-language"></select></label>
- <p id="sales-required"></p>
- <div id="sales-fields"></div>
- <p class="backup-help">全角を2文字として数えた参考値です。結合文字などの扱いは申請画面で確認してください。</p>
- <label>コピーライト <input id="sales-copyright" type="text" aria-describedby="sales-copyright-help"></label>
- <button type="button" id="sales-copyright-copy">コピーライトをコピー</button>
- <p id="sales-copyright-help"></p>
- <label>日本を販売対象に含める
-  <select id="sales-japan"><option value="">未設定</option><option value="true">含める</option><option value="false">含めない</option></select>
- </label>
- <label>販売価格 <select id="sales-coins"><option value="">未設定</option></select></label>
- <p id="sales-price-help"></p>
- <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
- <p id="sales-status" role="status"></p>
- <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
-</section>
+<nav class="workflow-shortcuts" hidden aria-label="この工程の項目"><a href="#submission-heading">提出用画像へ</a><a href="#sales-heading">販売情報へ</a></nav>
 <section id="submission-export" class="submission-section" aria-labelledby="submission-heading" hidden>
  <h2 id="submission-heading">申請に使う画像ファイル</h2>
  <p>作成したZIPはCreators Marketの申請に使います。送信はCreators Marketで行います。</p>
@@ -258,6 +245,25 @@
   </table>
  </div>
 </section>
+<section id="sales-section" class="production-section" aria-labelledby="sales-heading" hidden>
+ <h2 id="sales-heading">販売情報を入力する</h2>
+ <p>現在の配色：<span id="sales-skin"></span></p>
+ <label>販売情報の言語 <select id="sales-language"></select></label>
+ <p id="sales-required"></p>
+ <div id="sales-fields"></div>
+ <p class="backup-help">全角を2文字として数えた参考値です。結合文字などの扱いは申請画面で確認してください。</p>
+ <label>コピーライト <input id="sales-copyright" type="text" aria-describedby="sales-copyright-help"></label>
+ <button type="button" id="sales-copyright-copy">コピーライトをコピー</button>
+ <p id="sales-copyright-help"></p>
+ <label>日本を販売対象に含める
+  <select id="sales-japan"><option value="">未設定</option><option value="true">含める</option><option value="false">含めない</option></select>
+ </label>
+ <label>販売価格 <select id="sales-coins"><option value="">未設定</option></select></label>
+ <p id="sales-price-help"></p>
+ <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
+ <p id="sales-status" role="status"></p>
+ <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
+</section>
 </div>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
 <section id="part-editor" aria-labelledby="part-heading" hidden>
@@ -278,7 +284,14 @@
  <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
  <div id="part-image-section">
   <h3>画像を登録・差し替え</h3>
+  <p id="part-pair-design" hidden></p>
+  <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
   <div id="part-image-card"></div>
+  <div class="production-controls">
+   <button type="button" id="part-copy-on" hidden>ONを別に作る指示をコピー</button>
+   <button type="button" id="part-switch-side" hidden></button>
+  </div>
+  <div id="part-tools" hidden></div>
   <p id="part-image-save-status"></p>
  </div>
  <details id="part-options">

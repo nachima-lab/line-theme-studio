@@ -11,7 +11,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']
  }:{});
  try{
-  const page=await browser.newPage({viewport:{width:320,height:680}});
+  const page=await browser.newPage({viewport:{width:320,height:680},permissions:['clipboard-read','clipboard-write']});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(base);
@@ -30,7 +30,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   const file=name=>({name,mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   const upload=(id,name)=>card(id).locator('input[type=file]').setInputFiles(file(name));
   await wait(page,'progress-sheet','任意・未登録');
-  await find('design-input').fill(JSON.stringify({sheetVersion:1,parts:{'menu-talk-off':{composition:'中央'}}}));
+  await find('design-input').fill(JSON.stringify({sheetVersion:1,characters:[{id:'hero',name:'テスト主人公',description:'主役'}],parts:{'menu-talk-off':{composition:'中央',motifs:['貝殻'],characterIds:['hero']},'menu-talk-on':{characterIds:[],motifs:[]}}}));
   await find('design-preview').click();
   await find('design-apply').click();
   await wait(page,'design-status','取り込みました');
@@ -77,6 +77,17 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await mark('menu-talk-on').click();
   await find('part-back').click();
   await card('menu-talk-off').locator('.part-open').click();
+  assert.equal(await find('part-image-card').locator('[data-slot]').count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+  await find('part-copy-on').click();
+  await wait(page,'part-status','コピーしました');
+  const prompt=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.match(prompt,/中央/);
+  assert.match(prompt,/登録済みのOFF画像/);
+  assert.doesNotMatch(prompt,/貝殻|テスト主人公/);
+  await upload('menu-talk-off','talk-new.png');
+  await find('part-pair-review').waitFor({state:'visible'});
+  assert.equal(await card('menu-talk-on').locator('.asset-filename').textContent(),'previous-on.png');
   await card('menu-talk-off').getByRole('button',{name:/からONを作る/}).click();
   assert.equal(await find('production-tool').inputValue(),'color');
   assert.equal(await find('production-source').inputValue(),'menu-talk-off');
@@ -84,13 +95,22 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await find('production-preview-draft').click();
   await find('production-draft').waitFor({state:'visible'});
   assert.match(await card('menu-talk-on').locator('.production-card-status').textContent(),/作り直し予定/);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await find('production-adopt-draft').click();
+  assert.equal(await card('menu-talk-on').locator('.asset-filename').textContent(),'previous-on.png');
   page.once('dialog',dialog=>dialog.accept());
   await find('production-adopt-draft').click();
   await wait(page,'production-draft-status','採用しました');
-  assert.match(await card('menu-talk-on').locator('.asset-filename').textContent(),/talk-on.png/);
+  assert.match(await card('menu-talk-on').locator('.asset-filename').textContent(),/talk-new-on.png/);
   assert.equal(await card('menu-talk-on').locator('.production-card-status').textContent(),'登録済み');
   await find('part-back').click();
   await stage('check');
+  assert.equal(await find('image-diagnostic-link').isVisible(),false);
+  await page.locator('#profile-comparison summary').click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('#profile-comparison img')].length===2
+   &&[...document.querySelectorAll('#profile-comparison img')].every(img=>img.complete&&img.naturalWidth>0));
+  assert.equal(await page.locator('#profile-comparison .profile-round').count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
   await find('tab-menu').click();
   await find('preview-source-slot').selectOption('menu-talk-on');
   await find('preview-source-jump').click();
