@@ -1,3 +1,4 @@
+import {CROP_ESTIMATES,cropLayout} from './export-spec.js';
 import {TEMPLATES,templateText,templateValues} from './production-data.js';
 
 export function templateForSlot(id){
@@ -20,6 +21,29 @@ export const PART_LABELS={
 export function hasPartDesign(part){
  return Object.entries(part??{}).some(([key,value])=>
   key==='characterIds'||(Array.isArray(value)?value.length>0:Boolean(value?.trim())));
+}
+
+const smallImageAdvice={
+ icon:'正方形の原画を使い、最小の直径52pxの円でも判別できる太い主線と単純な形にしてください。顔などは円の内側に収め、右上のバッジに重要な印が重ならないようにしてください。OFF／ONで外形・中心・余白を揃えてください。',
+ passcode:'外周につながった近白は透過され、残った絵柄は120×120px／116×116pxの中央に配置されます。白い絵柄が背景とつながらないよう輪郭を付け、OFF／ONの外形と大きさを揃えてください。',
+ profile:'個人・グループとも正方形の原画にしてください。提出は240×240px／247×247pxです。円形でも顔や特徴が残るよう中央に寄せ、正方形で表示されたときのために四隅まで背景を描いてください。'
+};
+
+function submissionAdvice(slot){
+ const estimate=CROP_ESTIMATES[slot.id];
+ if(!estimate)return smallImageAdvice[templateForSlot(slot.id)];
+ const [width,height]=estimate;
+ const {files,common}=cropLayout(slot.id,width,height);
+ const percent=value=>Math.round(value/height*100);
+ const regions=files.map(({file,bounds})=>file.label+' '+file.width+'×'+file.height+'px（上から約'+percent(bounds.y)+'〜'+percent(bounds.y+bounds.height)+'%）');
+ const guidance={
+  menuBackground:'残る帯に貝殻や泡など小さな絵柄を横に散らすのが標準例です。個別設計で中央主役型を指定する場合は、主役の屋根から土台までを原画全体の中央ではなく残る帯の中央に収めてください。帯の上下は切れてよい背景にし、左右端は繰り返しても自然につながるようにしてください。',
+  talkBackground:'重要な顔や絵柄は両OSに残る帯の中央寄りに置いてください。提出PNGの範囲とLINE画面の表示範囲は異なります。iOS縦向きでは横の中央約43%を目安にし、Androidでは下側が入力欄と重なるため重要な絵柄は最下部を避けてください。',
+  mainImage:'3種類すべてに残る範囲に顔や題材を置いてください。背景は非透過にし、上下端は少し切れても成立する構図にしてください。'
+ };
+ return '原画を'+width+'×'+height+'pxで作り、初期設定で加工する場合の目安です。生成寸法は固定ではなく、実際の範囲は登録画像と調整値で変わります。提出寸法と原画に残る範囲は'+regions.join('、')+'です。'+
+  (files.length>1?'共通して残る範囲は上から約'+percent(common.y)+'〜'+percent(common.y+common.height)+'%です。':'')+
+  guidance[slot.id];
 }
 
 export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false}={}){
@@ -87,6 +111,10 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
    });
    if(details.length)texts.push('【個別設計：'+slot.label+'】\n'+details.join('\n'));
   }
+ }
+ if(!consultation){
+  const advice=submissionAdvice(slot);
+  if(advice)texts.push('【提出用に残す構図】\n'+advice);
  }
  if(consultation){
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],

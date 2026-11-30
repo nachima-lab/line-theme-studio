@@ -1,3 +1,4 @@
+import {setupPartSubmissionPreview} from './part-submission-preview.js';
 import {menuPairId} from './production-list.js';
 import {downloadCharacterSheet} from './character-download.js';
 import {partDraftKey,readPartState,writePartState} from './part-workspace-state.js';
@@ -7,6 +8,12 @@ import {imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
 const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
  const get=id=>document.getElementById('part-'+id);
+ const renderSubmission=setupPartSubmissionPreview();
+ function refreshSubmission(preferred){
+  if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();return;}
+  const id=session.slot.id,pair=menuPairId(id);
+  renderSubmission(activeProject(),pair?[pair+'-off',pair+'-on']:[id],preferred);
+ }
  const dialog=get('dialog'),editor=get('editor'),workspace=get('workspace'),listScreen=get('list-screen');
  const fields=get('fields'),status=get('status');
  const reference=get('reference'),referenceField=get('reference-field'),fallback=get('fallback');
@@ -117,6 +124,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   listScreen.hidden=false;
   editor.hidden=true;
   session=null;
+  refreshSubmission();
   writePartState('view',null);
   group.open=groupOpen;
   if(restorePosition){
@@ -307,6 +315,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   workspace.append(editor);
   workspace.hidden=false;
   listScreen.hidden=true;
+  refreshSubmission(slot.id);
   const record=readPartState(partDraftKey(project.id,slot.id));
   if(record){
    session.conflict=!same(record.base,session.base);
@@ -471,6 +480,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   }
   if(!isWorkspace())return;
   session.project=project;
+  refreshSubmission();
   if(!session.saving&&!same(session.base,baseline(project,session.slot.id))){
    const hadDraft=session.edited||Boolean(importInput.value);
    if(hadDraft){
@@ -493,5 +503,5 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   open(slot,undefined,state);
   return true;
  }
- return {init,sync,restore,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ return {init,sync,restore,refreshSubmission,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

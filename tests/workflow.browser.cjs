@@ -101,7 +101,18 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   await page.locator('[data-slot="talkBackground"] .part-open').click();
   const fileChooser=page.waitForEvent('filechooser');
   await page.locator('#choose-background').click();
-  await (await fileChooser).setFiles(file);
+  const portrait=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=32;canvas.height=64;
+   const context=canvas.getContext('2d');
+   context.fillStyle='#efd0ab';context.fillRect(0,0,32,64);
+   return canvas.toDataURL().split(',')[1];
+  });
+  await (await fileChooser).setFiles({...file,buffer:Buffer.from(portrait,'base64')});
+  await page.waitForFunction(()=>{
+   const image=document.querySelector('#part-submission img');
+   return !image.hidden&&image.complete&&image.naturalWidth===1482;
+  });
   await page.waitForFunction(()=>document.querySelector('#progress-images').textContent.includes('1/25'));
   await page.waitForFunction(()=>document.querySelector('#background-thumbnail').style.backgroundImage.startsWith('url'));
   await page.locator('#part-back').click();
@@ -130,11 +141,33 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
     views.set(name,hash);
     return hash;
    };
+   await select('create');
+   const openPart=id=>page.locator('[data-slot="'+id+'"] .part-open').click();
+   const partOutput=page.locator('#part-submission select');
+   const submitted='#part-submission img';
+   await openPart('mainImage');
+   assert.deepEqual(await partOutput.locator('option').evaluateAll(options=>options.map(option=>option.value)),
+    ['ios_thumbnail.png','android_thumbnail.png','store_thumbnail.png']);
+   await capture('ios_thumbnail.png',submitted);
+   await partOutput.selectOption('android_thumbnail.png');
+   await capture('android_thumbnail.png',submitted);
+   await partOutput.selectOption('store_thumbnail.png');
+   await capture('store_thumbnail.png',submitted);
+   await page.locator('#part-back').click();
+   await openPart('talkBackground');
+   await capture('i_22.png',submitted);
+   assert.match(await page.locator('#part-submission [role=status]').textContent(),/原画の高さの約51%/);
+   await partOutput.selectOption('a_22.png');
+   await capture('a_22.png',submitted);
+   await page.locator('#part-back').click();
+   await select('check');
    await previewTab('talk');
-   await capture('i_22.png','#talk-area',true);
+   const productionIOS=views.get('i_22.png');
+   assert.deepEqual(await capture('i_22.png','#talk-area',true),productionIOS);
    assert.equal(await page.locator('#talk-area').evaluate(el=>getComputedStyle(el).backgroundPosition),'50% 100%');
    await platform('android');
-   await capture('a_22.png','#talk-area',true);
+   const productionAndroid=views.get('a_22.png');
+   assert.deepEqual(await capture('a_22.png','#talk-area',true),productionAndroid);
    await previewTab('passcode');
    await capture('a_12.png','#passcode-positions button:first-child img');
    await page.locator('#passcode-positions button:first-child').click();
@@ -171,6 +204,8 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await select('check');
    assert.notDeepEqual(await capture('i_11.png',menu,true),oldBackground);
    await select('create');
+   await openPart('menuBackground');
+   const priorMenu=await capture('i_11.png',submitted);
    const replacement=await page.evaluate(()=>{
     const canvas=document.createElement('canvas');
     canvas.width=300;canvas.height=150;
@@ -182,9 +217,12 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
     name:'replacement.png',mimeType:'image/png',buffer:Buffer.from(replacement,'base64')
    });
    await page.waitForFunction(()=>document.querySelector('[data-slot="menuBackground"] .asset-filename').textContent==='replacement.png');
+   const newMenu=await capture('i_11.png',submitted);
+   assert.notDeepEqual(newMenu,priorMenu);
+   assert.match(await page.locator('#part-submission [role=status]').textContent(),/原画の高さの約20%/);
    await select('check');
-   const adjusted=views.get('i_11.png');
-   assert.notDeepEqual(await capture('i_11.png',menu,true),adjusted);
+   assert.deepEqual(await capture('i_11.png',menu,true),newMenu);
+   assert.equal(await page.locator(submitted).getAttribute('src'),null);
    await select('apply');
    assert.equal(await page.locator('#submission-export').evaluate(zip=>Boolean(zip.compareDocumentPosition(document.querySelector('#sales-section'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
    await page.locator('#submission-generate').click();

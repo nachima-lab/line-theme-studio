@@ -243,3 +243,7 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 }
 .profile-comparison-row {margin-inline:auto}
 .profile-comparison-row .profile-image {max-width:160px;margin-inline:auto}
+
+#part-submission {margin-block:12px}
+#part-submission select {max-width:100%;min-height:44px}
+#part-submission img {display:block;max-width:100%;max-height:280px;object-fit:contain}

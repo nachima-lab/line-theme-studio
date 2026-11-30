@@ -56,3 +56,18 @@ test('キャラ表の使用、文章の造形説明、キャラクターなし�
  assert.match(generated.text,/原画を作成してください/);
  assert.match(creation.text,/型テンプレート：キャラ表作成/);
 });
+
+test('提出範囲は一時的な生成指示に追加し、保存済みテンプレートや個別設計を維持する',()=>{
+ const project=createProject('夜空');
+ project.production.templates={menu:'保存済みの指示'};
+ const slot=id=>IMAGE_SLOTS.find(slot=>slot.id===id);
+ const menu=imagePrompt(project,slot('menuBackground'),{generate:true,part:{placement:'城を主役に'}}).text;
+ for(const value of ['保存済みの指示','城を主役に','1536×512','1472×150','目安','散らす','中央主役型'])assert.ok(menu.includes(value),value);
+ const talk=imagePrompt(project,slot('talkBackground'),{generate:true}).text;
+ for(const value of ['1024×1536','1482×1334','1300×1300','共通して残る','中央約43%','LINE画面'])assert.ok(talk.includes(value),value);
+ for(const [id,expected] of [['mainImage','非透過'],['menu-talk-off','直径52px'],['passcodeOff','近白'],['profileGroup','四隅まで背景']]){
+  assert.ok(imagePrompt(project,slot(id),{generate:true}).text.includes(expected),id);
+ }
+ assert.doesNotMatch(imagePrompt(project,slot('menuBackground')).text,/【提出用に残す構図】/);
+ assert.deepEqual(project.production.templates,{menu:'保存済みの指示'});
+});

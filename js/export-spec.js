@@ -55,3 +55,20 @@ export function cropBounds(width,height,file,settings){
  const maxY=Math.floor(height-cropHeight);
  return {x:0,y:Math.min(adjustment(settings,file.name),maxY),width,height:cropHeight,maxY};
 }
+
+// 生成指示の目安。書き出しには登録された原画の実寸を使う。
+export const CROP_ESTIMATES=Object.freeze({
+ mainImage:Object.freeze([1024,1536]),
+ talkBackground:Object.freeze([1024,1536]),
+ menuBackground:Object.freeze([1536,512])
+});
+
+export function cropLayout(slot,width,height,settings){
+ const files=CROP_FILES.filter(file=>file.slot===slot).map(file=>({
+  file,bounds:width*file.height/file.width<=height?cropBounds(width,height,file,settings):null
+ }));
+ if(!files.length||files.some(({bounds})=>!bounds))return {files,common:null};
+ const top=Math.max(...files.map(({bounds})=>bounds.y));
+ const bottom=Math.min(...files.map(({bounds})=>bounds.y+bounds.height));
+ return {files,common:bottom>top?{x:0,y:top,width,height:bottom-top}:null};
+}

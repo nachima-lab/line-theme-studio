@@ -47,7 +47,10 @@ const newButton=document.getElementById('new-project');
 const renameButton=document.getElementById('rename-project');
 const deleteButton=document.getElementById('delete-project');
 const extraPreviews=setupExtraPreviews();
-const openStage=setupWorkflowTabs(stage=>extraPreviews.setActive(stage==='check'));
+const openStage=setupWorkflowTabs(stage=>{
+ extraPreviews.setActive(stage==='check');
+ partPanel.refreshSubmission();
+});
 const diagnosticLink=document.getElementById('image-diagnostic-link');
 const visibleErrors='[data-image-error],#background-preview-error:not([hidden]),#production-character-error:not([hidden]),#passcode-preview-error:not([hidden]),#menu-preview-error:not([hidden])';
 new MutationObserver(()=>{
@@ -244,6 +247,7 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
   production.design={...production.design,redo:[...redo]};
  }
  updateProject({images,production});
+ if(item)partPanel.refreshSubmission(slotId);
  if(slotId==='talkBackground')showBackground();
  else renderAssetSlot(slotId);
 }
