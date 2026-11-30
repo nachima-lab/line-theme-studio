@@ -28,6 +28,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await off.tap();
   await text(page,'part-heading','トーク OFF');
   assert.equal(await find('part-list-screen').isVisible(),false);
+  await page.locator('#part-options > summary').tap();
   await page.locator('#part-import summary').tap();
   const pasted=JSON.stringify({sheetVersion:1,parts:{'menu-talk-off':{placement:'左'}}});
   await find('part-import-input').fill(pasted);
@@ -66,7 +67,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
    openedUrls.push(route.request().url());
    return route.fulfill({status:200,contentType:'text/html',body:'<title>ChatGPT navigation test</title>'});
   });
-  const link=page.locator('#part-consultation a');
+  const link=page.locator('#part-chatgpt');
   assert.equal(await link.getAttribute('href'),'https://chatgpt.com/');
   assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
   const popupOpened=page.waitForEvent('popup');
@@ -103,6 +104,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await other.locator('#workflow-create').tap();
   await other.locator('.menu-assets summary').tap();
   await other.locator(card('menu-talk-off')+' .part-open').tap();
+  await other.locator('#part-options > summary').tap();
   assert.equal(await field(other).inputValue(),'');
   await field(other).fill('別タブで保存済み');
   await other.locator('#part-save').tap();

@@ -1,3 +1,4 @@
+import {downloadCharacterSheet} from './character-download.js';
 import {IMAGE_ACCEPT} from './store.js';
 import {makeWorkingPreview} from './image-preview.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
@@ -19,6 +20,8 @@ export function setupProductionPanel({save,setImage}){
  const thumbnail=id('production-character-image');
  const fileLabel=id('production-character-name');
  const remove=id('production-remove-character');
+ const download=id('production-download-character');
+ download.addEventListener('click',()=>downloadCharacterSheet(project?.production.characterSheet));
  const tools=setupProductionTools(setImage);
  const sheetError=id('production-character-error');
  const characterPreview=createRecoverablePreview({
@@ -152,7 +155,7 @@ export function setupProductionPanel({save,setImage}){
    copyField.value='';
   }
   characterPreview.show(next,next?.production.characterSheet);
-  if(!next){remove.hidden=true;return;}
+  if(!next){download.hidden=remove.hidden=true;return;}
   const p=next.production,last=old?.production;
   if(old?.id!==next.id||last?.colors!==p.colors)renderColors(p.colors);
   if(style.value!==p.style)style.value=p.style;
@@ -162,7 +165,7 @@ export function setupProductionPanel({save,setImage}){
    if(editor.value!==text)editor.value=text;
    reset.disabled=!Object.hasOwn(p.templates,key);
   }
-  remove.hidden=!p.characterSheet;
+  download.hidden=remove.hidden=!p.characterSheet;
   fileLabel.textContent=p.characterSheet?.name??'未登録';
  }
  render.retryFailed=characterPreview.retry;

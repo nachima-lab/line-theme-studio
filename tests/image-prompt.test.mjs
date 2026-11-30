@@ -38,7 +38,7 @@ test('キャラ表の使用、文章の造形説明、キャラクターなし�
  project.production.characterSheet={name:'reference.png'};
  const attached=imagePrompt(project,target,{useReference:true});
  assert.equal(attached.reference,true);
- assert.match(attached.text,/添付するキャラ表画像「reference.png」/);
+ assert.match(attached.text,/登録済みのキャラ表を添付/);
  assert.doesNotMatch(attached.text,/青い帽子/);
  assert.match(imagePrompt(project,target).text,/青い帽子/);
  const empty=imagePrompt(project,target,{part:{characterIds:[]},useReference:true});
@@ -49,5 +49,10 @@ test('キャラ表の使用、文章の造形説明、キャラクターなし�
  assert.doesNotMatch(imagePrompt(project,target).text,/キャラクター：|キャラ表画像/);
  const creation=imagePrompt(project,{id:'characterSheet',label:'キャラ表'},{useReference:true});
  assert.equal(creation.reference,false);
+ assert.match(creation.text,/顔・全身・衣装/);
+ assert.match(creation.text,/影・ぼかし・グラデーション/);
+ const generated=imagePrompt(project,target,{generate:true});
+ assert.equal(generated.consultation,false);
+ assert.match(generated.text,/原画を作成してください/);
  assert.match(creation.text,/型テンプレート：キャラ表作成/);
 });

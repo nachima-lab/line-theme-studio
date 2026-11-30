@@ -106,6 +106,7 @@
   <p id="production-character-name">未登録</p>
   <button type="button" id="production-choose-character">キャラ表を登録・差し替え</button>
   <input type="file" id="production-character-input" hidden>
+  <button type="button" id="production-download-character" hidden>キャラ表を端末に保存</button>
   <button type="button" id="production-remove-character" hidden>キャラ表を外す</button>
  </details>
  <details>
@@ -267,12 +268,25 @@
  <details id="part-conflict" hidden><summary>現在保存されている内容</summary><ul id="part-saved-values"></ul></details>
  <button type="button" id="part-rebase" hidden>保存内容を確認して編集を続ける</button>
  <button type="button" id="part-discard" hidden>未保存の入力を破棄</button>
+ <div class="production-controls">
+  <button type="button" id="part-copy">画像作成の指示をコピー</button>
+  <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
+  <button type="button" id="part-close">閉じる</button>
+ </div>
+ <p id="part-status" role="status"></p>
+ <button type="button" id="part-download-character" hidden>キャラ表を端末に保存</button>
+ <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
+ <div id="part-image-section">
+  <h3>画像を登録・差し替え</h3>
+  <div id="part-image-card"></div>
+  <p id="part-image-save-status"></p>
+ </div>
+ <details id="part-options">
+  <summary>構図の相談・画像の設定</summary>
  <div class="production-controls" id="part-consultation">
   <button type="button" id="part-copy-consultation">構図・配置の相談文をコピー</button>
   <button type="button" id="part-copy-revision" hidden>構図・配置の相談文をコピー</button>
-  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
  </div>
- <p id="part-chatgpt-help">ChatGPTアプリを使う場合は、コピー後にアプリへ切り替えて貼り付けます。</p>
  <details id="part-import">
   <summary>ChatGPTの回答を貼り付け</summary>
   <label for="part-import-input">この画像についての回答</label>
@@ -293,19 +307,9 @@
   <select id="part-character-selection"><option value="all">共通設計に合わせる</option><option value="specified">ここで選ぶ（選択なしなら登場させない）</option></select>
   <div id="part-characters" hidden></div>
  </div>
- <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録したキャラ表画像を使う。コピーした文面と一緒にChatGPTへ画像を添付します。</label>
- <div class="production-controls">
+ <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録済みのキャラ表を使う</label>
   <button type="button" id="part-save">手入力した設定を保存</button>
-  <button type="button" id="part-copy">画像作成の指示をコピー</button>
-  <button type="button" id="part-close">閉じる</button>
- </div>
- <p id="part-status" role="status"></p>
- <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
- <div id="part-image-section">
-  <h3>画像を登録・差し替え</h3>
-  <div id="part-image-card"></div>
-  <p id="part-image-save-status"></p>
- </div>
+ </details>
  <button type="button" id="part-next-slot">次の枠へ</button>
 </section>
 </main><script type="module" src="./js/app.js"></script></body></html>

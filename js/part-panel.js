@@ -1,3 +1,4 @@
+import {downloadCharacterSheet} from './character-download.js';
 import {partDraftKey,readPartState,writePartState} from './part-workspace-state.js';
 import {PART_FIELDS,parsePartSheet,validateDesign} from './design-sheet.js';
 import {imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
@@ -56,14 +57,12 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   if(!isWorkspace())return;
   const project=activeProject(),id=session.slot.id;
   if(project?.id!==session.project.id)return;
-  const saved=hasPartDesign(savedPart(project,id));
   const [action,hint]=session.conflict?['conflict','保存済みの設定と下書きを確認']
    :proposal?['import-apply','変更を確認して、この画像の設定を保存']
    :session.edited?['save','手入力した設定を保存']
    :importInput.value?['import-preview','貼り付けた回答の変更内容を確認']
    :session.consulted?['import','ChatGPTで相談し、回答を貼り付け']
-   :!saved?['copy-consultation','ChatGPTに構図を相談']
-   :!project.images[id]&&session.generatedPrompt?['image-card','ChatGPTで作った画像を選んで登録']
+      :!project.images[id]&&session.generatedPrompt?['image-card','ChatGPTで作った画像を選んで登録']
    :!project.images[id]?['copy','画像作成の指示をコピーして、ChatGPTで画像を作る']
    :['next-slot','画像は登録済みです。必要なら差し替え、次の画像へ'];
   get('next-action').textContent='次におすすめ：'+hint;
@@ -141,7 +140,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const configured=hasPartDesign(session?.saved);
   consult.hidden=!isWorkspace()||configured;
   copyRevision.hidden=!isWorkspace()||!configured;
-  copy.disabled=isWorkspace()&&!hasPartDesign(part);
+
   save.disabled=Boolean(session?.saving||session?.conflict);
   importApply.disabled=save.disabled;
   updateWorkspace();
@@ -242,12 +241,18 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const character=slot===characterSlot;
   get('heading').textContent=character?'キャラ表作成の指示文':slot.label+'を作る';
   fields.hidden=save.hidden=character;
-  for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation','chatgpt-help']){
+  for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation']){
    get(id).hidden=character;
   }
   get('close').hidden=!character;
-  reference.checked=false;
-  status.textContent='';
+  get('options').hidden=character;
+  get('options').open=false;
+  get('download-character').hidden=true;
+  reference.checked=Boolean(project.production.characterSheet);
+  if(character&&!project.production.design?.characters.length){
+   status.textContent='先に準備でキャラクターを含む企画を保存してください。';
+  }
+  if(!character||project.production.design?.characters.length)status.textContent='';
   fallback.hidden=true;
   fallback.value='';
   get('import').open=false;
@@ -284,6 +289,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    }
    importInput.value=typeof record.json==='string'?record.json:'';
    get('import').open=Boolean(importInput.value);
+   get('options').open=session.edited||Boolean(importInput.value);
   }
   keepDraft();
   rememberView();
@@ -361,17 +367,21 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   try{
    const project=activeProject();
    if(project?.id!==session.project.id)throw new Error('対象の作品を開き直してください。');
+   if(session.slot===characterSlot&&!project.production.design?.characters.length){
+    throw new Error('先に準備でキャラクターを含む企画を保存してください。');
+   }
    const revise=mode==='revise';
-   const part=mode==='consult'?undefined:revise?project.production.design?.parts[session.slot.id]:session.slot===characterSlot?undefined:draft();
+   const part=mode==='consult'||session.slot===characterSlot?undefined:savedPart(project,session.slot.id);
    if(revise&&!hasPartDesign(part))throw new Error('保存済みの個別設計がありません。');
-   const source=revise||session.slot===characterSlot?project:withPart(project,session.slot.id,part);
-   const result=imagePrompt(source,session.slot,{part,revise,useReference:reference.checked&&(revise||!referenceField.hidden)});
+   const source=mode==='consult'?withPart(project,session.slot.id,undefined):project;
+   const result=imagePrompt(source,session.slot,{part,revise,generate:mode==='generate',useReference:reference.checked});
    if(isWorkspace()&&result.consultation){
     session.consulted=true;
     get('import').open=true;
     updateWorkspace();
    }
-   const attach=result.reference?' ChatGPTで「'+project.production.characterSheet.name+'」を添付してください。':'';
+   const attach=result.reference?' 登録済みのキャラ表を添付してください。':'';
+   get('download-character').hidden=!result.reference;
    try{
     await navigator.clipboard.writeText(result.text);
     if(session!==pending)return;
@@ -389,6 +399,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    }
   }catch(error){status.textContent=error.message;}
  }
+ get('download-character').addEventListener('click',()=>downloadCharacterSheet(activeProject()?.production.characterSheet));
  copy.addEventListener('click',()=>copyPrompt('generate'));
  consult.addEventListener('click',()=>copyPrompt('consult'));
  copyRevision.addEventListener('click',()=>copyPrompt('revise'));

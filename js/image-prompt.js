@@ -22,7 +22,7 @@ export function hasPartDesign(part){
   key==='characterIds'||(Array.isArray(value)?value.length>0:Boolean(value?.trim())));
 }
 
-export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false}={}){
+export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false}={}){
  const {production:p}=project;
  const type=templateForSlot(slot.id);
  const template=key=>TEMPLATES.find(([id])=>id===key);
@@ -48,7 +48,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  const typed=expand(type,initial);
  const configured=hasPartDesign(part);
  const revision=type!=='character'&&revise&&configured;
- const consultation=type!=='character'&&(revision||!configured);
+ const consultation=type!=='character'&&(revision||!configured&&!generate);
  const target=slot.label+'（枠ID: '+slot.id+'）';
  texts.push(revision
   ?target+'の保存済み個別設計をもとに、変更したい項目だけを相談したいです。ほかの項目は維持し、まだ画像は生成しないでください。'
@@ -60,11 +60,12 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  const reference=Boolean(useReference&&p.characterSheet&&type!=='character'&&part?.characterIds?.length!==0);
  const all=p.design?.characters??[];
  const characters=part?.characterIds===undefined?all:all.filter(character=>part.characterIds.includes(character.id));
- if(reference)context.push('添付するキャラ表画像「'+p.characterSheet.name+'」を造形の参照にしてください。');
+ if(reference)context.push('登録済みのキャラ表を添付します。造形の参照にしてください。');
  if(characters.length)context.push('キャラクター：'+characters.map(character=>
   reference?character.name:character.name+'（'+character.description+'）').join('、'));
  const commonMotifs=p.design?.motifs??[];
- if(commonMotifs.length)context.push('共通モチーフ：'+quoteMotifs(commonMotifs));
+ if(commonMotifs.length)context.push((type==='character'?'参照に必要な場合のみ使う共通モチーフ：':'共通モチーフ：')+quoteMotifs(commonMotifs));
+ if(type==='character')context.push('顔・全身・衣装を識別できる大きさで配置してください。固定色を優先し、装飾や文字よりキャラクターを大きく見せてください。フラット塗りの指定がある場合は、影・ぼかし・グラデーションを避けてください。');
  if(p.design?.notes?.trim())context.push('補足・禁止事項：'+p.design.notes);
  texts.push('【共通設計】\n作品：'+project.name+(context.length?'\n'+context.join('\n'):'')+(common?'\n'+common:''));
  texts.push('【型テンプレート：'+typeLabel+'】'+(typed?'\n'+typed:''));
