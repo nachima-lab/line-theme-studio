@@ -37,7 +37,7 @@ function submissionAdvice(slot){
  const percent=value=>Math.round(value/height*100);
  const regions=files.map(({file,bounds})=>file.label+' '+file.width+'×'+file.height+'px（上から約'+percent(bounds.y)+'〜'+percent(bounds.y+bounds.height)+'%）');
  const guidance={
-  menuBackground:'残る帯に貝殻や泡など小さな絵柄を横に散らすのが標準例です。個別設計で中央主役型を指定する場合は、主役の屋根から土台までを原画全体の中央ではなく残る帯の中央に収めてください。帯の上下は切れてよい背景にし、左右端は繰り返しても自然につながるようにしてください。',
+  menuBackground:'散らし型の標準例は、残る帯に作品のモチーフを小さく横に散らす構図です。中央に大きな主役を置く個別設計も中央主役型として扱います。「画面中央」は提出帯の中央を指します。必要に応じて主役を小さくし、主役の全体と重要な装飾を、余白込みで提出帯の内側に収めてください。帯の上下は切れてよい背景にし、左右端は繰り返しても自然につながるようにしてください。',
   talkBackground:'重要な顔や絵柄は両OSに残る帯の中央寄りに置いてください。提出PNGの範囲とLINE画面の表示範囲は異なります。iOS縦向きでは横の中央約43%を目安にし、Androidでは下側が入力欄と重なるため重要な絵柄は最下部を避けてください。',
   mainImage:'3種類すべてに残る範囲に顔や題材を置いてください。背景は非透過にし、上下端は少し切れても成立する構図にしてください。'
  };
@@ -46,7 +46,7 @@ function submissionAdvice(slot){
   guidance[slot.id];
 }
 
-export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false}={}){
+export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false}={}){
  const {production:p}=project;
  const type=templateForSlot(slot.id);
  const template=key=>TEMPLATES.find(([id])=>id===key);
@@ -114,7 +114,9 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  }
  if(!consultation){
   const advice=submissionAdvice(slot);
-  if(advice)texts.push('【提出用に残す構図】\n'+advice);
+  if(offReference)texts.push('登録済みのOFF画像を添付します。同じ機能のON版として、形と識別性を保ってください。');
+  if(advice)texts.push('【提出用に残す構図】\n'+advice+
+   '\n配置・大きさ・余白について、個別設計やテンプレートと提出条件が矛盾する場合は、提出用に残る構図を優先してください。作品の画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。');
  }
  if(consultation){
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],

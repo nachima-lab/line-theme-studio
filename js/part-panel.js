@@ -413,10 +413,9 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    const part=mode==='consult'||slot===characterSlot?undefined:mode==='generate'?pairedPart(project,slot.id):savedPart(project,slot.id);
    if(revise&&!hasPartDesign(part))throw new Error('保存済みの個別設計がありません。');
    const source=mode==='consult'?withPart(project,session.slot.id,undefined):project;
-   const result=imagePrompt(source,slot,{part,revise,generate:mode==='generate',useReference:reference.checked});
    const pair=menuPairId(slot.id);
    const offReference=mode==='generate'&&pair&&slot.id.endsWith('-on')&&project.images[pair+'-off'];
-   if(offReference)result.text+='\n\n登録済みのOFF画像を添付します。同じ機能のON版として、形と識別性を保ってください。';
+   const result=imagePrompt(source,slot,{part,revise,generate:mode==='generate',useReference:reference.checked,offReference:Boolean(offReference)});
    if(isWorkspace()&&result.consultation){
     session.consulted=true;
     get('import').open=true;

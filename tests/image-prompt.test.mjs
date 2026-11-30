@@ -71,3 +71,33 @@ test('提出範囲は一時的な生成指示に追加し、保存済みテン�
  assert.doesNotMatch(imagePrompt(project,slot('menuBackground')).text,/【提出用に残す構図】/);
  assert.deepEqual(project.production.templates,{menu:'保存済みの指示'});
 });
+
+test('浦島太郎の城は保存済み設計を維持し、提出帯の中央に収める条件を末尾で優先する',()=>{
+ const project=createProject('ゆるかわ浦島太郎');
+ project.production.style='ゆるかわ水彩';
+ project.production.colors=['#123456'];
+ project.production.templates={menu:'既存テンプレートでは原画の中央に配置'};
+ project.production.design={characters:[],motifs:['竜宮城'],parts:{menuBackground:{placement:'竜宮城を画面中央に大きく配置'}}};
+ project.exportSettings={'i_11.png':310};
+ const before=structuredClone(project);
+ const slot=IMAGE_SLOTS.find(({id})=>id==='menuBackground');
+ const {text}=imagePrompt(project,slot,{generate:true});
+ assert.match(text,/ゆるかわ水彩[\s\S]*#123456|#123456[\s\S]*ゆるかわ水彩/);
+ assert.match(text,/竜宮城を画面中央に大きく配置[\s\S]*上から約51〜82%[\s\S]*「画面中央」は提出帯の中央[\s\S]*主役の全体と重要な装飾/);
+ assert.match(text,/既存テンプレートでは原画の中央に配置/);
+ assert.match(text,/配置・大きさ・余白.*提出用に残る構図を優先してください。.*画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。$/);
+ assert.deepEqual(project,before);
+ delete project.production.templates.menu;
+ assert.match(imagePrompt(project,slot,{generate:true}).text,/型テンプレート：メニュー背景】[\s\S]*散らし型[\s\S]*主役の全体と重要な装飾/);
+});
+
+test('提出条件の優先は全原画枠に適用し、相談とキャラ表には追加しない',()=>{
+ const project=createProject('夜空');
+ for(const slot of IMAGE_SLOTS){
+  assert.match(imagePrompt(project,slot,{generate:true}).text,/共通設計は維持してください。$/,slot.id);
+  assert.doesNotMatch(imagePrompt(project,slot).text,/提出用に残る構図を優先/,slot.id);
+ }
+ const icon=IMAGE_SLOTS.find(({id})=>id==='menu-talk-on');
+ assert.match(imagePrompt(project,icon,{generate:true,offReference:true}).text,/登録済みのOFF画像を添付[\s\S]*提出用に残る構図を優先[\s\S]*共通設計は維持してください。$/);
+ assert.doesNotMatch(imagePrompt(project,{id:'characterSheet',label:'キャラ表'},{generate:true}).text,/提出用に残る構図を優先/);
+});
