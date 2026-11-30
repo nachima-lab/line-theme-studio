@@ -1,6 +1,6 @@
 import {markPartNavigation,readPartState,writePartState} from './part-workspace-state.js';
 
-export function setupWorkflowTabs(){
+export function setupWorkflowTabs(onSelect){
  let initialized=false,scrollTimer;
  const nav=readPartState('workflow');
  const tabs=[...document.querySelectorAll('.workflow-tabs [role="tab"]')];
@@ -16,6 +16,7 @@ export function setupWorkflowTabs(){
    selected.focus({preventScroll:true});
    document.getElementById(selected.getAttribute('aria-controls')).scrollIntoView({block:'start'});
   }
+  onSelect(document.body.dataset.workflowStage);
   remember();
  }
  for(const [index,tab] of tabs.entries()){

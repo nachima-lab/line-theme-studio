@@ -1,4 +1,3 @@
-import {setupProfileComparison} from './profile-preview.js';
 import {setupProductionList,nextImage,menuPairId} from './production-list.js';
 import {setupPartPanel} from './part-panel.js';
 import {setupDesignPanel} from './design-panel.js';
@@ -6,7 +5,7 @@ import {setupSalesPanel} from './sales-panel.js';
 import {setupWorkflowTabs} from './workflow-tabs.js';
 import {setupWorkflowProgress} from './workflow-progress.js';
 import {loadSkins,groupedSkins,color} from './skins.js';
-import {renderPreview,renderBackground} from './preview.js';
+import {renderPreview} from './preview.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS,createProject,defineCollection,loadCollection,saveCollection,parseLegacyJson} from './store.js';
 import {exportZip,importZip} from './backup-zip.js';
 import {makeWorkingPreview} from './image-preview.js';
@@ -47,9 +46,8 @@ const list=document.getElementById('project-list');
 const newButton=document.getElementById('new-project');
 const renameButton=document.getElementById('rename-project');
 const deleteButton=document.getElementById('delete-project');
-const openStage=setupWorkflowTabs();
 const extraPreviews=setupExtraPreviews();
-const profileComparison=setupProfileComparison();
+const openStage=setupWorkflowTabs(stage=>extraPreviews.setActive(stage==='check'));
 const diagnosticLink=document.getElementById('image-diagnostic-link');
 const visibleErrors='[data-image-error],#background-preview-error:not([hidden]),#production-character-error:not([hidden]),#passcode-preview-error:not([hidden]),#menu-preview-error:not([hidden])';
 new MutationObserver(()=>{
@@ -61,7 +59,10 @@ const renderProduction=setupProductionPanel({save:production=>updateProject({pro
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
 const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage});
 const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById});
-setupPreviewTabs(productionList.selectPreview);
+setupPreviewTabs(tab=>{
+ extraPreviews.select(tab);
+ productionList.selectPreview(tab);
+});
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
  saveSettings:exportSettings=>updateProject({exportSettings}),runOperation,renderProgress
@@ -72,7 +73,6 @@ const backgroundError=document.getElementById('background-preview-error');
 const backgroundPreview=createRecoverablePreview({
  label:'トーク背景',background:true,
  attach:(_,url)=>{
-  renderBackground(url);
   backgroundThumbnail.style.backgroundImage=url?'url("'+url+'")':'none';
   backgroundThumbnail.textContent=url?'':'画像未登録';
  },
@@ -84,7 +84,6 @@ function retryFailedPreviews(){
  backgroundPreview.retry();
  for(const view of assetViews.values())view.display.retry();
  extraPreviews.retryFailed();
- profileComparison.retry();
  renderProduction.retryFailed();
 }
 window.addEventListener('pageshow',retryFailedPreviews);
@@ -184,7 +183,6 @@ function updateProject(changes){
  queueSave();
  renderExport(updated);
  extraPreviews.renderProject(updated);
- profileComparison.render(updated);
  renderProduction(updated);
  renderDesign(updated);
  productionList.render(updated);
@@ -377,7 +375,6 @@ function renderCollection(){
  if(project)chooseSkin(project.skinId,false);
  renderExport(project);
  extraPreviews.renderProject(project);
- profileComparison.render(project);
  renderProduction(project,true);
  renderDesign(project);
  productionList.render(project);

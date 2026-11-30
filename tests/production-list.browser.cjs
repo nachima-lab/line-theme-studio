@@ -106,10 +106,10 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await find('part-back').click();
   await stage('check');
   assert.equal(await find('image-diagnostic-link').isVisible(),false);
-  await page.locator('#profile-comparison summary').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('#profile-comparison img')].length===2
-   &&[...document.querySelectorAll('#profile-comparison img')].every(img=>img.complete&&img.naturalWidth>0));
-  assert.equal(await page.locator('#profile-comparison .profile-round').count(),2);
+  await find('tab-profile').click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('#profile-comparison-images img')].length===1
+   &&[...document.querySelectorAll('#profile-comparison-images img')].every(img=>img.complete&&img.naturalWidth>0));
+  assert.equal(await page.locator('#profile-comparison-images .profile-round').count(),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
   await find('tab-menu').click();
   await find('preview-source-slot').selectOption('menu-talk-on');

@@ -1,6 +1,6 @@
 import {IMAGE_SLOTS} from './store.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
-import {renderSlot} from './export-images.js';
+import {submissionImages} from './submission-images.js';
 
 export function missingImages(project){
  return IMAGE_SLOTS.filter(slot=>!project?.images[slot.id]?.blob);
@@ -39,7 +39,7 @@ export async function generateSubmission(project,onProgress=()=>{}){
  for(const slot of IMAGE_SLOTS){
   try{
    const specs=OUTPUT_FILES.filter(file=>file.slot===slot.id);
-   files.push(...await renderSlot(project.images[slot.id].blob,specs,project.exportSettings));
+   files.push(...await submissionImages(project.images[slot.id].blob,specs,project.exportSettings));
   }catch(error){throw new Error(slot.label+'：'+error.message);}
   onProgress(files.length);
  }

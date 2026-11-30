@@ -1,5 +1,5 @@
 import {color} from './skins.js';
-const el={header:document.getElementById('talk-header'),other:document.getElementById('other-bubble'),own:document.getElementById('own-bubble'),name:document.getElementById('selected-name'),area:document.getElementById('talk-area')};
+const el={header:document.getElementById('talk-header'),other:document.getElementById('other-bubble'),own:document.getElementById('own-bubble'),name:document.getElementById('selected-name')};
 // ヘッダーの文字色はJSONにないため、背景色から読みやすい白／黒を計算する。
 export function readableHeaderText(hex){
  const match=/^#([0-9a-f]{6})$/i.exec(hex||'');
@@ -19,4 +19,3 @@ export function renderPreview(skin){
  el.own.style.color=color(skin,'textOnOwnBubble');
  el.name.textContent=skin.displayName;
 }
-export function renderBackground(url){el.area.style.backgroundImage=url?'url("'+url+'")':'none';}

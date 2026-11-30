@@ -64,7 +64,7 @@
 @media(min-width:721px){.preview-section{grid-row:3 / span 2}}
 
 /* Phase 4：同じプレビュー領域で表示する画面を切り替える。 */
-.preview-tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:#ebe6df}
+.preview-tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr 1.35fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:#ebe6df}
 .preview-tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#4a443e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .preview-tabs button[aria-selected=true]{color:#282521;background:#fff;box-shadow:0 1px 4px #0000001a}
 .passcode-upper,.passcode-keypad{display:grid;place-content:center;color:var(--preview-ink,#282521)}
@@ -82,8 +82,8 @@
 .passcode-keys button:active{background:color-mix(in srgb,currentColor 15%,transparent)}
 .menu-frame{height:auto;min-height:164px;justify-content:end;padding:12px 0 16px;background:#f4f1eb}
 .menu-frame h2{padding:0 14px 12px}
-.menu-preview-scroll{overflow-x:auto;overscroll-behavior-x:contain;background:#fff}
-.menu-preview-items{display:grid;grid-template-columns:repeat(9,minmax(54px,1fr));min-width:486px;background:#f1ece3 no-repeat top center/100% 54px}
+.menu-preview-scroll{overflow-x:auto;overscroll-behavior-x:contain;background:#f1ece3 no-repeat left 12px / 100% auto}
+.menu-preview-items{display:grid;grid-template-columns:repeat(9,minmax(54px,1fr));min-width:486px}
 .menu-preview-items button{display:grid;justify-items:center;align-content:start;gap:2px;padding:1px 0 4px;border:0;background:transparent;color:#282521;font-size:10px;white-space:nowrap}
 .menu-preview-items .preview-glyph{width:44px;height:52px;display:grid;place-items:center}
 .menu-preview-items img,.menu-preview-items .preview-placeholder{grid-area:1/1}
@@ -232,4 +232,14 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 .profile-image img {width:100%;height:100%;object-fit:contain}
 .profile-round img {object-fit:cover}
 .profile-round {border-radius:50%}
-#profile-comparison > summary {min-height:44px;align-content:center;cursor:pointer}
+.preview-platform {display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.preview-platform select {min-height:44px;font:inherit}
+.preview-tabs button {padding-inline:2px;font-size:clamp(11px,3.7vw,14px)}
+.talk-area {background-position:center bottom;background-size:231.5625% auto}
+.talk-area.preview-android {background-size:cover;margin-bottom:-54px;padding-bottom:54px}
+.talk-area.preview-android + .talk-footer {position:relative;background:#fafafadd}
+@media(max-width:720px){
+ .talk-area.preview-android {margin-bottom:-45px;padding-bottom:45px}
+}
+.profile-comparison-row {margin-inline:auto}
+.profile-comparison-row .profile-image {max-width:160px;margin-inline:auto}

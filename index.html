@@ -176,12 +176,14 @@
  <p>現在の配色：<span id="selected-name"></span></p>
  <button type="button" id="palette-toggle" aria-controls="palette-picker" aria-expanded="false">配色を変更</button>
  <div id="palette-picker" class="picker-section" hidden><div class="picker-title" id="picker-title"><p>全50種類。選んだ配色はプレビューと作品に反映されます。</p></div><label class="skin-filter-label" for="skin-filter">色のグループ</label> <select id="skin-filter"><option value="">すべての系統</option></select><div id="skin-groups" class="skin-groups"></div></div>
+ <label class="preview-platform">端末 <select id="preview-platform"><option value="ios">iOS（26未満）</option><option value="ios26">iOS 26以降</option><option value="android">Android</option></select></label>
  <div class="preview-tabs" role="tablist" aria-label="画面プレビュー">
   <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected="true">トーク</button>
   <button type="button" role="tab" id="tab-passcode" aria-controls="panel-passcode" aria-selected="false" tabindex="-1">パスコード</button>
   <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">メニュー</button>
+  <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">プロフィール</button>
  </div>
- <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk"><div class="phone-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><p class="notice">配色は実測値ベースの参考表示です。</p></div>
+ <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk"><div class="phone-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><p class="notice">提出用背景を中央下に配置した目安です。</p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
  <div id="panel-passcode" role="tabpanel" aria-labelledby="tab-passcode" hidden>
   <div class="phone-frame passcode-frame">
    <div id="passcode-upper" class="passcode-upper">
@@ -205,11 +207,11 @@
   <p class="notice">アイコンをタップしてOFF／ONを確認できます。横にスワイプすると全9種を表示できます。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
- <details id="profile-comparison">
-  <summary>プロフィールの見た目</summary>
-  <p>中央で円形に表示した場合の目安です。LINEの画面とは異なることがあります。</p>
-  <div id="profile-comparison-images"></div>
- </details>
+ <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
+  <p>プロフィール画像を設定していない場合の表示例です。</p>
+  <div id="profile-comparison-images" class="profile-comparison-row"></div>
+  <p id="profile-preview-error" class="notice" role="status" hidden></p>
+ </div>
  <div class="preview-source-controls">
   <label for="preview-source-slot">直したい画像</label>
   <select id="preview-source-slot"></select>

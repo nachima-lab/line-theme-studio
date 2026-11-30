@@ -112,6 +112,79 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await page.locator('#import-backup').setInputFiles(fixture);
    await page.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('バックアップを復元しました'));
    assert.match(await page.locator('#progress-images').textContent(),/25\/25/);
+   await select('check');
+   const views=new Map();
+   const previewTab=name=>page.locator('#tab-'+name).click();
+   const platform=name=>page.locator('#preview-platform').selectOption(name);
+   const capture=async (name,selector,background=false)=>{
+    const handle=await page.waitForFunction(({selector,background})=>{
+     const node=document.querySelector(selector);
+     if(!node)return false;
+     return background?node.style.backgroundImage.match(/url\("(.+)"\)/)?.[1]:node.getAttribute('src');
+    },{selector,background});
+    const url=await handle.jsonValue();
+    const hash=await page.evaluate(async url=>{
+     const bytes=await (await fetch(url)).arrayBuffer();
+     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+    },url);
+    views.set(name,hash);
+    return hash;
+   };
+   await previewTab('talk');
+   await capture('i_22.png','#talk-area',true);
+   assert.equal(await page.locator('#talk-area').evaluate(el=>getComputedStyle(el).backgroundPosition),'50% 100%');
+   await platform('android');
+   await capture('a_22.png','#talk-area',true);
+   await previewTab('passcode');
+   await capture('a_12.png','#passcode-positions button:first-child img');
+   await page.locator('#passcode-positions button:first-child').click();
+   await capture('a_13.png','#passcode-positions button:first-child img');
+   await page.locator('#passcode-keys').getByRole('button',{name:'クリア'}).click();
+   await previewTab('profile');
+   await capture('a_20.png','#profile-comparison-images figure:first-child img');
+   await capture('a_21.png','#profile-comparison-images figure:last-child img');
+   assert.equal(await page.locator('#talk-area .avatar').textContent(),'相');
+   await platform('ios26');
+   await previewTab('menu');
+   const menu='.menu-preview-scroll';
+   const oldBackground=await capture('i_11.png',menu,true);
+   await capture('i_03_g.png','#menu-preview-items button:first-child img');
+   await page.locator('#menu-preview-items button:first-child').click();
+   await capture('i_04_g.png','#menu-preview-items button:first-child img');
+   const style=await page.locator(menu).evaluate(el=>{
+    const css=getComputedStyle(el);
+    return [css.backgroundPositionX,css.backgroundSize,el.clientWidth,el.scrollWidth];
+   });
+   assert.deepEqual(style.slice(0,2),['0%','100% auto']);
+   assert.ok(style[2]<style[3]);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+   await select('apply');
+   await page.locator('#export-adjustments > summary').click();
+   await page.locator('#export-crop-file').selectOption('i_11.png');
+   const position=page.locator('#export-crop-position');
+   await page.waitForFunction(()=>!document.querySelector('#export-crop-position').disabled);
+   await position.evaluate(el=>{
+    el.value=el.value==='0'?el.max:0;
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+   await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存済み');
+   await select('check');
+   assert.notDeepEqual(await capture('i_11.png',menu,true),oldBackground);
+   await select('create');
+   const replacement=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=300;canvas.height=150;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#43a771';context.fillRect(0,0,300,150);
+    return canvas.toDataURL().split(',')[1];
+   });
+   await page.locator('[data-slot="menuBackground"] input').setInputFiles({
+    name:'replacement.png',mimeType:'image/png',buffer:Buffer.from(replacement,'base64')
+   });
+   await page.waitForFunction(()=>document.querySelector('[data-slot="menuBackground"] .asset-filename').textContent==='replacement.png');
+   await select('check');
+   const adjusted=views.get('i_11.png');
+   assert.notDeepEqual(await capture('i_11.png',menu,true),adjusted);
    await select('apply');
    assert.equal(await page.locator('#submission-export').evaluate(zip=>Boolean(zip.compareDocumentPosition(document.querySelector('#sales-section'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
    await page.locator('#submission-generate').click();
@@ -119,6 +192,15 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await download.waitFor({state:'visible',timeout:120000});
    const href=await download.getAttribute('href');
    assert.equal(await page.locator('#submission-results tbody tr').count(),62);
+   const zipHashes=async url=>page.evaluate(async ({url,names})=>{
+    const {readZip}=await import('./js/zip.js');
+    const files=await readZip(await (await fetch(url)).blob());
+    return Promise.all(names.map(async name=>{
+     const bytes=await files.get(name).arrayBuffer();
+     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+    }));
+   },{url,names:[...views.keys()]});
+   assert.deepEqual(await zipHashes(href),[...views.values()]);
    assert.match(await page.locator('#progress-zip').textContent(),/生成済み/);
    await select('check');
    await select('apply');
@@ -126,6 +208,12 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    const event=page.waitForEvent('download');
    await download.click();
    assert.match((await event).suggestedFilename(),/\.zip$/);
+   await page.reload();
+   await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存が有効です');
+   await select('apply');
+   await page.locator('#submission-generate').click();
+   await download.waitFor({state:'visible',timeout:120000});
+   assert.deepEqual(await zipHashes(await download.getAttribute('href')),[...views.values()]);
   }
   await select('apply');
   await page.setViewportSize({width:320,height:300});

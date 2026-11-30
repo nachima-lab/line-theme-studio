@@ -1,14 +1,13 @@
 import {color} from './skins.js';
 import {readableHeaderText} from './preview.js';
-import {OUTPUT_FILES,adjustment} from './export-spec.js';
-import {renderSlot} from './export-images.js';
+import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
+import {submissionImages,submissionImageKey} from './submission-images.js';
+import {setupProfileComparison} from './profile-preview.js';
 import {IMAGE_SLOTS} from './store.js';
 
 const passcodeSlots=['passcodeOff','passcodeOn'];
 const menuOffSlots=IMAGE_SLOTS.filter(slot=>slot.id.startsWith('menu-')&&slot.id.endsWith('-off'));
-const specs=OUTPUT_FILES.filter(file=>
- ['i_12.png','i_13.png','i_11.png'].includes(file.name)||(file.kind==='icon'&&file.width===128)
-);
+const specs=new Map(OUTPUT_FILES.map(spec=>[spec.name,spec]));
 const slotLabels=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot.label]));
 
 function sprite(parent){
@@ -44,6 +43,14 @@ export function setupExtraPreviews(){
  const menu=document.getElementById('menu-preview-items');
  const passError=document.getElementById('passcode-preview-error');
  const menuError=document.getElementById('menu-preview-error');
+ const talkError=document.getElementById('talk-preview-error');
+ const profileError=document.getElementById('profile-preview-error');
+ const talk=document.getElementById('talk-area');
+ const menuScroll=menu.parentElement;
+ const platform=document.getElementById('preview-platform');
+ const showProfiles=setupProfileComparison();
+ let panel='talk',active=false;
+ platform.addEventListener('change',refresh);
  const pressed=[false,false,false,false];
  let selectedMenu=null,projectId,currentProject,queue=Promise.resolve();
  const assets=new Map();
@@ -53,7 +60,7 @@ export function setupExtraPreviews(){
   const button=control(''),show=sprite(button);
   button.addEventListener('click',()=>{
    pressed[index]=!pressed[index];
-   updatePasscode();
+   refresh();
   });
   positions.append(button);
   return {button,show};
@@ -62,16 +69,16 @@ export function setupExtraPreviews(){
  const enterDigit=()=>{
   const index=pressed.indexOf(false);
   if(index!==-1)pressed[index]=true;
-  updatePasscode();
+  refresh();
  };
  for(const key of ['1','2','3','4','5','6','7','8','9','クリア','0','消去']){
   const button=control(key);
   button.addEventListener('click',()=>{
-   if(key==='クリア'){pressed.fill(false);updatePasscode();}
+   if(key==='クリア'){pressed.fill(false);refresh();}
    else if(key==='消去'){
     const index=pressed.lastIndexOf(true);
     if(index!==-1)pressed[index]=false;
-    updatePasscode();
+    refresh();
    }else enterDigit();
   });
   keys.append(button);
@@ -89,93 +96,111 @@ export function setupExtraPreviews(){
   button.append(glyph,title);
   button.addEventListener('click',()=>{
    selectedMenu=selectedMenu===feature?null:feature;
-   updateMenu();
+   refresh();
   });
   menu.append(button);
   return {button,show,feature};
  });
 
- function updatePasscode(){
-  for(const [index,{button,show}] of digits.entries()){
+ function updateView(){
+  const url=displayUrl;
+  const android=platform.value==='android';
+  talk.classList.toggle('preview-android',android);
+  talk.style.backgroundImage=url('talkBackground')?'url("'+url('talkBackground')+'")':'none';
+  menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
+  digits.forEach(({button,show},index)=>{
    const on=pressed[index];
    button.setAttribute('aria-pressed',String(on));
    button.setAttribute('aria-label',(index+1)+'桁目 '+(on?'ON':'OFF'));
-   show(displayUrl(passcodeSlots[Number(on)]));
-  }
- }
-
- function updateMenu(){
-  const background=displayUrl('menuBackground');
-  menu.style.backgroundImage=background?'url("'+background+'")':'none';
+   show(url(passcodeSlots[Number(on)]));
+  });
+  showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
   for(const {button,show,feature} of menuButtons){
    const on=selectedMenu===feature;
    button.setAttribute('aria-pressed',String(on));
-   show(displayUrl('menu-'+feature+(on?'-on':'-off')));
+   show(url('menu-'+feature+(on?'-on':'-off')));
   }
- }
-
- function updateStatus(){
   const errors=[...assets].filter(([,asset])=>asset.error);
-  for(const [element,isPasscode] of [[passError,true],[menuError,false]]){
-   const labels=errors.filter(([slot])=>passcodeSlots.includes(slot)===isPasscode).map(([slot])=>slotLabels.get(slot));
-   element.textContent=labels.length?'プレビューを表示できない原画：'+labels.join('、'):'';
-   element.hidden=!labels.length;
+  for(const [key,element] of [['talk',talkError],['passcode',passError],['menu',menuError],['profile',profileError]]){
+   const messages=key===panel?errors.map(([slot,asset])=>slotLabels.get(slot)+'（'+asset.error+'）'):[];
+   element.textContent=messages.length?'提出用画像をプレビューできません：'+messages.join('、'):'';
+   element.hidden=!messages.length;
+   element.toggleAttribute('data-image-error',messages.length>0);
   }
  }
 
- function replace(slot,blob,settings,spec,key){
+ function release(slot){
+  const asset=assets.get(slot);
+  if(asset?.url)URL.revokeObjectURL(asset.url);
+  assets.delete(slot);
+ }
+
+ function replace(spec,blob,settings){
+  const slot=spec.slot;
+  const key=spec.name+':'+submissionImageKey(spec,settings);
   const old=assets.get(slot);
   if(old?.blob===blob&&old?.key===key)return;
-  if(!blob){
-   if(old?.url)URL.revokeObjectURL(old.url);
-   assets.delete(slot);
-   return;
-  }
-  const asset={blob,key,url:old?.url};
+  release(slot);
+  if(!blob)return;
+  const asset={blob,key};
   assets.set(slot,asset);
-  // 大きな原画を並行処理せず、差し替えが続いた場合は最新の結果だけを表示する。
   queue=queue.then(async()=>{
    if(assets.get(slot)!==asset)return;
    let url;
    try{
-    const [file]=await renderSlot(blob,[spec],settings);
+    const [file]=await submissionImages(blob,[spec],settings,{preview:true});
     if(assets.get(slot)!==asset)return;
+    if(file.blob.size>PNG_LIMIT)throw new Error('1 MBの上限を超えています');
     url=URL.createObjectURL(file.blob);
     const image=new Image();
     image.src=url;
     await image.decode();
     if(assets.get(slot)!==asset){URL.revokeObjectURL(url);return;}
-    const previous=asset.url;
     asset.url=url;
-    if(previous)URL.revokeObjectURL(previous);
-   }catch{
+   }catch(error){
     if(url)URL.revokeObjectURL(url);
     if(assets.get(slot)!==asset)return;
-    if(asset.url)URL.revokeObjectURL(asset.url);
-    asset.url=undefined;
-    asset.error=true;
+    asset.error=error.message||'画像の読み込みに失敗しました';
    }
-   updatePasscode();updateMenu();updateStatus();
+   updateView();
   });
+ }
+
+ function refresh(){
+  const prefix=platform.value==='android'?'a':'i';
+  let names=[];
+  if(active&&currentProject){
+   if(panel==='talk')names=[prefix+'_22.png'];
+   if(panel==='passcode')names=[prefix+'_12.png',prefix+'_13.png'];
+   if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
+   if(panel==='menu'){
+    const iconWidth=platform.value==='ios26'?80:128;
+    names=['i_11.png',...menuButtons.map(({feature})=>{
+     const slot='menu-'+feature+(selectedMenu===feature?'-on':'-off');
+     return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
+    })];
+   }
+  }
+  const wanted=names.map(name=>specs.get(name));
+  for(const slot of assets.keys()){
+   if(!wanted.some(spec=>spec.slot===slot))release(slot);
+  }
+  for(const spec of wanted){
+   replace(spec,currentProject.images[spec.slot]?.blob,currentProject.exportSettings);
+  }
+  updateView();
  }
 
  function renderProject(project){
   currentProject=project;
   if(projectId!==project?.id){
    projectId=project?.id;
-   for(const {url} of assets.values())if(url)URL.revokeObjectURL(url);
-   assets.clear();
+   for(const slot of assets.keys())release(slot);
    pressed.fill(false);
    selectedMenu=null;
+   menuScroll.scrollLeft=0;
   }
-  const settings=project?.exportSettings;
-  for(const spec of specs){
-   const key=spec.kind==='passcode'
-    ?[adjustment(settings,'passcodeWhite'),adjustment(settings,'passcodeWidth')].join(':')
-    :spec.kind==='crop'?adjustment(settings,spec.name):'';
-   replace(spec.slot,project?.images[spec.slot]?.blob,settings,spec,key);
-  }
-  updatePasscode();updateMenu();updateStatus();
+  refresh();
  }
 
  function renderSkin(skin){
@@ -189,7 +214,10 @@ export function setupExtraPreviews(){
   const failed=[...assets].filter(([,asset])=>asset.error);
   if(!failed.length)return;
   for(const [slot] of failed)assets.delete(slot);
-  renderProject(currentProject);
+  refresh();
  }
- return {renderProject,renderSkin,retryFailed};
+ return {renderProject,renderSkin,retryFailed,
+  select(tab){panel=tab;refresh();},
+  setActive(visible){active=visible;refresh();}
+ };
 }

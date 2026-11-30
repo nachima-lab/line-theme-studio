@@ -89,7 +89,7 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
  }
 
  function selectPreview(tab){
-  previewSlot.value={talk:'talkBackground',passcode:'passcodeOff',menu:'menuBackground'}[tab];
+  previewSlot.value={talk:'talkBackground',passcode:'passcodeOff',menu:'menuBackground',profile:'profilePersonal'}[tab];
  }
  return {init,render,selectPreview};
 }
