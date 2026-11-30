@@ -2,8 +2,14 @@ import {IMAGE_SLOTS} from './store.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 
+export const OPTIONAL_MENU_BACKGROUND='menuBackground';
+
+export function submissionSpecs(project){
+ return OUTPUT_FILES.filter(spec=>spec.slot!==OPTIONAL_MENU_BACKGROUND||project?.images[spec.slot]?.blob);
+}
+
 export function missingImages(project){
- return IMAGE_SLOTS.filter(slot=>!project?.images[slot.id]?.blob);
+ return IMAGE_SLOTS.filter(slot=>slot.id!==OPTIONAL_MENU_BACKGROUND&&!project?.images[slot.id]?.blob);
 }
 
 async function pngSize(blob){
@@ -16,12 +22,12 @@ async function pngSize(blob){
  return {width:view.getUint32(16),height:view.getUint32(20)};
 }
 
-async function validateOutput(files){
- if(files.length!==62||new Set(files.map(file=>file.name)).size!==62){
-  throw new Error('生成したファイルが重複しているか、62点そろっていません');
+async function validateOutput(files,specs){
+ if(files.length!==specs.length||new Set(files.map(file=>file.name)).size!==specs.length){
+  throw new Error('生成したファイルが重複しているか、'+specs.length+'点そろっていません');
  }
  const byName=new Map(files.map(file=>[file.name,file]));
- return Promise.all(OUTPUT_FILES.map(async spec=>{
+ return Promise.all(specs.map(async spec=>{
   const file=byName.get(spec.name);
   if(!file)throw new Error(spec.name+' がありません');
   const {width,height}=await pngSize(file.blob);
@@ -35,13 +41,14 @@ async function validateOutput(files){
 export async function generateSubmission(project,onProgress=()=>{}){
  const missing=missingImages(project);
  if(missing.length)throw new Error('未登録の原画があります');
- const files=[];
+ const files=[],expected=submissionSpecs(project);
  for(const slot of IMAGE_SLOTS){
+  const specs=expected.filter(file=>file.slot===slot.id);
+  if(!specs.length)continue;
   try{
-   const specs=OUTPUT_FILES.filter(file=>file.slot===slot.id);
    files.push(...await submissionImages(project.images[slot.id].blob,specs,project.exportSettings));
   }catch(error){throw new Error(slot.label+'：'+error.message);}
   onProgress(files.length);
  }
- return validateOutput(files);
+ return validateOutput(files,expected);
 }

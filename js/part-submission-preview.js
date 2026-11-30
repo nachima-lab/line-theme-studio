@@ -1,3 +1,4 @@
+import {talkDisplayLayout,talkSafeAreaText} from './talk-display.js';
 import {OUTPUT_FILES,PNG_LIMIT,cropLayout} from './export-spec.js';
 import {loadDecodedImage} from './image-preview.js';
 import {submissionImages,submissionImageKey} from './submission-images.js';
@@ -52,6 +53,7 @@ export function setupPartSubmissionPreview(){
      const percent=height=>Math.round(height/size[1]*100);
      summary='原画の高さの約'+percent(bounds.height)+'%を使用。';
      if(regions.length>1)summary+=common?'全版に残る高さは約'+percent(common.height)+'%。':'全版に共通して残る範囲はありません。';
+     if(spec.slot==='talkBackground')summary+=' '+talkSafeAreaText(talkDisplayLayout(...size,settings).visible,...size);
     }
     const [file]=await submissionImages(blob,[spec],settings,{preview:true});
     if(request!==pending)return;

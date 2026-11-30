@@ -1,3 +1,4 @@
+import {IOS_PORTRAIT_WIDTH} from './talk-display.js';
 import {color} from './skins.js';
 import {readableHeaderText} from './preview.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
@@ -47,6 +48,10 @@ export function setupExtraPreviews(){
  const profileError=document.getElementById('profile-preview-error');
  const talk=document.getElementById('talk-area');
  const menuScroll=menu.parentElement;
+ const home=document.getElementById('preview-home-content');
+ const menuState=document.getElementById('menu-background-state');
+ const talkNote=document.getElementById('talk-placement-note');
+ talk.style.setProperty('--ios-talk-width',100*specs.get('i_22.png').width/IOS_PORTRAIT_WIDTH+'%');
  const platform=document.getElementById('preview-platform');
  const showProfiles=setupProfileComparison();
  let panel='talk',active=false;
@@ -108,6 +113,12 @@ export function setupExtraPreviews(){
   talk.classList.toggle('preview-android',android);
   talk.style.backgroundImage=url('talkBackground')?'url("'+url('talkBackground')+'")':'none';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
+  menuState.textContent=currentProject?.images.menuBackground?.blob
+   ?'登録したメニュー背景を使用します。'
+   :'メニュー背景なし。端末による背景の違いは参考表示です。';
+  talkNote.textContent=android
+   ?'Androidの参考表示：中央下揃え。画像の下部に入力欄が重なります。'
+   :'iOS縦向きの参考表示：提出PNGの中央640px相当を中央下揃えで表示します。';
   digits.forEach(({button,show},index)=>{
    const on=pressed[index];
    button.setAttribute('aria-pressed',String(on));
@@ -118,7 +129,10 @@ export function setupExtraPreviews(){
   for(const {button,show,feature} of menuButtons){
    const on=selectedMenu===feature;
    button.setAttribute('aria-pressed',String(on));
-   show(url('menu-'+feature+(on?'-on':'-off')));
+   const slot='menu-'+feature+(on?'-on':'-off');
+   const state=currentProject?.images[slot]?.blob?'登録済み':'未登録・仮画像';
+   button.setAttribute('aria-label',slotLabels.get(slot)+'（'+state+'）');
+   show(url(slot));
   }
   const errors=[...assets].filter(([,asset])=>asset.error);
   for(const [key,element] of [['talk',talkError],['passcode',passError],['menu',menuError],['profile',profileError]]){
@@ -204,6 +218,10 @@ export function setupExtraPreviews(){
  }
 
  function renderSkin(skin){
+  // メニュー専用の実測値はないため、パレット見本色で組み合わせを確認する。
+  const sample=color(skin,'tileSurface')??'#f1ece3';
+  home.style.backgroundColor=menuScroll.style.backgroundColor=sample;
+  home.style.color=readableHeaderText(sample);
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);
    element.style.backgroundColor=background??'';

@@ -271,7 +271,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const saved=savedPart(project,slot.id);
   session={slot,opener,project,saved,base:baseline(project,slot.id)};
   const character=slot===characterSlot;
-  get('heading').textContent=character?'キャラ表作成の指示文':slot.label+'を作る';
+  get('heading').textContent=character?'キャラ表作成の指示文':slot.label+'を作る'+(slot.id==='menuBackground'?'（任意）':'');
   fields.hidden=save.hidden=character;
   for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation']){
    get(id).hidden=character;

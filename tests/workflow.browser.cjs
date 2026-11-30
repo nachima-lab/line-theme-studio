@@ -28,6 +28,20 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await page.locator('#tab-'+preview).click();
    await visible('#panel-'+preview);
   }
+  await page.locator('#tab-menu').click();
+  await visible('#preview-home-content');
+  assert.equal(await page.locator('#menu-preview-items button').count(),9);
+  assert.match(await page.locator('#menu-preview-items button').first().getAttribute('aria-label'),/未登録・仮画像/);
+  assert.match(await page.locator('#menu-background-state').textContent(),/メニュー背景なし/);
+  const previewColors=()=>page.evaluate(()=>['.menu-preview-scroll','#passcode-keypad'].map(selector=>
+   getComputedStyle(document.querySelector(selector)).backgroundColor));
+  let beige;
+  for(const skin of ['beige_01','blue_02']){
+   await page.locator('#palette-toggle').click();
+   await page.locator('[data-skin-id="'+skin+'"]').click();
+   if(skin==='beige_01')beige=await previewColors();
+   else (await previewColors()).forEach((color,index)=>assert.notEqual(color,beige[index]));
+  }
   await select('apply');
   const field=page.locator('#sales-title');
   await field.scrollIntoViewIfNeeded();
@@ -156,7 +170,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await page.locator('#part-back').click();
    await openPart('talkBackground');
    await capture('i_22.png',submitted);
-   assert.match(await page.locator('#part-submission [role=status]').textContent(),/原画の高さの約51%/);
+   assert.match(await page.locator('#part-submission [role=status]').textContent(),/原画の高さの約51%.*両OSに見える目安/);
    await partOutput.selectOption('a_22.png');
    await capture('a_22.png',submitted);
    await page.locator('#part-back').click();
@@ -176,6 +190,11 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await previewTab('profile');
    await capture('a_20.png','#profile-comparison-images figure:first-child img');
    await capture('a_21.png','#profile-comparison-images figure:last-child img');
+   const profile=page.locator('#profile-comparison-images figure:first-child button');
+   await profile.click();
+   assert.equal(await profile.getAttribute('aria-pressed'),'true');
+   await profile.click();
+   assert.equal(await profile.getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('#talk-area .avatar').textContent(),'相');
    await platform('ios26');
    await previewTab('menu');
@@ -251,7 +270,32 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await select('apply');
    await page.locator('#submission-generate').click();
    await download.waitFor({state:'visible',timeout:120000});
-   assert.deepEqual(await zipHashes(await download.getAttribute('href')),[...views.values()]);
+   const coldZip=await download.getAttribute('href');
+   assert.deepEqual(await zipHashes(coldZip),[...views.values()]);
+   const fullHashes=await page.evaluate(async url=>{
+    const {readZip}=await import('./js/zip.js');
+    const entries=await readZip(await (await fetch(url)).blob());
+    entries.delete('i_11.png');
+    return Promise.all([...entries].map(async ([name,blob])=>[name,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())))]));
+   },coldZip);
+   await select('create');
+   if(!await page.locator('[data-slot="menuBackground"] .asset-remove').isVisible())await openPart('menuBackground');
+   await page.locator('[data-slot="menuBackground"] .asset-remove').click();
+   await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存済み');
+   await select('check');
+   await previewTab('menu');
+   assert.match(await page.locator('#menu-background-state').textContent(),/メニュー背景なし/);
+   assert.equal(await page.locator(menu).evaluate(el=>el.style.backgroundImage),'none');
+   await select('apply');
+   await page.locator('#submission-generate').click();
+   await download.waitFor({state:'visible',timeout:120000});
+   const withoutMenu=await page.evaluate(async url=>{
+    const {readZip}=await import('./js/zip.js');
+    const entries=await readZip(await (await fetch(url)).blob());
+    return Promise.all([...entries].map(async ([name,blob])=>[name,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())))]));
+   },await download.getAttribute('href'));
+   assert.equal(withoutMenu.length,61);
+   assert.deepEqual(withoutMenu,fullHashes);
   }
   await select('apply');
   await page.setViewportSize({width:320,height:300});

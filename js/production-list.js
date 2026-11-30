@@ -10,7 +10,7 @@ export function nextImage(project,exclude){
  const {images,production:{design}}=project;
  const redo=IMAGE_SLOTS.find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
- const missing=IMAGE_SLOTS.filter(slot=>!excluded(slot)&&!images[slot.id]);
+ const missing=IMAGE_SLOTS.filter(slot=>slot.id!=='menuBackground'&&!excluded(slot)&&!images[slot.id]);
  return missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
 }
 
@@ -70,7 +70,7 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
   suggested=project?nextImage(project):undefined;
   recommendation.textContent=suggested
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')
-   :'原画25点が登録済みです。確認タブで仕上がりを確認できます。';
+   :'必須の原画が登録済みです。確認タブで仕上がりを確認できます。';
   jump.hidden=!suggested;
   for(const [id,{state,redo,redoHelp,color,processing}] of cards){
    const registered=Boolean(project?.images[id]);

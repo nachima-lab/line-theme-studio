@@ -286,7 +286,7 @@ function renderAssetSlot(slotId){
  const view=assetViews.get(slotId);
  const project=activeProject(),item=project?.images[slotId];
  view.display.show(project,item);
- if(!item)view.preview.textContent='画像未登録';
+ if(!item)view.preview.textContent=slotId==='menuBackground'?'任意・未登録':'画像未登録';
  view.name.textContent=item?.name??'';
  const action=item?'別の画像に差し替え':'画像を選んで登録';
  view.upload.textContent=action;

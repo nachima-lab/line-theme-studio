@@ -180,10 +180,10 @@
  <div class="preview-tabs" role="tablist" aria-label="画面プレビュー">
   <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected="true">トーク</button>
   <button type="button" role="tab" id="tab-passcode" aria-controls="panel-passcode" aria-selected="false" tabindex="-1">パスコード</button>
-  <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">メニュー</button>
+  <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">ホーム</button>
   <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">プロフィール</button>
  </div>
- <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk"><div class="phone-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><p class="notice">提出用背景を中央下に配置した目安です。</p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
+ <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk"><div class="phone-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><p id="talk-placement-note" class="notice"></p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
  <div id="panel-passcode" role="tabpanel" aria-labelledby="tab-passcode" hidden>
   <div class="phone-frame passcode-frame">
    <div id="passcode-upper" class="passcode-upper">
@@ -194,21 +194,26 @@
     <div id="passcode-keys" class="passcode-keys" aria-label="プレビュー用テンキー"></div>
    </div>
   </div>
-  <p class="notice">桁をタップすると、その桁のOFF／ONが切り替わります。</p>
+  <p class="notice">4桁の提出画像と配色の参考表示です。数字キーの形状・間隔は目安です。桁をタップしてOFF／ONを比較できます。</p>
   <p id="passcode-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-menu" role="tabpanel" aria-labelledby="tab-menu" hidden>
   <div class="phone-frame menu-frame">
-   <h2>メニュー</h2>
+   <div id="preview-home-content">
+    <h2>ホーム</h2>
+    <div class="preview-home-block">友だち・サービス</div>
+    <div class="preview-home-block">コンテンツ</div>
+   </div>
    <div class="menu-preview-scroll" tabindex="0" aria-label="メニューアイコン。横にスクロールできます">
     <div id="menu-preview-items" class="menu-preview-items"></div>
    </div>
   </div>
-  <p class="notice">アイコンをタップしてOFF／ONを確認できます。横にスワイプすると全9種を表示できます。</p>
+  <p id="menu-background-state" class="notice"></p>
+  <p class="notice">ホームと下部メニューの組み合わせ例です。配色はスキン見本の参考色です。横にスワイプすると全9種を確認できます。点線は仮画像です。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
-  <p>プロフィール画像を設定していない場合の表示例です。</p>
+  <p>プロフィール画像を設定していない場合の表示例です。タップすると四隅を確認できます。</p>
   <div id="profile-comparison-images" class="profile-comparison-row"></div>
   <p id="profile-preview-error" class="notice" role="status" hidden></p>
  </div>
@@ -235,7 +240,7 @@
   <div id="export-extra-settings"></div>
   <p class="backup-help">白判定の値を下げると、外周につながる白に近い領域がより広く処理されます。</p>
  </details>
- <button id="submission-generate" type="button">提出用の画像62点を作成</button>
+ <button id="submission-generate" type="button">提出用の画像を作成</button>
  <a id="submission-download" hidden>提出用ZIPをダウンロード</a>
  <p id="submission-status" role="status" aria-live="polite"></p>
  <ul id="submission-missing" aria-label="未登録の原画" hidden></ul>

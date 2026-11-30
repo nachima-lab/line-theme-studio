@@ -1,6 +1,6 @@
 import {ADJUSTMENTS,CROP_FILES,adjustment} from './export-spec.js';
 import {drawCropPreview} from './export-images.js';
-import {generateSubmission,missingImages} from './submission-export.js';
+import {generateSubmission,missingImages,submissionSpecs} from './submission-export.js';
 import {writeZip} from './zip.js';
 
 export function setupExportPanel({saveSettings,runOperation,renderProgress}){
@@ -50,7 +50,7 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress}){
    item.textContent=slot.label;
    return item;
   }));
-  status.textContent=missing.length?'未登録の原画が'+missing.length+'点あります。':'原画25点がそろっています。';
+  status.textContent=missing.length?'未登録の原画が'+missing.length+'点あります。':project.images.menuBackground?'原画25点がそろっています。':'必須の原画24点がそろっています。メニュー背景は収録しません。';
  }
 
  async function preview(){
@@ -98,8 +98,9 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress}){
    updateMissing();return '原画をすべて登録してください';
   }
   try{
-   status.textContent='生成中… 0 / 62';
-   const files=await generateSubmission(project,count=>{status.textContent='生成中… '+count+' / 62';});
+   const total=submissionSpecs(project).length;
+   status.textContent='生成中… 0 / '+total;
+   const files=await generateSubmission(project,count=>{status.textContent='生成中… '+count+' / '+total;});
    showResults(files);
    const failed=files.filter(file=>file.errors.length);
    if(failed.length)throw new Error(failed.map(file=>file.name+'：'+file.errors.join('、')).join('／'));
@@ -111,7 +112,7 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress}){
    download.href=zipUrl;download.download=(name||'着せかえ')+'_'+day+'.zip';download.hidden=false;
    renderProgress(project,true);
    const reduced=files.filter(file=>file.reduced).length;
-   status.textContent='62点すべて合格しました。'+(reduced?' 色数を削減したファイルが'+reduced+'点あります。':'');
+   status.textContent=total+'点すべて合格しました。'+(reduced?' 色数を削減したファイルが'+reduced+'点あります。':'');
    return '提出用ZIPを生成しました';
   }catch(error){
    status.textContent='提出用ZIPを作成できませんでした。'+error.message;
