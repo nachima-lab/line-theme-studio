@@ -208,3 +208,8 @@ body[data-workflow-stage="create"] #workflow-progress{display:none}
 #project-backup .backup-controls{margin-top:6px}
 #design-panel h3{margin-top:18px}
 #design-start-production{background:#382a21;color:#fff}
+
+body[data-workflow-stage="prepare"] #workflow-progress{display:none}
+#design-copy{width:100%;background:#382a21;color:#fff}
+#design-character-next{display:inline-flex;align-items:center;min-height:44px;margin-right:8px}
+.design-color-swatch{display:inline-block;width:24px;height:24px;border:1px solid #756c63;border-radius:4px;margin:2px}

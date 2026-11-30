@@ -48,10 +48,12 @@
  <h3>決まった企画を取り込む</h3>
  <label for="design-input">ChatGPTでまとめた回答を貼り付け</label>
  <textarea id="design-input" rows="5" spellcheck="false" autocapitalize="off"></textarea>
- <button type="button" id="design-preview">変更内容を確認</button>
+ <button type="button" id="design-preview" disabled>変更内容を確認</button>
  <p id="design-status" role="status" tabindex="-1"></p>
  <div id="design-review" hidden>
+  <div id="design-overview"></div>
   <ul id="design-differences"></ul>
+  <details id="design-additions"><summary>追加項目の詳細</summary><ul id="design-addition-list"></ul></details>
   <p>貼り付けた回答もバックアップに含まれます。</p>
   <button type="button" id="design-apply" disabled>選んだ変更を保存</button>
   <button type="button" id="design-cancel">確認を取り消す</button>
@@ -80,7 +82,9 @@
   <button type="button" id="design-discard-edit">編集を取り消す</button>
   <p id="design-edit-status" role="status"></p>
  </details>
- <button type="button" id="design-start-production">制作へ進む</button>
+ <a id="design-character-next" href="#character-reference" hidden>キャラ表を作る（任意）</a>
+ <button type="button" id="design-start-production">画像制作へ進む</button>
+ <details><summary>企画の補助メニュー</summary>
  <details>
   <summary>別のチャットで相談を続ける</summary>
   <button type="button" id="design-copy-current">現在の企画をコピー</button>
@@ -89,10 +93,11 @@
  <details id="design-original-details" hidden><summary>前回貼り付けた回答</summary>
   <textarea id="design-original" aria-label="前回貼り付けた回答" rows="5" readonly></textarea>
  </details>
+ </details>
 </section>
 <section class="production-section" aria-labelledby="production-heading" hidden>
  <h2 id="production-heading">必要に応じて使う設定</h2>
- <details>
+ <details id="character-reference">
   <summary>キャラクターの見本画像（任意）</summary>
   <p>キャラ表を使うときは、画像の指示文と一緒にChatGPTへ添付します。</p>
   <button type="button" id="design-character-prompt">キャラ表作成の指示文</button>

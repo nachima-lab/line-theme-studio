@@ -1,22 +1,32 @@
+import {readPartState,writePartState} from './part-workspace-state.js';
 import {parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
 
 export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
  const get=id=>document.getElementById('design-'+id);
  const section=get('panel'),input=get('input'),review=get('review'),status=get('status');
  const apply=get('apply'),list=get('differences'),original=get('original');
+ const additions=get('addition-list'),overview=get('overview');
+ const check=get('preview');
+ const draftKey=id=>'planning:'+id;
+ const selectedKeys=()=>new Set([...review.querySelectorAll('input:checked')].map(box=>box.value));
  const slotIds=slots.map(slot=>slot.id);
  let project,proposal,editDirty=false;
- const advice=`LINE着せかえの企画を一緒に考えてください。決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。キャラクター、題材、画風、世界観、固定色などがある程度まとまったら、自然に「制作室用にまとめようか？」と提案してください。相談の途中で取り込みを何度も求めず、私が了承するまでは相談を続けてください。
+ const advice=`LINE着せかえの企画を一緒に考えてください。決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。キャラクター、題材、画風、世界観、固定色などがある程度まとまったら、自然に一度だけ「制作室用にまとめようか？」と提案してください。制作室で企画を取り込み保存する前に、キャラ表や個別画像の生成に進まないでください。保存後に必要に応じてキャラ表を作る流れです。相談の途中で取り込みを何度も求めず、私が了承するまでは相談を続けてください。
 私が了承した場合だけ、最新の合意内容を次の形式のJSONだけで一度に出力してください。例の値をそのまま使わず、未決定の内容は勝手に確定せず、項目を省略してください。
 {"sheetVersion":1,"workName":"作品名","worldview":"世界観","style":"画風","colors":["#112233"],"characters":[{"id":"hero","name":"名前","description":"造形の説明"}],"motifs":["題材"],"notes":"補足・禁止事項","parts":{"mainImage":{"composition":"構図","characterIds":["hero"],"motifs":["題材"],"placement":"配置","expression":"表情","stateNotes":"OFF／ONの違い"}}}
-固定色は #RRGGBB で最大8色。キャラクターを登場させないことが決まった場合は characters を空配列にしてください。画像ごとの設定（parts）は、決まっている場合だけ入れ、characterIds は characters にあるIDを使ってください。画像枠のIDは次から選んでください。
+固定色は #112233 のような # 付き6桁の色コードの文字列だけを最大8色。色名や説明を混ぜないでください。キャラクターを登場させないことが決まった場合は characters を空配列にしてください。画像ごとの設定（parts）は、決まっている場合だけ入れ、characterIds は characters にあるIDを使ってください。画像枠のIDは次から選んでください。
 `+slots.map(({id,label})=>id+'（'+label+'）').join('、');
+ get('character-next').addEventListener('click',()=>{
+  document.getElementById('character-reference').open=true;
+ });
  get('start-production').addEventListener('click',openProduction);
 
  function resetReview(){
   proposal=null;
   review.hidden=true;
   list.replaceChildren();
+  additions.replaceChildren();
+  overview.replaceChildren();
  }
  const describe=value=>{
   if(value===null||value===''||(Array.isArray(value)&&!value.length))return '（未入力）';
@@ -55,37 +65,76 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
   try{copyText(serializeDesignSheet(project,slotIds),'現在の設計シート');}
   catch(error){status.textContent='設計シートをコピーできません。'+error.message;}
  });
- input.addEventListener('input',()=>{resetReview();status.textContent='';});
+ function storeDraft(){
+  if(!project)return true;
+  check.disabled=!input.value.trim();
+  return writePartState(draftKey(project.id),input.value||null);
+ }
+ input.addEventListener('input',()=>{
+  resetReview();
+  status.textContent=storeDraft()?'':'下書きを保存できません。この画面を閉じる前に回答を控えてください。';
+ });
  get('cancel').addEventListener('click',()=>{
   resetReview();status.textContent='確認を取り消しました。貼り付けた文面は残っています。';
-  get('preview').focus();
+  check.focus();
  });
- get('preview').addEventListener('click',()=>{
+ const blank=value=>value==null||value===''||(typeof value==='object'&&!Object.keys(value).length);
+ function removesValue(before,after){
+  if(blank(before))return false;
+  if(blank(after))return true;
+  if(Array.isArray(before)){
+   return before.some(item=>!after.some(next=>typeof item==='object'?item.id===next.id:item===next));
+  }
+  return typeof before==='object'&&Object.keys(before).some(key=>removesValue(before[key],after[key]));
+ }
+ function reviewDraft(){
   resetReview();
-  if(!project)return;
+  if(!project||!input.value.trim())return;
   try{
    const sheet=parseDesignSheet(input.value,slotIds);
    const rows=designDiff(project,sheet,slots);
-   if(!rows.length){
-    status.textContent='反映する差分はありません。';
-    return;
-   }
+   if(!rows.length){status.textContent='反映する差分はありません。';return;}
    proposal={id:project.id,sheet,rows,raw:input.value};
+   const {colors,design}=project.production;
+   const palette=sheet.colors??colors;
+   const totals={added:0,changed:0,removed:0};
    for(const row of rows){
+    const removed=removesValue(row.before,row.after);
+    const added=blank(row.before);
+    totals[removed?'removed':added?'added':'changed']++;
     const item=document.createElement('li');
     const label=document.createElement('label');
     const box=document.createElement('input');
-    box.type='checkbox';box.value=row.key;box.checked=row.suggested;
+    box.type='checkbox';box.value=row.key;box.checked=row.suggested&&!removed;
     label.append(box,document.createTextNode(row.label+'を反映'));
     item.append(label,displayValue('現在 ',row.before),displayValue('取り込み案 ',row.after));
-    list.append(item);
+    if(removed)item.prepend(document.createTextNode('現在の値の一部が削除されます。'));
+    (added?additions:list).append(item);
    }
+   overview.append(displayValue('作品名 ',sheet.workName??project.name),
+    displayValue('固定色 ',palette.length+'色'),
+    displayValue('キャラクター ',(sheet.characters??design?.characters??[]).length+'人'),
+    displayValue('画像設定 ',Object.keys({...design?.parts,...sheet.parts}).length+'件'),
+    displayValue('差分 ', '追加 '+totals.added+'件・変更 '+totals.changed+'件・削除を含む '+totals.removed+'件'));
+   for(const color of palette){
+    const swatch=document.createElement('span');
+    swatch.className='design-color-swatch';
+    swatch.style.backgroundColor=color;
+    swatch.setAttribute('role','img');swatch.setAttribute('aria-label',color);
+    overview.append(swatch);
+   }
+   get('additions').hidden=!additions.children.length;
+   get('additions').open=false;
    review.hidden=false;
-   apply.disabled=!list.querySelector(':checked');
+   apply.disabled=!selectedKeys().size;
    status.textContent='反映する項目を選んでください。';
-  }catch(error){status.textContent=error.message;}
- });
- list.addEventListener('change',()=>{apply.disabled=!list.querySelector(':checked');});
+  }catch(error){
+   const color=error.message.match(/^colors\[(\d+)\]/);
+   status.textContent=color?'固定色の'+(Number(color[1])+1)+'色目を #112233 のようにしてください。貼り付けた内容は残っています。':error.message;
+  }
+ }
+ check.addEventListener('click',reviewDraft);
+ review.addEventListener('change',()=>{apply.disabled=!selectedKeys().size;});
  apply.addEventListener('click',async()=>{
   if(editDirty){
    status.textContent='先にキャラクター・モチーフ・補足の編集内容を保存してください。';
@@ -93,7 +142,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
   }
   const pending=proposal;
   if(!pending)return;
-  const selected=new Set([...list.querySelectorAll(':checked')].map(box=>box.value));
+  const selected=selectedKeys();
   if(!selected.size)return;
   apply.disabled=true;
   await commit(pending.id,current=>{
@@ -104,9 +153,12 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
    return applyDesignDiff(current,latest,selected,pending.raw,slotIds);
   },result=>{
    if(result){
-    input.value='';
-    resetReview();
-    status.textContent='選んだ設計情報を取り込みました。内容を確認するか、そのまま「制作へ進む」を押してください。';
+    const remaining=designDiff(project,pending.sheet,slots).length;
+    if(!remaining)input.value='';
+    storeDraft();
+    if(remaining)reviewDraft();
+    else resetReview();
+    status.textContent='選んだ設計情報を取り込みました。'+(remaining?'未反映の項目は下書きに残っています。':'必要に応じてキャラ表を作るか、画像制作へ進んでください。');
     status.focus();
    }else if(proposal===pending){
     apply.disabled=false;
@@ -181,8 +233,10 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
 
  return next=>{
   section.hidden=!next;
-  if(next?.id!==project?.id){
-   input.value='';
+  const switched=next?.id!==project?.id;
+  if(switched){
+   input.value=next?(readPartState(draftKey(next.id))??''):'';
+   check.disabled=!input.value.trim();
    status.textContent='';
    get('edit-status').textContent='';
    get('copy-text').hidden=true;
@@ -190,5 +244,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
   }
   if(next?.production.design!==project?.production.design||next?.id!==project?.id)showDesign(next?.production.design);
   project=next;
+  get('character-next').hidden=!next?.production.design?.characters.length;
+  if(switched&&input.value.trim())reviewDraft();
  };
 }

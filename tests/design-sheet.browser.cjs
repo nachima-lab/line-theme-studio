@@ -37,6 +37,14 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   await page.getByText('企画の内容を確認・修正',{exact:true}).click();
   await find('production-world').fill('手入力の世界観');
   await saved(page);
+  assert.equal(await find('design-preview').isDisabled(),true);
+  await find('design-input').fill('{"sheetVersion":1,"colors":["赤"]}');
+  await find('design-preview').click();
+  await wait(page,'design-status','固定色の1色目');
+  await page.reload();
+  await wait(page,'save-status','自動保存が有効');
+  assert.equal(await find('design-input').inputValue(),'{"sheetVersion":1,"colors":["赤"]}');
+  await page.getByText('企画の内容を確認・修正',{exact:true}).click();
   await page.evaluate(()=>{
    window.imageWrites=[];
    for(const method of ['put','add','delete','clear']){
@@ -55,6 +63,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
    parts:{mainImage:{composition:'中央',characterIds:['bird']}}},null,2);
   await find('design-input').fill(raw);
   await find('design-preview').click();
+  assert.match(await find('design-overview').textContent(),/固定色 1色/);
   assert.equal(await page.getByLabel('世界観を反映',{exact:true}).isChecked(),false);
   assert.equal(await page.getByLabel('画風を反映',{exact:true}).isChecked(),true);
   await find('design-cancel').click();
@@ -69,6 +78,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   await find('design-preview').click();
   await find('design-apply').click();
   await wait(page,'design-status','取り込みました');
+  assert.equal(await find('design-input').inputValue(),raw);
   assert.equal(await find('production-style').inputValue(),'水彩');
   assert.equal(await find('production-world').inputValue(),'確認後の手入力');
   assert.deepEqual(await page.evaluate(()=>window.imageWrites),[]);
@@ -98,6 +108,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
    }
   });
   await find('design-notes').fill('まだ保存していない補足');
+  await page.getByText('企画の補助メニュー',{exact:true}).click();
   await page.getByText('別のチャットで相談を続ける',{exact:true}).click();
   await find('design-copy-current').click();
   await wait(page,'design-status','現在の設計シートをコピーしました');
