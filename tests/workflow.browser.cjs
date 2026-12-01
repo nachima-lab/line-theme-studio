@@ -201,8 +201,32 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await profile.click();
    assert.equal(await profile.getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('#talk-area .preview-sample-avatar').first().textContent(),'は');
-   await platform('ios26');
    await previewTab('menu');
+   const editSection=page.getByRole('region',{name:'直したい画像'});
+   await editSection.waitFor({state:'visible'});
+   assert.equal(await editSection.getByRole('heading').textContent(),'直したい画像');
+   assert.ok(await editSection.evaluate(section=>{
+    const menu=document.getElementById('panel-menu').getBoundingClientRect();
+    return section.getBoundingClientRect().top-menu.bottom>=20&&getComputedStyle(section).borderTopStyle==='solid';
+   }));
+   const fifth=page.locator('#menu-preview-items button:nth-child(5)');
+   for(const [os,label,off,on] of [
+    ['ios','ウォレット','i_27.png','i_28.png'],
+    ['ios26','アプリ','i_37_g.png','i_38_g.png'],
+    ['android','アプリ','i_37.png','i_38.png']
+   ]){
+    await platform(os);
+    assert.deepEqual(await page.locator('#menu-preview-items button').evaluateAll(buttons=>
+     buttons.map(button=>button.querySelector('.preview-menu-badge')?.textContent??null)),
+     [null,null,'2','3','4']);
+    assert.equal(await fifth.locator('.menu-label').textContent(),label);
+    await capture(off,'#menu-preview-items button:nth-child(5) img');
+    await fifth.click();
+    await capture(on,'#menu-preview-items button:nth-child(5) img');
+    assert.equal(await fifth.getAttribute('aria-pressed'),'true');
+    await fifth.click();
+   }
+   await platform('ios26');
    const menu='.menu-preview-scroll';
    assert.equal(await page.locator(menu).evaluate(el=>el.style.backgroundImage),'none');
    assert.equal(await page.locator(menu).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');

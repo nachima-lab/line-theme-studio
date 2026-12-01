@@ -259,11 +259,13 @@
   <div id="profile-comparison-images" class="profile-comparison-row"></div>
   <p id="profile-preview-error" class="notice" role="status" hidden></p>
  </div>
- <div class="preview-source-controls">
-  <label for="preview-source-slot">直したい画像</label>
-  <select id="preview-source-slot"></select>
-  <button type="button" id="preview-source-jump">画像の制作画面へ</button>
- </div>
+ <section class="preview-source-section" aria-labelledby="preview-source-heading">
+  <h3 id="preview-source-heading">直したい画像</h3>
+  <div class="preview-source-controls">
+   <select id="preview-source-slot" aria-labelledby="preview-source-heading"></select>
+   <button type="button" id="preview-source-jump">画像の制作画面へ</button>
+  </div>
+ </section>
 </section>
 </div>
 <div class="workflow-panel" id="workflow-panel-apply" role="tabpanel" aria-labelledby="workflow-apply" hidden>

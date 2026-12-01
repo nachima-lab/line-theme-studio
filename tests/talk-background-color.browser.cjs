@@ -28,6 +28,22 @@ test('トーク背景色の優先順位・保存・バックアップと画面�
   assert.equal((await picker.inputValue()).toLowerCase(),'#ff0000');
   await stage('check');
   assert.equal(await bg(),'rgb(255, 0, 0)');
+  for(const [hex,ink,outline] of [['#FFFFFF','rgb(34, 34, 34)','rgb(255, 255, 255)'],['#101010','rgb(255, 255, 255)','rgb(34, 34, 34)']]){
+   await by('talk-color-hex').fill(hex);
+   await by('talk-color-hex').blur();
+   const styles=await page.locator('#talk-area .message-row small').evaluateAll(nodes=>nodes.map(node=>{
+    const rule=getComputedStyle(node);
+    return {ink:rule.color,shadow:rule.textShadow,background:rule.backgroundColor};
+   }));
+   for(const style of styles){
+    assert.equal(style.ink,ink);
+    assert.ok(style.shadow.includes(outline));
+    assert.equal(style.background,'rgba(0, 0, 0, 0)');
+   }
+  }
+  await by('talk-color-hex').fill('#FF0000');
+  await by('talk-color-hex').blur();
+
   await by('talk-view-full').click();
   assert.equal(await by('other-bubble').isVisible(),false);
   assert.match(await by('talk-full-note').textContent(),/登録されていません/);

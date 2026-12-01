@@ -9,6 +9,7 @@ import {IMAGE_SLOTS} from './store.js';
 
 const passcodeSlots=['passcodeOff','passcodeOn'];
 const homeMenu=['home','talk','shopping','news','apps'];
+const homeMenuBadges={shopping:'2',news:'3',apps:'4'};
 const specs=new Map(OUTPUT_FILES.map(spec=>[spec.name,spec]));
 const slotLabels=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot.label]));
 
@@ -106,29 +107,37 @@ export function setupExtraPreviews(){
   keys.append(button);
  }
 
+ function menuFeature(feature){
+  return feature==='apps'&&platform.value==='ios'?'wallet':feature;
+ }
+
+ function menuSlot(feature){
+  const active=menuFeature(feature);
+  return 'menu-'+active+(selectedMenu===active?'-on':'-off');
+ }
+
  const menuButtons=homeMenu.map(feature=>{
-  const label=slotLabels.get('menu-'+feature+'-off');
   const button=control('');
   const glyph=document.createElement('span');
   glyph.className='preview-glyph';
   const title=document.createElement('span');
   title.className='menu-label';
-  title.textContent=label.replace(/^メニューアイコン /,'').replace(/ OFF$/,'');
   const show=sprite(glyph);
   button.append(glyph,title);
-  if(feature==='talk'||feature==='news'){
+  if(homeMenuBadges[feature]){
    const badge=document.createElement('span');
    badge.className='preview-menu-badge';
-   badge.textContent=feature==='talk'?'2':'3';
+   badge.textContent=homeMenuBadges[feature];
    badge.setAttribute('aria-hidden','true');
    button.append(badge);
   }
   button.addEventListener('click',()=>{
-   selectedMenu=selectedMenu===feature?null:feature;
+   const active=menuFeature(feature);
+   selectedMenu=selectedMenu===active?null:active;
    refresh();
   });
   menu.append(button);
-  return {button,show,feature};
+  return {button,show,feature,title};
  });
 
  function updateView(){
@@ -141,6 +150,9 @@ export function setupExtraPreviews(){
   const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
   const hasBackground=Boolean(currentProject?.images.talkBackground?.blob);
   talk.style.backgroundColor=!hasBackground&&specified.enabled?specified.hex:'';
+  const metaInk=!hasBackground&&specified.enabled?readableHeaderText(specified.hex):'#222222';
+  talk.style.setProperty('--talk-meta-ink',metaInk);
+  talk.style.setProperty('--talk-meta-outline',metaInk==='#FFFFFF'?'#222222':'#FFFFFF');
   talkColorSource.textContent=hasBackground?'背景画像を優先表示します。':specified.enabled?
    '指定した背景色 '+specified.hex+' を表示しています。':'既定背景色は参考表示です。';
   const rect=talkPngRectangle(platform.value);
@@ -173,12 +185,14 @@ export function setupExtraPreviews(){
    show(url(passcodeSlots[Number(on)]));
   });
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
-  for(const {button,show,feature} of menuButtons){
-   const on=selectedMenu===feature;
+  for(const {button,show,feature,title} of menuButtons){
+   const slot=menuSlot(feature);
+   const label=slotLabels.get(slot);
+   title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
+   const on=slot.endsWith('-on');
    button.setAttribute('aria-pressed',String(on));
-   const slot='menu-'+feature+(on?'-on':'-off');
    const state=currentProject?.images[slot]?.blob?'登録済み':'未登録・仮画像';
-   button.setAttribute('aria-label',slotLabels.get(slot)+'（'+state+'）');
+   button.setAttribute('aria-label',label+'（'+state+'）');
    show(url(slot));
   }
   const errors=[...assets].filter(([,asset])=>asset.error);
@@ -237,7 +251,7 @@ export function setupExtraPreviews(){
    if(panel==='menu'){
     const iconWidth=platform.value==='ios26'?80:128;
     names=[...(platform.value==='ios26'?[]:['i_11.png']),...menuButtons.map(({feature})=>{
-     const slot='menu-'+feature+(selectedMenu===feature?'-on':'-off');
+     const slot=menuSlot(feature);
      return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
     })];
    }

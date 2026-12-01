@@ -303,7 +303,7 @@ button.profile-image:disabled {cursor:default}
 .preview-symbols {font-size:12px}
 .talk-preview-frame .talk-area {padding:12px 6px 28px;gap:10px;justify-content:space-between}
 .talk-preview-frame .bubble {padding:6px 8px;font-size:11px}
-.talk-preview-frame small {font-size:8px;color:#3d322d;background:#ffffffe6;border-radius:3px;padding:1px 3px;text-align:right}
+.talk-preview-frame small {font-size:8px;color:var(--talk-meta-ink,#222);text-shadow:0 0 2px var(--talk-meta-outline,#fff),0 0 2px var(--talk-meta-outline,#fff);padding:1px 3px;text-align:right}
 .talk-preview-frame .talk-footer {gap:7px;font-size:14px;background:#f0e7de}
 .talk-preview-frame .input-mock {display:flex;justify-content:end;align-items:center;height:24px;padding:0 5px}
 .phone-frame.passcode-frame {height:auto;aspect-ratio:0.64}
@@ -315,3 +315,6 @@ button.profile-image:disabled {cursor:default}
 .passcode-keys button {border:0;background:none}
 .passcode-keys button[aria-label=消去] {font-size:16px}
 .preview-details {margin-block:8px}
+
+.preview-source-section {margin-top:24px;padding-top:16px;border-top:1px solid #d6ccc1}
+.preview-source-section h3 {margin:0 0 8px;font-size:14px}
