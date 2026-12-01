@@ -150,9 +150,6 @@ export function setupExtraPreviews(){
   const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
   const hasBackground=Boolean(currentProject?.images.talkBackground?.blob);
   talk.style.backgroundColor=!hasBackground&&specified.enabled?specified.hex:'';
-  const metaInk=!hasBackground&&specified.enabled?readableHeaderText(specified.hex):'#222222';
-  talk.style.setProperty('--talk-meta-ink',metaInk);
-  talk.style.setProperty('--talk-meta-outline',metaInk==='#FFFFFF'?'#222222':'#FFFFFF');
   talkColorSource.textContent=hasBackground?'背景画像を優先表示します。':specified.enabled?
    '指定した背景色 '+specified.hex+' を表示しています。':'既定背景色は参考表示です。';
   const rect=talkPngRectangle(platform.value);

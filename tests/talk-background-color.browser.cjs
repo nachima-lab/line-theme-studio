@@ -28,7 +28,12 @@ test('トーク背景色の優先順位・保存・バックアップと画面�
   assert.equal((await picker.inputValue()).toLowerCase(),'#ff0000');
   await stage('check');
   assert.equal(await bg(),'rgb(255, 0, 0)');
-  for(const [hex,ink,outline] of [['#FFFFFF','rgb(34, 34, 34)','rgb(255, 255, 255)'],['#101010','rgb(255, 255, 255)','rgb(34, 34, 34)']]){
+  for(const skin of ['bw_05','bw_01','bw_02']){
+   await by('palette-toggle').click();
+   await page.locator('[data-skin-id="'+skin+'"]').click();
+   assert.equal(await page.locator('#talk-area .message-row small').first().evaluate(el=>getComputedStyle(el).color),'rgb(133, 133, 133)');
+  }
+  for(const hex of ['#FFFFFF','#101010']){
    await by('talk-color-hex').fill(hex);
    await by('talk-color-hex').blur();
    const styles=await page.locator('#talk-area .message-row small').evaluateAll(nodes=>nodes.map(node=>{
@@ -36,8 +41,8 @@ test('トーク背景色の優先順位・保存・バックアップと画面�
     return {ink:rule.color,shadow:rule.textShadow,background:rule.backgroundColor};
    }));
    for(const style of styles){
-    assert.equal(style.ink,ink);
-    assert.ok(style.shadow.includes(outline));
+    assert.equal(style.ink,'rgb(133, 133, 133)');
+    assert.equal(style.shadow,'none');
     assert.equal(style.background,'rgba(0, 0, 0, 0)');
    }
   }
