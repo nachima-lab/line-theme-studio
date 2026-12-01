@@ -256,3 +256,13 @@ button.profile-image:disabled {cursor:default}
 .menu-frame {padding:0}
 .menu-preview-items button {color:#282521}
 .passcode-keys button:not(:nth-last-child(3)):not(:last-child) {border-radius:999px;font-size:20px}
+
+.talk-color-toggle {display:flex;align-items:center;gap:8px;min-height:44px}
+.talk-color-fields {display:flex;flex-wrap:wrap;gap:12px}
+.talk-color-fields label {display:flex;align-items:center;gap:6px}
+.talk-color-fields input {min-height:44px;font-size:16px}
+#talk-color-hex {width:8em}
+.talk-background-only .talk-header,.talk-background-only .talk-footer,.talk-background-only .message-row {visibility:hidden}
+.preview-home-profile {display:flex;align-items:center;gap:10px}
+.menu-preview-items button {color:var(--menu-label-ink,#282521)}
+.preview-ios26-menu {border:1px solid #0002;border-radius:22px;margin:4px 8px 8px;background-color:#ffffffcf!important;backdrop-filter:blur(8px)}

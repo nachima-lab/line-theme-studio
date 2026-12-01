@@ -41,7 +41,7 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
    return null;
   }
  }
- for(const [index,{id,name,skinId,images,exportSettings,production,sales}] of clean.projects.entries()){
+ for(const [index,{id,name,skinId,images,exportSettings,production,sales,talkBackgroundColor}] of clean.projects.entries()){
   const packed={},undo={};
   for(const [slot,item] of Object.entries(images)){
    const label='「'+name+'」の'+slotLabels.get(slot);
@@ -59,7 +59,7 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
   }
   const sheet=production.characterSheet;
   const sheetBlob=sheet?await readable(sheet,'「'+name+'」のキャラ表'):null;
-  projects.push({id,name,skinId,exportSettings,sales,images:packed,production:{...production,undo,
+  projects.push({id,name,skinId,exportSettings,sales,talkBackgroundColor,images:packed,production:{...production,undo,
    characterSheet:sheetBlob?pack(sheetBlob,sheet.name,'references/'+index+'/character-sheet'):null}});
  }
  const meta={...clean,version:BACKUP_VERSION,format:FORMAT,exportedAt:new Date().toISOString(),projects};

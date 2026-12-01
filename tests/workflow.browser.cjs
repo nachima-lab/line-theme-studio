@@ -40,7 +40,12 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await page.locator('#palette-toggle').click();
    await page.locator('[data-skin-id="'+skin+'"]').click();
    if(skin==='beige_01')beige=await previewColors();
-   else (await previewColors()).forEach((color,index)=>assert.notEqual(color,beige[index]));
+   else{
+    const blue=await previewColors();
+    assert.equal(blue[0],beige[0]);
+    assert.equal(blue[0],'rgb(255, 255, 255)');
+    assert.notEqual(blue[1],beige[1]);
+   }
   }
   await select('apply');
   const field=page.locator('#sales-title');

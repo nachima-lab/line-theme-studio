@@ -1,6 +1,7 @@
+import {readTalkBackgroundColor} from './talk-background-color.js';
 import {IOS_PORTRAIT_WIDTH} from './talk-display.js';
 import {color} from './skins.js';
-import {readableHeaderText} from './preview.js';
+import {readableHeaderText,verifiedSkins} from './preview.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
 import {submissionImages,submissionImageKey} from './submission-images.js';
 import {setupProfileComparison} from './profile-preview.js';
@@ -51,6 +52,11 @@ export function setupExtraPreviews(){
  const home=document.getElementById('preview-home-content');
  const menuState=document.getElementById('menu-background-state');
  const talkNote=document.getElementById('talk-placement-note');
+ const talkColorSource=document.getElementById('talk-color-source');
+ const osColorNote=document.getElementById('preview-os-color-note');
+ const backgroundOnly=document.getElementById('talk-background-only');
+ backgroundOnly.addEventListener('change',()=>talk.parentElement.classList.toggle('talk-background-only',backgroundOnly.checked));
+ let selectedSkin;
  talk.style.setProperty('--ios-talk-width',100*specs.get('i_22.png').width/IOS_PORTRAIT_WIDTH+'%');
  const platform=document.getElementById('preview-platform');
  const showProfiles=setupProfileComparison();
@@ -111,6 +117,14 @@ export function setupExtraPreviews(){
   const url=displayUrl;
   const android=platform.value==='android';
   talk.classList.toggle('preview-android',android);
+  menuScroll.classList.toggle('preview-ios26-menu',platform.value==='ios26'&&!currentProject?.images.menuBackground?.blob);
+  osColorNote.hidden=platform.value==='android'||selectedSkin?.id!=='brown_02';
+  osColorNote.textContent=osColorNote.hidden?'':'Brown 02はiOSとAndroidでヘッダー色が異なります。iOSの実測色が未取得のため、ここではAndroidの採取値を参考表示しています。';
+  const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
+  const hasBackground=Boolean(currentProject?.images.talkBackground?.blob);
+  talk.style.backgroundColor=!hasBackground&&specified.enabled?specified.hex:'';
+  talkColorSource.textContent=hasBackground?'背景画像を優先表示します。':specified.enabled?
+   '指定した背景色 '+specified.hex+' を表示しています。':'既定背景色は参考表示です。';
   talk.style.backgroundImage=url('talkBackground')?'url("'+url('talkBackground')+'")':'none';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
   menuState.textContent=currentProject?.images.menuBackground?.blob
@@ -218,10 +232,15 @@ export function setupExtraPreviews(){
  }
 
  function renderSkin(skin){
-  // メニュー専用の実測値はないため、パレット見本色で組み合わせを確認する。
-  const sample=color(skin,'tileSurface')??'#f1ece3';
-  home.style.backgroundColor=menuScroll.style.backgroundColor=sample;
+  selectedSkin=skin;
+  const sample=color(skin,'header');
+  home.style.backgroundColor=sample;
   home.style.color=readableHeaderText(sample);
+  menuScroll.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':'';
+  // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
+  menuScroll.style.setProperty('--menu-label-ink',verifiedSkins.has(skin.id)&&sample?
+   'color-mix(in srgb, '+sample+' 55%, #242424)':'#282521');
+  updateView();
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);
    element.style.backgroundColor=background??'';

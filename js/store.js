@@ -1,3 +1,4 @@
+import {readTalkBackgroundColor} from './talk-background-color.js';
 import {validateDesign} from './design-sheet.js';
 import {emptySales,readSales} from './sales.js';
 import {createSplitStorage} from './split-storage.js';
@@ -79,6 +80,7 @@ export function validateCollection(record,skinIds){
   const slots=IMAGE_SLOTS.map(slot=>slot.id);
   const images=checkedImages(project.images,slots);
   return {...project,...(project.sales===undefined?{}:{sales:readSales(project.sales)}),exportSettings:readAdjustments(project.exportSettings),images,
+   ...(project.talkBackgroundColor===undefined?{}:{talkBackgroundColor:readTalkBackgroundColor(project.talkBackgroundColor)}),
    production:validateProduction(project.production,images,slots)};
  });
  if(projects.length?!ids.has(record.activeId):record.activeId!==null){

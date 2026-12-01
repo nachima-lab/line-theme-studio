@@ -9,12 +9,14 @@ export function readableHeaderText(hex){
  // WCAGコントラスト比が高い方を採用
  return (1.05/(luminance+0.05))>=((luminance+0.05)/0.05)?'#FFFFFF':'#222222';
 }
+export const verifiedSkins=new Set(['brown_02','blue_02','beige_01']);
+
 export function renderPreview(skin){
  const header=color(skin,'header');
  el.header.style.backgroundColor=header; // tileSurfaceではなくheader
  el.header.style.color=readableHeaderText(header);
- el.other.style.backgroundColor=color(skin,'otherBubble');
- el.other.style.color=color(skin,'textOnOtherBubble');
+ el.other.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':color(skin,'otherBubble');
+ el.other.style.color=verifiedSkins.has(skin.id)?'#000000':color(skin,'textOnOtherBubble');
  el.own.style.backgroundColor=color(skin,'ownBubble');
  el.own.style.color=color(skin,'textOnOwnBubble');
  el.name.textContent=skin.displayName;
