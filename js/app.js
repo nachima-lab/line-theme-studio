@@ -41,6 +41,12 @@ const input=document.getElementById('background-input');
 const chooseBackground=document.getElementById('choose-background');
 const removeButton=document.getElementById('remove-background');
 const exportButton=document.getElementById('export-backup');
+const backupToggle=document.getElementById('project-backup-toggle');
+const backupPanel=document.getElementById('project-backup');
+backupToggle.addEventListener('click',()=>{
+ backupPanel.hidden=!backupPanel.hidden;
+ backupToggle.setAttribute('aria-expanded',String(!backupPanel.hidden));
+});
 const importInput=document.getElementById('import-backup');
 const chooseBackup=document.getElementById('choose-backup');
 const list=document.getElementById('project-list');

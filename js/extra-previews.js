@@ -1,5 +1,5 @@
 import {readTalkBackgroundColor} from './talk-background-color.js';
-import {IOS_PORTRAIT_WIDTH} from './talk-display.js';
+import {talkPngRectangle} from './talk-display.js';
 import {color} from './skins.js';
 import {readableHeaderText,verifiedSkins} from './preview.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
@@ -54,10 +54,15 @@ export function setupExtraPreviews(){
  const talkNote=document.getElementById('talk-placement-note');
  const talkColorSource=document.getElementById('talk-color-source');
  const osColorNote=document.getElementById('preview-os-color-note');
- const backgroundOnly=document.getElementById('talk-background-only');
- backgroundOnly.addEventListener('change',()=>talk.parentElement.classList.toggle('talk-background-only',backgroundOnly.checked));
- let selectedSkin;
- talk.style.setProperty('--ios-talk-width',100*specs.get('i_22.png').width/IOS_PORTRAIT_WIDTH+'%');
+ const lineButton=document.getElementById('talk-view-line');
+ const fullButton=document.getElementById('talk-view-full');
+ const lineFrame=document.getElementById('talk-line-frame');
+ const fullPanel=document.getElementById('talk-full-panel');
+ const fullImage=document.getElementById('talk-full-image');
+ const fullNote=document.getElementById('talk-full-note');
+ let selectedSkin,showFull=false;
+ lineButton.addEventListener('click',()=>{showFull=false;updateView();});
+ fullButton.addEventListener('click',()=>{showFull=true;updateView();});
  const platform=document.getElementById('preview-platform');
  const showProfiles=setupProfileComparison();
  let panel='talk',active=false;
@@ -115,9 +120,8 @@ export function setupExtraPreviews(){
 
  function updateView(){
   const url=displayUrl;
-  const android=platform.value==='android';
-  talk.classList.toggle('preview-android',android);
-  menuScroll.classList.toggle('preview-ios26-menu',platform.value==='ios26'&&!currentProject?.images.menuBackground?.blob);
+  const ios26=platform.value==='ios26';
+  menuScroll.classList.toggle('preview-ios26-menu',ios26);
   osColorNote.hidden=platform.value==='android'||selectedSkin?.id!=='brown_02';
   osColorNote.textContent=osColorNote.hidden?'':'Brown 02はiOSとAndroidでヘッダー色が異なります。iOSの実測色が未取得のため、ここではAndroidの採取値を参考表示しています。';
   const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
@@ -125,14 +129,29 @@ export function setupExtraPreviews(){
   talk.style.backgroundColor=!hasBackground&&specified.enabled?specified.hex:'';
   talkColorSource.textContent=hasBackground?'背景画像を優先表示します。':specified.enabled?
    '指定した背景色 '+specified.hex+' を表示しています。':'既定背景色は参考表示です。';
-  talk.style.backgroundImage=url('talkBackground')?'url("'+url('talkBackground')+'")':'none';
+  const rect=talkPngRectangle(platform.value);
+  talk.style.setProperty('--talk-ratio',rect.width/rect.height);
+  talk.style.backgroundSize=(100*rect.file.width/rect.width)+'% '+(100*rect.file.height/rect.height)+'%';
+  talk.style.backgroundPosition=(100*rect.x/(rect.file.width-rect.width))+'% '+(100*rect.y/(rect.file.height-rect.height))+'%';
+  const source=url('talkBackground');
+  talk.style.backgroundImage=source&&!showFull?'url("'+source+'")':'none';
+  lineFrame.hidden=showFull;
+  fullPanel.hidden=!showFull;
+  lineButton.setAttribute('aria-pressed',String(!showFull));
+  fullButton.setAttribute('aria-pressed',String(showFull));
+  fullImage.hidden=!source||!showFull;
+  if(fullImage.hidden)fullImage.removeAttribute('src');
+  else if(fullImage.getAttribute('src')!==source)fullImage.src=source;
+  fullNote.textContent=source?rect.file.width+'×'+rect.file.height+'px（提出PNG全体）':
+   assets.get('talkBackground')?.error?'提出用画像を表示できません。':
+    hasBackground?'提出用画像を読み込み中です。':'トーク背景画像が登録されていません。';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
-  menuState.textContent=currentProject?.images.menuBackground?.blob
+  menuState.textContent=ios26?'iOS 26以降の白いタブバーの参考表示です。':currentProject?.images.menuBackground?.blob
    ?'登録したメニュー背景を使用します。'
    :'メニュー背景なし。端末による背景の違いは参考表示です。';
-  talkNote.textContent=android
-   ?'Androidの参考表示：中央下揃え。画像の下部に入力欄が重なります。'
-   :'iOS縦向きの参考表示：提出PNGの中央640px相当を中央下揃えで表示します。';
+  talkNote.hidden=showFull;
+  const percent=(value,total)=>(100*value/total).toFixed(1).replace(/\.0$/,'');
+  talkNote.textContent='提出PNGの表示範囲（参考） 横'+percent(rect.x,rect.file.width)+'〜'+percent(rect.x+rect.width,rect.file.width)+'%、縦'+percent(rect.y,rect.file.height)+'〜'+percent(rect.y+rect.height,rect.file.height)+'%。';
   digits.forEach(({button,show},index)=>{
    const on=pressed[index];
    button.setAttribute('aria-pressed',String(on));
@@ -203,7 +222,7 @@ export function setupExtraPreviews(){
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
    if(panel==='menu'){
     const iconWidth=platform.value==='ios26'?80:128;
-    names=['i_11.png',...menuButtons.map(({feature})=>{
+    names=[...(platform.value==='ios26'?[]:['i_11.png']),...menuButtons.map(({feature})=>{
      const slot='menu-'+feature+(selectedMenu===feature?'-on':'-off');
      return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
     })];

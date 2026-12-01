@@ -204,10 +204,13 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await platform('ios26');
    await previewTab('menu');
    const menu='.menu-preview-scroll';
-   const oldBackground=await capture('i_11.png',menu,true);
+   assert.equal(await page.locator(menu).evaluate(el=>el.style.backgroundImage),'none');
+   assert.equal(await page.locator(menu).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    await capture('i_03_g.png','#menu-preview-items button:first-child img');
    await page.locator('#menu-preview-items button:first-child').click();
    await capture('i_04_g.png','#menu-preview-items button:first-child img');
+   await platform('ios');
+   const oldBackground=await capture('i_11.png',menu,true);
    const style=await page.locator(menu).evaluate(el=>{
     const css=getComputedStyle(el);
     return [css.backgroundPositionX,css.backgroundSize,el.clientWidth,el.scrollWidth];

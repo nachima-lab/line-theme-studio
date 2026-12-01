@@ -26,3 +26,16 @@ test('メニュー背景の有無に応じて62点と61点を使い分ける',()
  assert.equal(submissionSpecs(project).length,62);
  assert.ok(submissionSpecs(project).some(spec=>spec.name==='i_11.png'));
 });
+
+test('3種類の提出PNG座標を固定し、制作タブの共通範囲は原画へ逆変換した交差と一致する',async()=>{
+ const {talkPngRectangle}=await import('../js/talk-display.js');
+ const shapes=['ios','ios26','android'].map(os=>talkPngRectangle(os));
+ assert.deepEqual(shapes.map(({x,y,width,height})=>[x,y,width,height].map(Math.round)),
+  [[421,400,640,934],[371,267,741,1067],[325,260,650,949]]);
+ const layout=talkDisplayLayout(941,1672);
+ for(const {png,source} of layout.views){
+  assert.ok(Math.abs(source.width/941-png.width/png.file.width)<1e-10);
+  assert.ok(layout.visible.y>=source.y);
+  assert.ok(layout.visible.y+layout.visible.height<=source.y+source.height+1e-8);
+ }
+});

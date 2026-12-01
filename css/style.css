@@ -204,7 +204,6 @@ body[data-workflow-stage="create"] #workflow-progress{display:none}
 #part-image-card .part-edit-status,#part-list-screen .part-edit-status[hidden]{display:none}
 .redo-help{font-size:.82rem;line-height:1.4;margin:4px 0 8px}
 
-#project-backup summary{align-content:center;min-height:44px;cursor:pointer}
 #project-backup .backup-controls{margin-top:6px}
 #design-panel h3{margin-top:18px}
 #design-start-production{background:#382a21;color:#fff}
@@ -235,12 +234,6 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 .preview-platform {display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .preview-platform select {min-height:44px;font:inherit}
 .preview-tabs button {padding-inline:2px;font-size:clamp(11px,3.7vw,14px)}
-.talk-area {background-position:center bottom;background-size:var(--ios-talk-width,231.5625%) auto}
-.talk-area.preview-android {background-size:cover;margin-bottom:-54px;padding-bottom:54px}
-.talk-area.preview-android + .talk-footer {position:relative;background:#fafafadd}
-@media(max-width:720px){
- .talk-area.preview-android {margin-bottom:-45px;padding-bottom:45px}
-}
 .profile-comparison-row {margin-inline:auto}
 .profile-comparison-row .profile-image {max-width:160px;margin-inline:auto}
 
@@ -262,7 +255,18 @@ button.profile-image:disabled {cursor:default}
 .talk-color-fields label {display:flex;align-items:center;gap:6px}
 .talk-color-fields input {min-height:44px;font-size:16px}
 #talk-color-hex {width:8em}
-.talk-background-only .talk-header,.talk-background-only .talk-footer,.talk-background-only .message-row {visibility:hidden}
 .preview-home-profile {display:flex;align-items:center;gap:10px}
 .menu-preview-items button {color:var(--menu-label-ink,#282521)}
-.preview-ios26-menu {border:1px solid #0002;border-radius:22px;margin:4px 8px 8px;background-color:#ffffffcf!important;backdrop-filter:blur(8px)}
+.preview-ios26-menu {border:1px solid #0002;border-radius:22px;margin:4px 8px 8px;background-color:#fff!important}
+
+
+.project-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.project-actions button {padding-inline:4px;overflow-wrap:anywhere}
+.talk-view-controls {display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+.talk-view-controls button {min-height:44px}
+.talk-view-controls button[aria-pressed=true] {background:#805038;color:white}
+.phone-frame.talk-preview-frame {height:auto}
+.talk-preview-frame .talk-area {flex:none;aspect-ratio:var(--talk-ratio, .69);overflow:hidden}
+.talk-preview-frame .talk-header,.talk-preview-frame .talk-footer {height:auto;aspect-ratio:5}
+#talk-full-panel {margin:0 auto;max-width:360px;text-align:center}
+#talk-full-image {display:block;width:100%;height:auto}

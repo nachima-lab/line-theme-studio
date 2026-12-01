@@ -111,7 +111,7 @@ test('4言語の保存・正確なコピー・警告・画像書き込みなし�
  await checkTexts(page);
  await stage(page,'prepare');
  const download=page.waitForEvent('download');
- await page.locator('#project-backup summary').click();
+ await page.locator('#project-backup-toggle').click();
  await page.locator('#export-backup').click();
  const buffer=await readFile(await (await download).path());
  const version=await page.evaluate(async data=>{

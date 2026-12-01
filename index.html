@@ -24,29 +24,21 @@
  <h2 id="project-heading">作品管理</h2>
  <div class="project-controls">
   <button type="button" id="new-project" disabled>新しい作品を作る</button>
+ </div>
+ <div class="project-controls project-actions">
   <button type="button" id="rename-project" disabled>作品名を変更</button>
   <button type="button" id="delete-project" disabled>作品を削除</button>
+  <button type="button" id="project-backup-toggle" aria-expanded="false" aria-controls="project-backup">バックアップと復元</button>
  </div>
  <p id="empty-projects" hidden>作品がありません。作品を作るか、バックアップから復元できます。</p>
- <details class="backup-panel" id="project-backup">
-  <summary>バックアップと復元</summary>
+ <div id="project-backup" hidden>
   <div class="backup-controls">
    <button type="button" id="export-backup" disabled>全作品をバックアップ</button>
    <button type="button" id="choose-backup" disabled>バックアップファイルを選ぶ</button>
    <input id="import-backup" type="file" accept=".zip,.json,application/zip,application/json" hidden>
   </div>
   <div id="backup-omissions" hidden><p>ZIPに収録できなかった画像があります。</p><ul></ul></div><p class="backup-help">バックアップは作品を復元するためのファイルです。全作品の復元では現在の作品一覧が置き換わります。旧形式では1作品として追加します。</p>
- </details>
-</section>
-<section id="talk-color-settings" class="project-section" hidden aria-labelledby="talk-color-heading">
- <h2 id="talk-color-heading">トーク背景色</h2>
- <label class="talk-color-toggle"><input type="checkbox" id="talk-color-enabled"> 背景色を指定する</label>
- <div class="talk-color-fields">
-  <label>色の見本 <input type="color" id="talk-color-picker"></label>
-  <label>色コード <input id="talk-color-hex" type="text" maxlength="7" autocapitalize="characters" spellcheck="false"></label>
  </div>
- <p id="talk-color-error" role="alert"></p>
- <p id="talk-color-note" class="notice"></p>
 </section>
 <section id="design-panel" class="production-section" aria-labelledby="design-heading" hidden>
  <h2 id="design-heading">企画を相談する</h2>
@@ -194,7 +186,23 @@
   <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">ホーム</button>
   <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">プロフィール</button>
  </div>
- <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk"><div class="phone-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><label class="talk-color-toggle"><input type="checkbox" id="talk-background-only"> 背景だけ表示</label><p id="talk-placement-note" class="notice"></p><p id="talk-color-source" class="notice"></p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
+ <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
+  <div class="talk-view-controls" role="group" aria-label="トークの表示方法">
+   <button type="button" id="talk-view-line" aria-pressed="true" aria-controls="talk-line-frame">LINE画面</button>
+   <button type="button" id="talk-view-full" aria-pressed="false" aria-controls="talk-full-panel">提出画像（全体）</button>
+  </div>
+  <div id="talk-line-frame" class="phone-frame talk-preview-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><figure id="talk-full-panel" hidden><img id="talk-full-image" alt="提出用トーク背景PNGの全体" hidden><figcaption id="talk-full-note"></figcaption></figure>
+<section id="talk-color-settings" class="project-section" hidden aria-labelledby="talk-color-heading">
+ <h2 id="talk-color-heading">トーク背景色</h2>
+ <label class="talk-color-toggle"><input type="checkbox" id="talk-color-enabled"> 背景色を指定する</label>
+ <div class="talk-color-fields">
+  <label>色の見本 <input type="color" id="talk-color-picker"></label>
+  <label>色コード <input id="talk-color-hex" type="text" maxlength="7" autocapitalize="characters" spellcheck="false"></label>
+ </div>
+ <p id="talk-color-error" role="alert"></p>
+ <p id="talk-color-note" class="notice"></p>
+</section>
+<p id="talk-placement-note" class="notice"></p><p id="talk-color-source" class="notice"></p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
  <div id="panel-passcode" role="tabpanel" aria-labelledby="tab-passcode" hidden>
   <div class="phone-frame passcode-frame">
    <div id="passcode-upper" class="passcode-upper">
@@ -222,7 +230,7 @@
    </div>
   </div>
   <p id="menu-background-state" class="notice"></p>
-  <p class="notice">ホームと下部メニューの組み合わせ例です。ラベル色・半透明表現は参考です。横にスワイプすると全9種を確認できます。点線は仮画像です。</p>
+  <p class="notice">ホームと下部メニューの組み合わせ例です。タブバーの配置・ラベル色は参考です。横にスワイプすると全9種を確認できます。点線は仮画像です。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>

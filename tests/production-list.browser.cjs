@@ -49,7 +49,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await wait(page,'save-status','自動保存済み');
   await stage('prepare');
   const download=page.waitForEvent('download');
-  await page.locator('#project-backup summary').click();
+  await page.locator('#project-backup-toggle').click();
  await find('export-backup').click();
   const zip=await readFile(await (await download).path());
   await page.reload();

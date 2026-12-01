@@ -40,7 +40,7 @@ function submissionAdvice(slot){
  const guidance={
   menuBackground:'散らし型の標準例は、残る帯に作品のモチーフを小さく横に散らす構図です。中央に大きな主役を置く個別設計も中央主役型として扱います。「画面中央」は提出帯の中央を指します。必要に応じて主役を小さくし、主役の全体と重要な装飾を、余白込みで提出帯の内側に収めてください。帯の上下は切れてよい背景にし、左右端は繰り返しても自然につながるようにしてください。',
   talkBackground:slot.id==='talkBackground'?
-   '提出PNGの範囲とLINE画面の表示範囲は異なります。iOS縦向きでは横の中央約'+Math.round(IOS_PORTRAIT_WIDTH/files[0].file.width*100)+'%が目安です。Androidでは下側が入力欄と重なります。'+
+   '提出PNGの範囲とLINE画面の表示範囲は異なります。従来iOSの縦向きでは横の中央約'+Math.round(IOS_PORTRAIT_WIDTH/files[0].file.width*100)+'%が目安です。Androidでは下側が入力欄と重なります。'+
    talkSafeAreaText(talkDisplayLayout(width,height).visible,width,height)+'重要な顔や絵柄はその内側に余白を取って置き、外側は切れてもよい背景にしてください。':'',
   mainImage:'3種類すべてに残る範囲に顔や題材を置いてください。背景は非透過にし、上下端は少し切れても成立する構図にしてください。'
  };

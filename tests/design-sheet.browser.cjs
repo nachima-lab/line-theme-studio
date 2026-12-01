@@ -130,7 +130,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   assert.deepEqual(await page.evaluate(()=>window.copyWrites),[]);
   assert.match(await find('progress-images').textContent(),/1\/25/);
   const event=page.waitForEvent('download');
-  await page.locator('#project-backup summary').click();
+  await page.locator('#project-backup-toggle').click();
   await find('export-backup').click();
   const path=await (await event).path();
   await page.reload();
