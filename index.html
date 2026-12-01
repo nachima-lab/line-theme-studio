@@ -191,7 +191,17 @@
    <button type="button" id="talk-view-line" aria-pressed="true" aria-controls="talk-line-frame">LINE画面</button>
    <button type="button" id="talk-view-full" aria-pressed="false" aria-controls="talk-full-panel">提出画像（全体）</button>
   </div>
-  <div id="talk-line-frame" class="phone-frame talk-preview-frame"><div class="talk-header" id="talk-header"><span class="back-mark" aria-hidden="true">‹</span><strong>トーク</strong><span class="header-dots" aria-hidden="true">•••</span></div><div class="talk-area" id="talk-area"><div class="message-row other"><div class="avatar" aria-hidden="true">相</div><div class="bubble" id="other-bubble">こんにちは</div></div><div class="message-row own"><div class="bubble" id="own-bubble">よろしく！</div></div></div><div class="talk-footer" aria-label="入力欄の仮表示"><span>＋</span><div class="input-mock"></div><span>☺</span></div></div><figure id="talk-full-panel" hidden><img id="talk-full-image" alt="提出用トーク背景PNGの全体" hidden><figcaption id="talk-full-note"></figcaption></figure>
+  <div id="talk-line-frame" class="phone-frame talk-preview-frame">
+   <div class="talk-header" id="talk-header"><span class="back-mark" aria-label="戻る">‹</span><strong>佐藤 はる</strong><span class="preview-symbols" aria-label="検索・通話・メニュー">⌕　☎︎　☰</span></div>
+   <div class="talk-area" id="talk-area">
+    <div class="message-row other"><span class="preview-sample-avatar" aria-hidden="true">は</span><div class="bubble" id="other-bubble">週末、どこか行く？</div><small>10:12</small></div>
+    <div class="message-row own"><small>既読<br>10:13</small><div class="bubble" id="own-bubble">公園を散歩しよう</div></div>
+    <div class="message-row other"><span class="preview-sample-avatar" aria-hidden="true">は</span><div class="bubble">駅で待ち合わせね</div><small>10:15</small></div>
+    <div class="message-row own"><small>既読<br>10:16</small><div class="bubble">うん、楽しみ！</div></div>
+   </div>
+   <div class="talk-footer" aria-label="入力欄の参考表示"><span aria-label="追加">＋</span><span aria-label="カメラ">📷︎</span><span aria-label="写真">▧</span><div class="input-mock" aria-label="テキスト入力"> <span aria-label="顔文字">☺</span></div><span aria-label="マイク">🎙︎</span></div>
+  </div>
+  <figure id="talk-full-panel" hidden><img id="talk-full-image" alt="提出用トーク背景PNGの全体" hidden><figcaption id="talk-full-note"></figcaption></figure>
 <section id="talk-color-settings" class="project-section" hidden aria-labelledby="talk-color-heading">
  <h2 id="talk-color-heading">トーク背景色</h2>
  <label class="talk-color-toggle"><input type="checkbox" id="talk-color-enabled"> 背景色を指定する</label>
@@ -202,11 +212,12 @@
  <p id="talk-color-error" role="alert"></p>
  <p id="talk-color-note" class="notice"></p>
 </section>
-<p id="talk-placement-note" class="notice"></p><p id="talk-color-source" class="notice"></p><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
+<details class="preview-details"><summary>表示範囲の詳細</summary><p id="talk-placement-note" class="notice"></p><p id="talk-color-source" class="notice"></p></details><p id="talk-preview-error" class="notice" role="status" hidden></p></div>
  <div id="panel-passcode" role="tabpanel" aria-labelledby="tab-passcode" hidden>
   <div class="phone-frame passcode-frame">
    <div id="passcode-upper" class="passcode-upper">
-    <h2>パスコード</h2>
+    <h2>パスコード入力</h2>
+    <p>パスコードを入力して下さい</p>
     <div id="passcode-positions" class="passcode-positions" aria-label="4桁の表示"></div>
    </div>
    <div id="passcode-keypad" class="passcode-keypad">
@@ -219,22 +230,32 @@
  <div id="panel-menu" role="tabpanel" aria-labelledby="tab-menu" hidden>
   <div class="phone-frame menu-frame">
    <div id="preview-home-content">
-    <h2>ホーム</h2>
-    <div class="preview-home-profile"><span aria-hidden="true">●</span> プロフィール</div>
-    <div class="preview-home-block">友だち・グループ</div>
-    <div class="preview-home-block">サービス</div>
-    <div class="preview-home-block">コンテンツ</div>
+    <div class="preview-home-top">
+     <div class="preview-home-actions" aria-label="保存・通知・友だち追加・設定">◇　♧　＋　⚙︎</div>
+     <div class="preview-home-profile"><div><h2>高橋 あおい</h2><small>今日はのんびり</small></div><span class="preview-sample-avatar" aria-label="仮のプロフィール写真">あ</span></div>
+    </div>
+    <div class="preview-home-body">
+     <div class="preview-home-search">⌕　検索</div>
+     <div class="preview-home-heading"><strong>友だちリスト</strong><small>すべて見る</small></div>
+     <ul class="preview-friends">
+      <li><span class="preview-sample-avatar" aria-hidden="true">★</span><div>お気に入り<small>はる、ゆう ほか</small></div><small>6 ›</small></li>
+      <li><span class="preview-sample-avatar" aria-hidden="true">友</span><div>友だち<small>りく、みお ほか</small></div><small>12 ›</small></li>
+      <li><span class="preview-sample-avatar" aria-hidden="true">組</span><div>グループ<small>散歩の会 ほか</small></div><small>5 ›</small></li>
+     </ul>
+     <div class="preview-home-heading"><strong>サービス</strong><small>すべて見る</small></div>
+     <div class="preview-services"><span>▦<small>サービス</small></span><span>☺<small>スタンプ</small></span><span>◇<small>着せかえ</small></span><span>♧<small>公式アカウント</small></span></div>
+    </div>
    </div>
-   <div class="menu-preview-scroll" tabindex="0" aria-label="メニューアイコン。横にスクロールできます">
+   <div class="menu-preview-scroll" aria-label="ホーム下部の5項目">
     <div id="menu-preview-items" class="menu-preview-items"></div>
    </div>
   </div>
   <p id="menu-background-state" class="notice"></p>
-  <p class="notice">ホームと下部メニューの組み合わせ例です。タブバーの配置・ラベル色は参考です。横にスワイプすると全9種を確認できます。点線は仮画像です。</p>
+  <p class="notice">ホームの構成と配色の参考表示です。ほかのアイコンは制作タブで確認できます。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
-  <p>プロフィール画像を設定していない場合の表示例です。タップすると四隅を確認できます。</p>
+  <p>公式プレビューにはない制作確認用の画面です。タップすると四隅を確認できます。</p>
   <div id="profile-comparison-images" class="profile-comparison-row"></div>
   <p id="profile-preview-error" class="notice" role="status" hidden></p>
  </div>

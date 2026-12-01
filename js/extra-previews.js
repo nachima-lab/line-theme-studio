@@ -8,7 +8,7 @@ import {setupProfileComparison} from './profile-preview.js';
 import {IMAGE_SLOTS} from './store.js';
 
 const passcodeSlots=['passcodeOff','passcodeOn'];
-const menuOffSlots=IMAGE_SLOTS.filter(slot=>slot.id.startsWith('menu-')&&slot.id.endsWith('-off'));
+const homeMenu=['home','talk','shopping','news','apps'];
 const specs=new Map(OUTPUT_FILES.map(spec=>[spec.name,spec]));
 const slotLabels=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot.label]));
 
@@ -68,7 +68,7 @@ export function setupExtraPreviews(){
  let panel='talk',active=false;
  platform.addEventListener('change',refresh);
  const pressed=[false,false,false,false];
- let selectedMenu=null,projectId,currentProject,queue=Promise.resolve();
+ let selectedMenu='home',projectId,currentProject,queue=Promise.resolve();
  const assets=new Map();
  const displayUrl=slot=>assets.get(slot)?.url;
 
@@ -87,11 +87,17 @@ export function setupExtraPreviews(){
   if(index!==-1)pressed[index]=true;
   refresh();
  };
- for(const key of ['1','2','3','4','5','6','7','8','9','クリア','0','消去']){
+ for(const key of ['1','2','3','4','5','6','7','8','9','','0','⌫']){
+  if(!key){
+   const space=document.createElement('span');
+   space.setAttribute('aria-hidden','true');
+   keys.append(space);
+   continue;
+  }
   const button=control(key);
+  if(key==='⌫')button.setAttribute('aria-label','消去');
   button.addEventListener('click',()=>{
-   if(key==='クリア'){pressed.fill(false);refresh();}
-   else if(key==='消去'){
+   if(key==='⌫'){
     const index=pressed.lastIndexOf(true);
     if(index!==-1)pressed[index]=false;
     refresh();
@@ -100,8 +106,8 @@ export function setupExtraPreviews(){
   keys.append(button);
  }
 
- const menuButtons=menuOffSlots.map(({id,label})=>{
-  const feature=id.slice(5,-4);
+ const menuButtons=homeMenu.map(feature=>{
+  const label=slotLabels.get('menu-'+feature+'-off');
   const button=control('');
   const glyph=document.createElement('span');
   glyph.className='preview-glyph';
@@ -110,6 +116,13 @@ export function setupExtraPreviews(){
   title.textContent=label.replace(/^メニューアイコン /,'').replace(/ OFF$/,'');
   const show=sprite(glyph);
   button.append(glyph,title);
+  if(feature==='talk'||feature==='news'){
+   const badge=document.createElement('span');
+   badge.className='preview-menu-badge';
+   badge.textContent=feature==='talk'?'2':'3';
+   badge.setAttribute('aria-hidden','true');
+   button.append(badge);
+  }
   button.addEventListener('click',()=>{
    selectedMenu=selectedMenu===feature?null:feature;
    refresh();
@@ -121,6 +134,7 @@ export function setupExtraPreviews(){
  function updateView(){
   const url=displayUrl;
   const ios26=platform.value==='ios26';
+  document.querySelector('.preview-section').dataset.previewOs=platform.value;
   menuScroll.classList.toggle('preview-ios26-menu',ios26);
   osColorNote.hidden=platform.value==='android'||selectedSkin?.id!=='brown_02';
   osColorNote.textContent=osColorNote.hidden?'':'Brown 02はiOSとAndroidでヘッダー色が異なります。iOSの実測色が未取得のため、ここではAndroidの採取値を参考表示しています。';
@@ -244,9 +258,8 @@ export function setupExtraPreviews(){
    projectId=project?.id;
    for(const slot of assets.keys())release(slot);
    pressed.fill(false);
-   selectedMenu=null;
-   menuScroll.scrollLeft=0;
-  }
+   selectedMenu='home';
+   }
   refresh();
  }
 

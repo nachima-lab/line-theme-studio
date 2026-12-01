@@ -30,7 +30,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   }
   await page.locator('#tab-menu').click();
   await visible('#preview-home-content');
-  assert.equal(await page.locator('#menu-preview-items button').count(),9);
+  assert.equal(await page.locator('#menu-preview-items button').count(),5);
   assert.match(await page.locator('#menu-preview-items button').first().getAttribute('aria-label'),/未登録・仮画像/);
   assert.match(await page.locator('#menu-background-state').textContent(),/メニュー背景なし/);
   const previewColors=()=>page.evaluate(()=>['.menu-preview-scroll','#passcode-keypad'].map(selector=>
@@ -191,7 +191,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    await capture('a_12.png','#passcode-positions button:first-child img');
    await page.locator('#passcode-positions button:first-child').click();
    await capture('a_13.png','#passcode-positions button:first-child img');
-   await page.locator('#passcode-keys').getByRole('button',{name:'クリア'}).click();
+   await page.locator('#passcode-keys').getByRole('button',{name:'消去'}).click();
    await previewTab('profile');
    await capture('a_20.png','#profile-comparison-images figure:first-child img');
    await capture('a_21.png','#profile-comparison-images figure:last-child img');
@@ -200,15 +200,15 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    assert.equal(await profile.getAttribute('aria-pressed'),'true');
    await profile.click();
    assert.equal(await profile.getAttribute('aria-pressed'),'false');
-   assert.equal(await page.locator('#talk-area .avatar').textContent(),'相');
+   assert.equal(await page.locator('#talk-area .preview-sample-avatar').first().textContent(),'は');
    await platform('ios26');
    await previewTab('menu');
    const menu='.menu-preview-scroll';
    assert.equal(await page.locator(menu).evaluate(el=>el.style.backgroundImage),'none');
    assert.equal(await page.locator(menu).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
-   await capture('i_03_g.png','#menu-preview-items button:first-child img');
-   await page.locator('#menu-preview-items button:first-child').click();
-   await capture('i_04_g.png','#menu-preview-items button:first-child img');
+   await capture('i_03_g.png','#menu-preview-items button:nth-child(2) img');
+   await page.locator('#menu-preview-items button:nth-child(2)').click();
+   await capture('i_04_g.png','#menu-preview-items button:nth-child(2) img');
    await platform('ios');
    const oldBackground=await capture('i_11.png',menu,true);
    const style=await page.locator(menu).evaluate(el=>{
@@ -216,7 +216,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
     return [css.backgroundPositionX,css.backgroundSize,el.clientWidth,el.scrollWidth];
    });
    assert.deepEqual(style.slice(0,2),['0%','100% auto']);
-   assert.ok(style[2]<style[3]);
+   assert.equal(style[2],style[3]);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
    await select('apply');
    await page.locator('#export-adjustments > summary').click();

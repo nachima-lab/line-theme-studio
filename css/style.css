@@ -245,7 +245,6 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 #preview-home-content h2 {padding:0}
 button.profile-image {width:100%;padding:0;border:0;font:inherit;cursor:pointer}
 button.profile-image:disabled {cursor:default}
-.preview-home-block {border:1px solid currentColor;border-radius:10px;padding:10px;font-size:13px}
 .menu-frame {padding:0}
 .menu-preview-items button {color:#282521}
 .passcode-keys button:not(:nth-last-child(3)):not(:last-child) {border-radius:999px;font-size:20px}
@@ -270,3 +269,49 @@ button.profile-image:disabled {cursor:default}
 .talk-preview-frame .talk-header,.talk-preview-frame .talk-footer {height:auto;aspect-ratio:5}
 #talk-full-panel {margin:0 auto;max-width:360px;text-align:center}
 #talk-full-image {display:block;width:100%;height:auto}
+
+#preview-home-content {display:block;padding:0;min-height:auto}
+.preview-home-top {padding:10px 14px 14px}
+.preview-home-actions {text-align:right;font-size:14px}
+.preview-home-profile {justify-content:space-between;margin-top:8px}
+.preview-home-profile h2 {font-size:15px}
+.preview-sample-avatar {display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#f2ddd0;color:#4d3528;font-size:11px}
+.preview-home-profile .preview-sample-avatar {width:42px;height:42px}
+.preview-home-body {background:#fdf8f2;color:#352d28;padding:9px 12px 12px;font-size:12px}
+.preview-home-search {background:#f1e9df;border-radius:7px;padding:6px 8px;margin-bottom:10px}
+.preview-home-heading {display:flex;justify-content:space-between;align-items:center}
+.preview-friends {list-style:none;margin:4px 0 10px;padding:0}
+.preview-friends li {display:grid;grid-template-columns:auto 1fr auto;gap:7px;align-items:center;padding:4px 0}
+.preview-friends li div small,.preview-services small {display:block}
+.preview-services {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;margin-top:7px;gap:4px}
+.preview-services span {font-size:15px}
+.preview-services small {font-size:8px;overflow-wrap:anywhere}
+.menu-preview-scroll {overflow:hidden;background-position:left top}
+.menu-preview-items {grid-template-columns:repeat(5,minmax(0,1fr));min-width:0}
+.menu-preview-items button {min-width:0;position:relative;padding:3px 1px;gap:1px}
+.menu-preview-items .preview-glyph {width:min(100%,36px);height:37px}
+.menu-label {font-size:9px}
+.preview-menu-badge {position:absolute;top:4px;right:18%;min-width:13px;padding:1px 2px;border-radius:9px;background:#a3333a;color:white;font-size:9px;text-align:center}
+.preview-ios26-menu {box-shadow:0 2px 8px #37281b26}
+.preview-ios26-menu .preview-glyph {height:25px;width:min(100%,34px)}
+[data-preview-os=ios26] .preview-home-actions {margin-left:auto;width:max-content;border:1px solid currentColor;border-radius:16px;padding:2px 6px}
+[data-preview-os=ios26] .preview-home-search {border-radius:16px}
+[data-preview-os=android] .preview-home-top {padding-block:8px 11px}
+.talk-preview-frame .talk-header,.talk-preview-frame .talk-footer {aspect-ratio:7.4;padding-inline:8px}
+[data-preview-os=android] .talk-preview-frame .talk-header {aspect-ratio:8.1}
+.talk-preview-frame .talk-header strong {font-size:13px;margin-right:auto}
+.preview-symbols {font-size:12px}
+.talk-preview-frame .talk-area {padding:12px 6px 28px;gap:10px;justify-content:space-between}
+.talk-preview-frame .bubble {padding:6px 8px;font-size:11px}
+.talk-preview-frame small {font-size:8px;color:#3d322d;background:#ffffffe6;border-radius:3px;padding:1px 3px;text-align:right}
+.talk-preview-frame .talk-footer {gap:7px;font-size:14px;background:#f0e7de}
+.talk-preview-frame .input-mock {display:flex;justify-content:end;align-items:center;height:24px;padding:0 5px}
+.phone-frame.passcode-frame {height:auto;aspect-ratio:0.64}
+.passcode-upper {flex:0 0 43%;gap:5px;align-content:center}
+[data-preview-os=ios26] .passcode-upper {flex-basis:51%}
+.passcode-upper p {margin:0;font-size:11px}
+.passcode-positions {margin-top:14px}
+.passcode-keys {gap:8px}
+.passcode-keys button {border:0;background:none}
+.passcode-keys button[aria-label=消去] {font-size:16px}
+.preview-details {margin-block:8px}

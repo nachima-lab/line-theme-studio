@@ -72,7 +72,7 @@ test('トーク背景色の優先順位・保存・バックアップと画面�
       context.drawImage(image,Math.floor(x*image.naturalWidth),Math.floor(y*image.naturalHeight),1,1,0,0,1,1);
       return [...context.getImageData(0,0,1,1).data];
      }
-     return [await sample('data:image/png;base64,'+shot,.50,.85),await sample(source,left+width*.50,top+height*.85)];
+     return [await sample('data:image/png;base64,'+shot,.02,.85),await sample(source,left+width*.02,top+height*.85)];
     },{shot,source,left,top,width,height});
     assert.ok(samples[0].every((value,i)=>Math.abs(value-samples[1][i])<=5),JSON.stringify({os,screenWidth,samples}));
    }

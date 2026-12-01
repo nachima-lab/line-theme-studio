@@ -1,5 +1,5 @@
 import {color} from './skins.js';
-const el={header:document.getElementById('talk-header'),other:document.getElementById('other-bubble'),own:document.getElementById('own-bubble'),name:document.getElementById('selected-name')};
+const el={header:document.getElementById('talk-header'),other:document.querySelectorAll('#talk-area .other .bubble'),own:document.querySelectorAll('#talk-area .own .bubble'),name:document.getElementById('selected-name')};
 // ヘッダーの文字色はJSONにないため、背景色から読みやすい白／黒を計算する。
 export function readableHeaderText(hex){
  const match=/^#([0-9a-f]{6})$/i.exec(hex||'');
@@ -15,9 +15,13 @@ export function renderPreview(skin){
  const header=color(skin,'header');
  el.header.style.backgroundColor=header; // tileSurfaceではなくheader
  el.header.style.color=readableHeaderText(header);
- el.other.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':color(skin,'otherBubble');
- el.other.style.color=verifiedSkins.has(skin.id)?'#000000':color(skin,'textOnOtherBubble');
- el.own.style.backgroundColor=color(skin,'ownBubble');
- el.own.style.color=color(skin,'textOnOwnBubble');
+ for(const bubble of el.other){
+  bubble.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':color(skin,'otherBubble');
+  bubble.style.color=verifiedSkins.has(skin.id)?'#000000':color(skin,'textOnOtherBubble');
+ }
+ for(const bubble of el.own){
+  bubble.style.backgroundColor=color(skin,'ownBubble');
+  bubble.style.color=color(skin,'textOnOwnBubble');
+ }
  el.name.textContent=skin.displayName;
 }
