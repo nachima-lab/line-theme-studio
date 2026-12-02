@@ -82,7 +82,7 @@
 .passcode-keys button:active{background:color-mix(in srgb,currentColor 15%,transparent)}
 .menu-frame{height:auto;min-height:164px;justify-content:end;padding:12px 0 16px;background:#f4f1eb}
 .menu-frame h2{padding:0 14px 12px}
-.menu-preview-scroll{overflow-x:auto;overscroll-behavior-x:contain;background:#f1ece3 no-repeat left 12px / 100% auto}
+.menu-preview-scroll{overflow-x:auto;overscroll-behavior-x:contain;background:#f1ece3 repeat-x left top / auto 100%}
 .menu-preview-items{display:grid;grid-template-columns:repeat(9,minmax(54px,1fr));min-width:486px}
 .menu-preview-items button{display:grid;justify-items:center;align-content:start;gap:2px;padding:1px 0 4px;border:0;background:transparent;color:#282521;font-size:10px;white-space:nowrap}
 .menu-preview-items .preview-glyph{width:44px;height:52px;display:grid;place-items:center}
