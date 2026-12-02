@@ -1,5 +1,5 @@
 import {readTalkBackgroundColor} from './talk-background-color.js';
-import {talkPngRectangle} from './talk-display.js';
+import {normalizePreviewOS,talkPngRectangle} from './talk-display.js';
 import {color} from './skins.js';
 import {readableHeaderText,verifiedSkins} from './preview.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
@@ -65,6 +65,7 @@ export function setupExtraPreviews(){
  lineButton.addEventListener('click',()=>{showFull=false;updateView();});
  fullButton.addEventListener('click',()=>{showFull=true;updateView();});
  const platform=document.getElementById('preview-platform');
+ const previewOS=()=>normalizePreviewOS(platform.value);
  const showProfiles=setupProfileComparison();
  let panel='talk',active=false;
  platform.addEventListener('change',refresh);
@@ -108,7 +109,7 @@ export function setupExtraPreviews(){
  }
 
  function menuFeature(feature){
-  return feature==='apps'&&platform.value==='ios'?'wallet':feature;
+  return feature==='apps'&&previewOS()==='ios'?'wallet':feature;
  }
 
  function menuSlot(feature){
@@ -142,17 +143,19 @@ export function setupExtraPreviews(){
 
  function updateView(){
   const url=displayUrl;
-  const ios26=platform.value==='ios26';
-  document.querySelector('.preview-section').dataset.previewOs=platform.value;
+  const os=previewOS();
+  const ios26=os==='ios26';
+  if(platform.value!==os)platform.value=os;
+  document.querySelector('.preview-section').dataset.previewOs=os;
   menuScroll.classList.toggle('preview-ios26-menu',ios26);
-  osColorNote.hidden=platform.value==='android'||selectedSkin?.id!=='brown_02';
+  osColorNote.hidden=os==='android'||selectedSkin?.id!=='brown_02';
   osColorNote.textContent=osColorNote.hidden?'':'Brown 02はiOSとAndroidでヘッダー色が異なります。iOSの実測色が未取得のため、ここではAndroidの採取値を参考表示しています。';
   const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
   const hasBackground=Boolean(currentProject?.images.talkBackground?.blob);
   talk.style.backgroundColor=!hasBackground&&specified.enabled?specified.hex:'';
   talkColorSource.textContent=hasBackground?'背景画像を優先表示します。':specified.enabled?
    '指定した背景色 '+specified.hex+' を表示しています。':'既定背景色は参考表示です。';
-  const rect=talkPngRectangle(platform.value);
+  const rect=talkPngRectangle(os);
   talk.style.setProperty('--talk-ratio',rect.width/rect.height);
   talk.style.backgroundSize=(100*rect.file.width/rect.width)+'% '+(100*rect.file.height/rect.height)+'%';
   talk.style.backgroundPosition=(100*rect.x/(rect.file.width-rect.width))+'% '+(100*rect.y/(rect.file.height-rect.height))+'%';
@@ -239,15 +242,16 @@ export function setupExtraPreviews(){
  }
 
  function refresh(){
-  const prefix=platform.value==='android'?'a':'i';
+  const os=previewOS();
+  const prefix=os==='android'?'a':'i';
   let names=[];
   if(active&&currentProject){
    if(panel==='talk')names=[prefix+'_22.png'];
    if(panel==='passcode')names=[prefix+'_12.png',prefix+'_13.png'];
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
    if(panel==='menu'){
-    const iconWidth=platform.value==='ios26'?80:128;
-    names=[...(platform.value==='ios26'?[]:['i_11.png']),...menuButtons.map(({feature})=>{
+    const iconWidth=os==='ios26'?80:128;
+    names=[...(os==='ios26'?[]:['i_11.png']),...menuButtons.map(({feature})=>{
      const slot=menuSlot(feature);
      return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
     })];

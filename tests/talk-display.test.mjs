@@ -39,3 +39,11 @@ test('3種類の提出PNG座標を固定し、制作タブの共通範囲は原�
   assert.ok(layout.visible.y+layout.visible.height<=source.y+source.height+1e-8);
  }
 });
+
+test('空欄・未対応の端末設定は従来iOSの表示に戻す',async()=>{
+ const {normalizePreviewOS,talkPngRectangle}=await import('../js/talk-display.js');
+ for(const os of ['',undefined,'unsupported','constructor']){
+  assert.equal(normalizePreviewOS(os),'ios');
+  assert.deepEqual(talkPngRectangle(os),talkPngRectangle('ios'));
+ }
+});

@@ -8,8 +8,12 @@ export const TALK_DISPLAY_MODELS=Object.freeze({
  android:Object.freeze({file:'a_22.png',widthRatio:.50,estimatedTopRange:Object.freeze([.15,.20]),bottom:.93})
 });
 
+export function normalizePreviewOS(os){
+ return Object.hasOwn(TALK_DISPLAY_MODELS,os)?os:'ios';
+}
+
 export function talkPngRectangle(os){
- const model=TALK_DISPLAY_MODELS[os];
+ const model=TALK_DISPLAY_MODELS[normalizePreviewOS(os)];
  const file=OUTPUT_FILES.find(spec=>spec.name===model.file);
  const width=model.widthPixels??file.width*model.widthRatio;
  // 15〜20%の範囲では、より保守的な20%を表示・安全範囲の両方に使う。
