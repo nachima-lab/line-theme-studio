@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {imagePrompt,templateForSlot} from '../js/image-prompt.js';
-import {IMAGE_SLOTS,createProject} from '../js/store.js';
+import {IMAGE_SLOTS,createProject,parseLegacyJson} from '../js/store.js';
 import {TEMPLATES,templateText} from '../js/production-data.js';
 
 test('25枠・キャラ表作成と共通の8テンプレートを解決する',()=>{
@@ -100,4 +100,35 @@ test('提出条件の優先は全原画枠に適用し、相談とキャラ表�
  const icon=IMAGE_SLOTS.find(({id})=>id==='menu-talk-on');
  assert.match(imagePrompt(project,icon,{generate:true,offReference:true}).text,/登録済みのOFF画像を添付[\s\S]*提出用に残る構図を優先[\s\S]*共通設計は維持してください。$/);
  assert.doesNotMatch(imagePrompt(project,{id:'characterSheet',label:'キャラ表'},{generate:true}).text,/提出用に残る構図を優先/);
+});
+
+test('画風参照はキャラクターなしの枠でも使え、個別設計と使用オフを尊重する',()=>{
+ const project=createProject('イタリアン');
+ project.production.referencePurpose='style';
+ const target=IMAGE_SLOTS.find(slot=>slot.id==='mainImage');
+ const part={characterIds:[],composition:'パスタを中央に配置'};
+ const options={part,useReference:true};
+ assert.equal(imagePrompt(project,target,options).reference,false);
+ project.production.characterSheet={name:'style.png'};
+ for(const settings of [options,{useReference:true,generate:true}]){
+  const prompt=imagePrompt(project,target,settings);
+  assert.equal(prompt.reference,true);
+  assert.match(prompt.text,/筆づかい・線・陰影・質感・配色/);
+  assert.match(prompt.text,/題材・小物・配置・構図は個別設計を優先/);
+ }
+ const prompt=imagePrompt(project,target,options);
+ assert.match(prompt.text,/キャラクターは登場させない/);
+ assert.match(prompt.text,/パスタを中央に配置/);
+ assert.equal(imagePrompt(project,target,{part,useReference:false}).reference,false);
+ assert.equal(imagePrompt(project,{id:'characterSheet',label:'キャラ表'},options).reference,false);
+});
+
+test('旧JSONの作品は用途未設定のまま読み込み、従来の造形参照になる',()=>{
+ const data={format:'line-theme-studio-backup',version:1,project:{skinId:'beige_01',images:{}}};
+ const project=parseLegacyJson(JSON.stringify(data),['beige_01']);
+ assert.equal(project.production.referencePurpose,undefined);
+ project.production.characterSheet={name:'character.png'};
+ const slot=IMAGE_SLOTS.find(item=>item.id==='mainImage');
+ assert.equal(imagePrompt(project,slot,{useReference:true}).reference,true);
+ assert.equal(imagePrompt(project,slot,{useReference:true,part:{characterIds:[]}}).reference,false);
 });

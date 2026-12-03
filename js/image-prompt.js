@@ -49,6 +49,11 @@ function submissionAdvice(slot){
   guidance[slot.id];
 }
 
+export function canUseReference(production,slotId,part){
+ return Boolean(production.characterSheet&&slotId!=='characterSheet'
+  &&(production.referencePurpose==='style'||part?.characterIds?.length!==0));
+}
+
 export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false}={}){
  const {production:p}=project;
  const type=templateForSlot(slot.id);
@@ -84,12 +89,14 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
    :slot.label+'の原画を作成してください。');
  const context=Object.entries(templateValues(p)).filter(([label,value])=>value.trim()&&!shown.has(label))
   .map(([label,value])=>label+'：'+value);
- const reference=Boolean(useReference&&p.characterSheet&&type!=='character'&&part?.characterIds?.length!==0);
+ const reference=useReference&&canUseReference(p,slot.id,part);
+ const styleReference=reference&&p.referencePurpose==='style';
  const all=p.design?.characters??[];
  const characters=part?.characterIds===undefined?all:all.filter(character=>part.characterIds.includes(character.id));
- if(reference)context.push('登録済みのキャラ表を添付します。造形の参照にしてください。');
+ if(styleReference)context.push('登録済みの参照シートを添付します。筆づかい・線・陰影・質感・配色・器の描き方など、画風と質感だけを参考にしてください。題材・小物・配置・構図は個別設計を優先し、参照画像から無条件に複製しないでください。');
+ else if(reference)context.push('登録済みのキャラ表を添付します。造形の参照にしてください。');
  if(characters.length)context.push('キャラクター：'+characters.map(character=>
-  reference?character.name:character.name+'（'+character.description+'）').join('、'));
+  reference&&!styleReference?character.name:character.name+'（'+character.description+'）').join('、'));
  const commonMotifs=p.design?.motifs??[];
  if(commonMotifs.length)context.push((type==='character'?'参照に必要な場合のみ使う共通モチーフ：':'共通モチーフ：')+quoteMotifs(commonMotifs));
  if(type==='character')context.push('顔・全身・衣装を識別できる大きさで配置してください。固定色を優先し、装飾や文字よりキャラクターを大きく見せてください。フラット塗りの指定がある場合は、影・ぼかし・グラデーションを避けてください。');
