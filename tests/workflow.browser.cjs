@@ -239,7 +239,7 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
     const css=getComputedStyle(el);
     return [css.backgroundPositionX,css.backgroundSize,el.clientWidth,el.scrollWidth];
    });
-   assert.deepEqual(style.slice(0,2),['0%','100% auto']);
+   assert.deepEqual(style.slice(0,2),['0%','auto 100%']);
    assert.equal(style[2],style[3]);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
    await select('apply');
