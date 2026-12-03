@@ -299,6 +299,9 @@
 <section id="sales-section" class="production-section" aria-labelledby="sales-heading" hidden>
  <h2 id="sales-heading">販売情報を入力する</h2>
  <p>現在の配色：<span id="sales-skin"></span></p>
+ <button type="button" id="sales-consultation-copy">ChatGPTへの販売情報相談文をコピー</button>
+ <p id="sales-status" role="status"></p>
+ <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
  <label>販売情報の言語 <select id="sales-language"></select></label>
  <p id="sales-required"></p>
  <div id="sales-fields"></div>
@@ -312,8 +315,6 @@
  <label>販売価格 <select id="sales-coins"><option value="">未設定</option></select></label>
  <p id="sales-price-help"></p>
  <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
- <p id="sales-status" role="status"></p>
- <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
 </section>
 </div>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>

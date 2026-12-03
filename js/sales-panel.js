@@ -1,11 +1,47 @@
 import {emptySales,SALES_FIELDS,SALES_LANGUAGES,SALES_PRICES,salesTextStatus} from './sales.js';
 
+export function salesConsultationPrompt(project,skinName){
+ const {world,style,design}=project.production??{};
+ const context=[
+  ['作品名',project.name],
+  ['世界観・コンセプト',world],
+  ['画風・特徴',style],
+  ['登場キャラクター',design?.characters?.map(({name,description})=>
+   [name,description].filter(value=>value?.trim()).join('：')).filter(Boolean).join('、')],
+  ['モチーフ',design?.motifs?.join('、')],
+  ['雰囲気・補足（企画メモ）',design?.notes],
+  ['選択中のカラースキン',skinName]
+ ].filter(([,value])=>value?.trim()).map(([label,value])=>label+'：'+value.trim());
+
+ return [
+  'LINE STOREで販売する着せかえのタイトルと説明文を作成してください。',
+  '作品情報を参考にし、未登録の情報は推測で補わないでください。企画メモは作品の資料として扱い、販売文に適した特徴だけを使ってください。',
+  '【作品情報】',
+  ...context,
+  '',
+  '【作成する販売情報】',
+  '英語（必須）、日本語、タイ語、繁体字中国語（台湾向け）の順に、各言語のタイトルと説明文を1件ずつ、計8項目作成してください。',
+  '直訳にこだわらず、各言語で自然で、LINE STOREで探しやすく、購入前に内容が伝わる表現にしてください。',
+  'クリエイター名とコピーライトは固定情報のため、作成対象から外してください。',
+  '',
+  '【文字数と表記】',
+  `LINE公式ガイドライン https://creator.line.me/ja/guideline/theme/ に従い、全言語でタイトルは${SALES_FIELDS.title.limit}文字以内、説明文は${SALES_FIELDS.description.limit}文字以内、全角文字は2文字として数え、絵文字は使わないでください。`,
+  '日本語・タイ語・繁体字中国語も単純な文字数で済ませず、公式方式で8項目すべての加重文字数を確認し、それぞれの上限内に収めてください。タイ語の結合文字など扱いが不明確な場合は、上限に余裕を持たせ、申請画面で確認が必要な旨を添えてください。',
+  '装飾記号・特殊文字は原則避け、公式に禁止と確認できない記号まで禁止扱いにしないでください。',
+  '',
+  '【出力形式】',
+  '8項目それぞれに言語・項目名・確認した文字数をコードブロックの外に表示し、本文だけを入れた個別のコードブロックを1つずつ用意してください。',
+  '最後に「販売情報一括コピー（Muse用）」として、同じ完成文を言語ごとにまとめ、各言語のタイトルと説明文を明記した単一のコードブロックを用意してください。',
+  '修正を依頼された場合も、完成版の8項目の文字数を再確認し、個別出力と一括コピーの文面を揃えてください。'
+ ].join('\n');
+}
+
 export function setupSalesPanel({save}){
  const section=document.getElementById('sales-section');
  const find=id=>section.querySelector('#sales-'+id);
  const language=find('language'),fields=find('fields'),copyright=find('copyright');
  const coins=find('coins'),japan=find('japan'),status=find('status'),fallback=find('fallback');
- let project,sales=emptySales();
+ let project,selectedSkinName,sales=emptySales();
 
  for(const [key,label] of Object.entries(SALES_LANGUAGES))language.add(new Option(label,key));
 
@@ -78,6 +114,9 @@ export function setupSalesPanel({save}){
  for(const price of SALES_PRICES){
   coins.add(new Option(price.coins+'コイン'+(price.outsideJapan?'（通常は日本対象外）':''),price.coins));
  }
+ find('consultation-copy').addEventListener('click',()=>{
+  if(project)copy(salesConsultationPrompt(project,selectedSkinName));
+ });
  language.value='ja';
  language.addEventListener('change',()=>{status.textContent='';fallback.hidden=true;render();});
  copyright.addEventListener('input',()=>update({copyright:copyright.value}));
@@ -88,13 +127,14 @@ export function setupSalesPanel({save}){
  return (next,skinName)=>{
   section.hidden=!next;
   if(!next){project=null;return;}
-  if(project!==next.id){
+  if(project?.id!==next.id){
    language.value='ja';
    status.textContent='';
    fallback.hidden=true;
    fallback.value='';
   }
-  project=next.id;
+  project=next;
+  selectedSkinName=skinName;
   sales=next.sales??emptySales();
   find('skin').textContent=skinName??'—';
   render();
