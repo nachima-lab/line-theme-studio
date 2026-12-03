@@ -101,16 +101,20 @@
 <section class="production-section" aria-labelledby="production-heading" hidden>
  <h2 id="production-heading">必要に応じて使う設定</h2>
  <details id="character-reference">
-  <summary>キャラクターの見本画像（任意）</summary>
-  <p>キャラ表を使うときは、画像の指示文と一緒にChatGPTへ添付します。</p>
+  <summary>参照シート（任意）</summary>
+  <p>参照シートを使うときは、画像の指示文と一緒にChatGPTへ添付します。</p>
+  <label>参照シートの用途 <select id="production-reference-purpose">
+   <option value="character">キャラクター造形</option>
+   <option value="style">画風・質感</option>
+  </select></label>
   <button type="button" id="design-character-prompt">キャラ表作成の指示文</button>
   <div id="production-character-image" hidden></div>
   <p id="production-character-error" role="status" hidden></p>
   <p id="production-character-name">未登録</p>
-  <button type="button" id="production-choose-character">キャラ表を登録・差し替え</button>
+  <button type="button" id="production-choose-character">参照シートを登録・差し替え</button>
   <input type="file" id="production-character-input" hidden>
-  <button type="button" id="production-download-character" hidden>キャラ表を端末に保存</button>
-  <button type="button" id="production-remove-character" hidden>キャラ表を外す</button>
+  <button type="button" id="production-download-character" hidden>参照シートを端末に保存</button>
+  <button type="button" id="production-remove-character" hidden>参照シートを外す</button>
  </details>
  <details>
   <summary>画像の指示文のひな型を調整</summary>
@@ -332,7 +336,7 @@
   <button type="button" id="part-close">閉じる</button>
  </div>
  <p id="part-status" role="status"></p>
- <button type="button" id="part-download-character" hidden>キャラ表を端末に保存</button>
+ <button type="button" id="part-download-character" hidden>参照シートを端末に保存</button>
  <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
  <div id="part-image-section">
   <h3>画像を登録・差し替え</h3>
@@ -378,7 +382,7 @@
   <select id="part-character-selection"><option value="all">共通設計に合わせる</option><option value="specified">ここで選ぶ（選択なしなら登場させない）</option></select>
   <div id="part-characters" hidden></div>
  </div>
- <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録済みのキャラ表を使う</label>
+ <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録済みの参照シートを使う</label>
   <button type="button" id="part-save">手入力した設定を保存</button>
  </details>
  <button type="button" id="part-next-slot">次の枠へ</button>

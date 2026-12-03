@@ -17,6 +17,8 @@ export function setupProductionPanel({save,setImage}){
  const feedback=id('production-status');
  const copyField=id('production-copy-fallback');
  const fileInput=id('production-character-input');
+ const purpose=id('production-reference-purpose');
+ purpose.addEventListener('change',()=>update({referencePurpose:purpose.value}));
  const thumbnail=id('production-character-image');
  const fileLabel=id('production-character-name');
  const remove=id('production-remove-character');
@@ -25,7 +27,7 @@ export function setupProductionPanel({save,setImage}){
  const tools=setupProductionTools(setImage);
  const sheetError=id('production-character-error');
  const characterPreview=createRecoverablePreview({
-  label:'キャラ表',
+  label:'参照シート',
   attach:image=>{thumbnail.replaceChildren(...(image?[image]:[]));thumbnail.hidden=!image;},
   report:message=>{sheetError.textContent=message;sheetError.hidden=!message;}
  });
@@ -132,14 +134,14 @@ export function setupProductionPanel({save,setImage}){
    const preview=await makeWorkingPreview(file);
    if(request===selection&&project?.id===current.id){
     update({characterSheet:{name:file.name,blob:file,preview}});
-    feedback.textContent='キャラ表を登録しました。';
+    feedback.textContent='参照シートを登録しました。';
    }
-  }catch{if(request===selection)feedback.textContent='キャラ表を読み込めませんでした。';}
+  }catch{if(request===selection)feedback.textContent='参照シートを読み込めませんでした。';}
  });
  remove.addEventListener('click',()=>{
   selection++;
   update({characterSheet:null});
-  feedback.textContent='キャラ表を取り外しました。';
+  feedback.textContent='参照シートを取り外しました。';
  });
 
  function render(next,reopened=false){
@@ -157,6 +159,7 @@ export function setupProductionPanel({save,setImage}){
   characterPreview.show(next,next?.production.characterSheet);
   if(!next){download.hidden=remove.hidden=true;return;}
   const p=next.production,last=old?.production;
+  purpose.value=p.referencePurpose??'character';
   if(old?.id!==next.id||last?.colors!==p.colors)renderColors(p.colors);
   if(style.value!==p.style)style.value=p.style;
   if(world.value!==p.world)world.value=p.world;

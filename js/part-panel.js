@@ -3,7 +3,7 @@ import {menuPairId} from './production-list.js';
 import {downloadCharacterSheet} from './character-download.js';
 import {partDraftKey,readPartState,writePartState} from './part-workspace-state.js';
 import {PART_FIELDS,parsePartSheet,validateDesign} from './design-sheet.js';
-import {imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
+import {canUseReference,imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
 
 const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
@@ -177,7 +177,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   importApply.disabled=save.disabled;
   updateWorkspace();
   get('characters').hidden=get('character-selection').value!=='specified';
-  referenceField.hidden=session?.slot===characterSlot||!session?.project.production.characterSheet||part?.characterIds?.length===0;
+  referenceField.hidden=!session||!canUseReference(session.project.production,session.slot.id,part);
  }
  function fillFields(project,saved){
   for(const [key,input] of controls)input.value=key==='motifs'?(saved?.motifs??[]).join('\n'):saved?.[key]??'';
@@ -421,7 +421,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
     get('import').open=true;
     updateWorkspace();
    }
-   const attach=(result.reference?' 登録済みのキャラ表を添付してください。':'')+(offReference?' 登録済みのOFF画像を添付してください。':'');
+   const attach=(result.reference?' 登録済みの参照シートを添付してください。':'')+(offReference?' 登録済みのOFF画像を添付してください。':'');
    get('download-character').hidden=!result.reference;
    try{
     await navigator.clipboard.writeText(result.text);
