@@ -7,7 +7,10 @@ const previewLimit=16;
 
 export function submissionImageKey(spec,settings){
  switch(spec.kind){
-  case 'crop':return adjustment(settings,spec.name);
+  case 'crop': {
+   const frame=spec.slot==='talkBackground'&&settings?.talkFrames?.[spec.name];
+   return frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name);
+  }
   case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth');
   case 'profile':return adjustment(settings,'profileWhite');
   default:return '';

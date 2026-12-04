@@ -318,3 +318,13 @@ button.profile-image:disabled {cursor:default}
 
 .preview-source-section {margin-top:24px;padding-top:16px;border-top:1px solid #d6ccc1}
 .preview-source-section h3 {margin:0 0 8px;font-size:14px}
+
+#talk-framing {width:min(94vw,600px);max-height:90dvh;overflow:auto;box-sizing:border-box}
+#talk-framing fieldset {min-width:0;margin:0;padding:0;border:0}
+#talk-framing button,#talk-framing select,#talk-framing input {min-height:44px}
+#talk-framing input {width:100%}
+.talk-framing-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:6px}
+.talk-framing-controls button {min-width:44px}
+.talk-framing-views {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.talk-framing-views figure {min-width:0;margin:0}
+.talk-framing-views canvas {display:block;width:auto;max-width:100%;max-height:24dvh;background:#bbb}

@@ -76,7 +76,8 @@ setupPreviewTabs(tab=>{
 });
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
- saveSettings:exportSettings=>updateProject({exportSettings}),runOperation,renderProgress
+ saveSettings:exportSettings=>updateProject({exportSettings}),runOperation,renderProgress,
+ openTalkEditor:()=>partPanel.openTalkEditor()
 });
 
 const backgroundThumbnail=document.getElementById('background-thumbnail');
@@ -255,7 +256,12 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
   redo.add(pair+'-on');
   production.design={...production.design,redo:[...redo]};
  }
- updateProject({images,production});
+ const changes={images,production};
+ if(slotId==='talkBackground'&&replacement&&item){
+  const {'i_22.png':ios,'a_22.png':android,talkFrames,...exportSettings}=project.exportSettings??{};
+  if(ios!==undefined||android!==undefined||talkFrames)changes.exportSettings=exportSettings;
+ }
+ updateProject(changes);
  if(item)partPanel.refreshSubmission(slotId);
  if(slotId==='talkBackground')showBackground();
  else renderAssetSlot(slotId);

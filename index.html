@@ -281,6 +281,7 @@
   <summary>切り出し・背景処理を調整（任意）</summary>
   <div class="export-crop">
    <label>切り出しプレビュー <select id="export-crop-file"></select></label>
+   <button type="button" id="export-talk-framing">制作でトーク背景の位置・倍率を調整</button>
    <label>上下の位置 <input id="export-crop-position" type="range" min="0" step="1" disabled></label>
    <p id="export-crop-message"></p>
    <canvas id="export-crop-preview" role="img" aria-label="切り出し後の画像" hidden></canvas>
@@ -321,6 +322,34 @@
  <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
 </section>
 </div>
+<dialog id="talk-framing" aria-labelledby="talk-framing-title">
+ <h2 id="talk-framing-title">トーク背景の位置・倍率</h2>
+ <fieldset>
+  <label>提出画像 <select id="talk-framing-file"><option value="i_22.png">iOS用</option><option value="a_22.png">Android用</option></select></label>
+  <p>切り出し位置</p>
+  <div class="talk-framing-controls">
+   <button type="button" data-move="up">上へ</button><button type="button" data-move="left">左へ</button>
+   <button type="button" data-move="down">下へ</button><button type="button" data-move="right">右へ</button>
+   <label>移動量 <select id="talk-framing-step"><option value="normal">通常</option><option value="fine">細かく</option></select></label>
+  </div>
+  <label>倍率 <input type="range" id="talk-framing-zoom" step="1"></label>
+  <div class="talk-framing-controls">
+   <button type="button" id="talk-framing-minus">縮小</button><output id="talk-framing-percent" for="talk-framing-zoom"></output><button type="button" id="talk-framing-plus">拡大</button>
+  </div>
+  <p id="talk-framing-limits"></p>
+  <div class="talk-framing-views">
+   <figure><figcaption>原画と提出PNGの切り出し範囲（白枠）</figcaption><canvas id="talk-framing-source" role="img" aria-label="原画と切り出し位置"></canvas></figure>
+   <figure><figcaption>提出PNGの見た目（黄色枠はLINEの可視範囲の目安）</figcaption><canvas id="talk-framing-preview" role="img" aria-label="提出PNGとLINEの可視範囲"></canvas></figure>
+  </div>
+  <label id="talk-framing-os-label">LINE表示の目安 <select id="talk-framing-os"><option value="ios">iOS 26未満</option><option value="ios26">iOS 26以降</option></select></label>
+  <div class="talk-framing-controls">
+   <button type="button" id="talk-framing-reset">初期位置に戻す</button>
+   <button type="button" id="talk-framing-save">この設定で確定</button>
+   <button type="button" id="talk-framing-cancel">キャンセル</button>
+  </div>
+ </fieldset>
+ <p id="talk-framing-status" role="status"></p>
+</dialog>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
 <section id="part-editor" aria-labelledby="part-heading" hidden>
  <button type="button" id="part-back">制作リストへ戻る</button>
@@ -345,6 +374,7 @@
   <div id="part-image-card"></div>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
    <h4 id="part-submission-heading">提出用PNG</h4>
+   <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
    <label>出力画像 <select aria-label="出力画像"></select></label>
    <p role="status"></p>
    <img alt="提出用PNGの画像" hidden>
