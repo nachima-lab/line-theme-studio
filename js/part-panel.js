@@ -1,3 +1,4 @@
+import {setupTalkFraming} from './talk-framing.js';
 import {setupPartSubmissionPreview} from './part-submission-preview.js';
 import {menuPairId} from './production-list.js';
 import {downloadCharacterSheet} from './character-download.js';
@@ -9,7 +10,11 @@ const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
+ const framing=setupTalkFraming(commit);
+ const framingButton=get('talk-framing-open');
+ framingButton.addEventListener('click',()=>framing(activeProject()));
  function refreshSubmission(preferred){
+  framingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();return;}
   const id=session.slot.id,pair=menuPairId(id);
   renderSubmission(activeProject(),pair?[pair+'-off',pair+'-on']:[id],preferred);
@@ -502,5 +507,12 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   open(slot,undefined,state);
   return true;
  }
- return {init,sync,restore,refreshSubmission,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ function openTalkEditor(){
+  open(slots.find(slot=>slot.id==='talkBackground'));
+  if(isWorkspace()&&session.slot.id==='talkBackground'){
+   if(document.body.dataset.workflowStage!=='create')openStage('create');
+   framing(activeProject());
+  }
+ }
+ return {init,sync,restore,refreshSubmission,openTalkEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

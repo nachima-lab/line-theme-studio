@@ -3,7 +3,7 @@ import {drawCropPreview} from './export-images.js';
 import {generateSubmission,missingImages,submissionSpecs} from './submission-export.js';
 import {writeZip} from './zip.js';
 
-export function setupExportPanel({saveSettings,runOperation,renderProgress}){
+export function setupExportPanel({saveSettings,runOperation,renderProgress,openTalkEditor}){
  const section=document.getElementById('submission-export');
  const tweaks=document.getElementById('export-adjustments');
  const cropSelect=document.getElementById('export-crop-file');
@@ -17,7 +17,8 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress}){
  const download=document.getElementById('submission-download');
  const generate=document.getElementById('submission-generate');
  let project,previewRequest=0,zipUrl;
- cropSelect.append(...CROP_FILES.map(file=>new Option(file.label,file.name)));
+ document.getElementById('export-talk-framing').addEventListener('click',openTalkEditor);
+ cropSelect.append(...CROP_FILES.filter(file=>file.slot!=='talkBackground').map(file=>new Option(file.label,file.name)));
  const extraInputs=new Map();
 
  for(const setting of ADJUSTMENTS.filter(item=>!CROP_FILES.some(file=>file.name===item.key))){

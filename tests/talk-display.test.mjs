@@ -47,3 +47,25 @@ test('空欄・未対応の端末設定は従来iOSの表示に戻す',async()=>
   assert.deepEqual(talkPngRectangle(os),talkPngRectangle('ios'));
  }
 });
+
+test('トーク背景の倍率・位置は提出ファイルごとに独立し、原画内に収まる',async()=>{
+ const {cropBounds,OUTPUT_FILES,readAdjustments,talkZoomLimits}=await import('../js/export-spec.js');
+ const {submissionImageKey}=await import('../js/submission-images.js');
+ const ios=OUTPUT_FILES.find(file=>file.name==='i_22.png');
+ const android=OUTPUT_FILES.find(file=>file.name==='a_22.png');
+ const [width,height]=[2400,3600];
+ assert.deepEqual(talkZoomLimits(width,height,ios),{min:100,max:200});
+ assert.deepEqual(talkZoomLimits(1024,1536,ios),{min:100,max:120});
+ const old={'i_22.png':500,'a_22.png':600};
+ const settings=readAdjustments({...old,talkFrames:{'i_22.png':{x:1,y:1,zoom:160},
+  'a_22.png':{x:-1,y:0,zoom:100}}});
+ assert.deepEqual(Object.keys(settings.talkFrames),['i_22.png']);
+ const bounds=cropBounds(width,height,ios,settings);
+ assert.equal(bounds.width,1500);
+ assert.equal(bounds.x+bounds.width,width);
+ assert.equal(bounds.y+bounds.height,height);
+ assert.deepEqual(cropBounds(width,height,android,settings),cropBounds(width,height,android,old));
+ assert.notEqual(submissionImageKey(ios,settings),submissionImageKey(ios,old));
+ assert.equal(submissionImageKey(android,settings),submissionImageKey(android,old));
+ assert.equal(talkDisplayLayout(width,height,settings).png.x,bounds.x);
+});
