@@ -359,6 +359,11 @@
  <details id="part-conflict" hidden><summary>現在保存されている内容</summary><ul id="part-saved-values"></ul></details>
  <button type="button" id="part-rebase" hidden>保存内容を確認して編集を続ける</button>
  <button type="button" id="part-discard" hidden>未保存の入力を破棄</button>
+ <section id="part-pair-options" hidden aria-labelledby="part-pair-options-title">
+  <h3 id="part-pair-options-title">構図の相談・個別設計</h3>
+  <div id="part-pair-saved"></div>
+  <details id="part-pair-manual"><summary>個別設計を手入力で編集</summary></details>
+ </section>
  <div class="production-controls">
   <button type="button" id="part-copy">画像作成の指示をコピー</button>
   <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
@@ -369,7 +374,6 @@
  <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
  <div id="part-image-section">
   <h3>画像を登録・差し替え</h3>
-  <p id="part-pair-design" hidden></p>
   <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
   <div id="part-image-card"></div>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
@@ -388,6 +392,7 @@
  </div>
  <details id="part-options">
   <summary>構図の相談・画像の設定</summary>
+ <div id="part-options-content">
  <div class="production-controls" id="part-consultation">
   <button type="button" id="part-copy-consultation">構図・配置の相談文をコピー</button>
   <button type="button" id="part-copy-revision" hidden>構図・配置の相談文をコピー</button>
@@ -399,7 +404,7 @@
   <button type="button" id="part-import-preview">変更内容を確認</button>
   <div id="part-import-review" hidden>
    <p id="part-import-target"></p>
-   <p>まだ保存されていません。「この画像の設定を保存」を押すと保存されます。</p>
+   <p id="part-import-notice">まだ保存されていません。「この画像の設定を保存」を押すと保存されます。</p>
    <ul id="part-import-changes"></ul>
    <button type="button" id="part-import-apply">この画像の設定を保存</button>
    <button type="button" id="part-import-cancel">確認を取り消す</button>
@@ -414,6 +419,7 @@
  </div>
  <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録済みの参照シートを使う</label>
   <button type="button" id="part-save">手入力した設定を保存</button>
+ </div>
  </details>
  <button type="button" id="part-next-slot">次の枠へ</button>
 </section>

@@ -213,7 +213,7 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 #design-character-next{display:inline-flex;align-items:center;min-height:44px;margin-right:8px}
 .design-color-swatch{display:inline-block;width:24px;height:24px;border:1px solid #756c63;border-radius:4px;margin:2px}
 
-.part-pair,.profile-comparison-row {
+.profile-comparison-row {
  display:grid;
  grid-template-columns:repeat(2,minmax(0,1fr));
  gap:.5rem;
@@ -328,3 +328,9 @@ button.profile-image:disabled {cursor:default}
 .talk-framing-views {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .talk-framing-views figure {min-width:0;margin:0}
 .talk-framing-views canvas {display:block;width:auto;max-width:100%;max-height:24dvh;background:#bbb}
+
+.part-pair {display:grid;gap:1rem}
+.part-pair [data-slot] {margin-top:.5rem}
+#part-editor.is-menu-pair #part-import > summary {display:none}
+#part-pair-saved {display:grid;gap:.5rem;overflow-wrap:anywhere}
+#part-pair-saved h4,#part-pair-saved ul {margin:.25rem 0}

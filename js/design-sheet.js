@@ -91,6 +91,18 @@ export function parsePartSheet(raw,slotId,slots){
  return part;
 }
 
+export function parseMenuPairSheet(raw,pairIds,slots){
+ const sheet=parseDesignSheet(raw,slots);
+ if(Object.keys(sheet).some(key=>key!=='parts'))fail('設計シート','ペアの parts だけを貼り付けてください');
+ const entries=Object.entries(sheet.parts??{});
+ if(!entries.length)fail('parts','OFFまたはONの画像枠を指定してください');
+ for(const [id,part] of entries){
+  if(!pairIds.includes(id))fail('parts.'+id,'開いているOFF／ONペアと一致しません');
+  if(!Object.keys(part).length)fail('parts.'+id,'取り込む設計項目を指定してください');
+ }
+ return entries;
+}
+
 export function serializeDesignSheet(project,slots){
  const {world,style,colors,design}=project.production;
  const sheet={

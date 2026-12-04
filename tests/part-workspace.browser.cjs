@@ -26,10 +26,9 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await off.scrollIntoViewIfNeeded();
   const before=await page.locator(card('menu-talk-off')).evaluate(el=>Math.max(64,el.getBoundingClientRect().top));
   await off.tap();
-  await text(page,'part-heading','トーク OFF');
+  await text(page,'part-heading','トーク（OFF／ON）');
   assert.equal(await find('part-list-screen').isVisible(),false);
-  await page.locator('#part-options > summary').tap();
-  await page.locator('#part-import summary').tap();
+  await page.locator('#part-pair-manual > summary').tap();
   const pasted=JSON.stringify({sheetVersion:1,parts:{'menu-talk-off':{placement:'左'}}});
   await find('part-import-input').fill(pasted);
   await field(page).fill('  下書きの構図  ');
@@ -60,7 +59,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   });
   await page.reload();
   await ready(page);
-  assert.match(await find('part-heading').textContent(),/トーク OFF/);
+  assert.match(await find('part-heading').textContent(),/トーク（OFF／ON）/);
   assert.equal(await find('part-import-input').inputValue(),pasted);
   const openedUrls=[];
   await context.route('https://chatgpt.com/**',route=>{
@@ -92,7 +91,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   assert.ok(Math.abs(after-before)<10,{before,after});
   await off.tap();
   await find('part-next-slot').tap();
-  assert.notEqual(await find('part-heading').textContent(),'メニューアイコン トーク OFFを作る');
+  assert.notEqual(await find('part-heading').textContent(),'メニューアイコン｜トーク（OFF／ON）');
   assert.equal(await field(page).inputValue(),'');
   await find('part-back').tap();
   await off.tap();
@@ -104,7 +103,7 @@ test('専用画面の復帰・一覧位置・枠別の下書き・保存競合�
   await other.locator('#workflow-create').tap();
   await other.locator('.menu-assets > summary').tap();
   await other.locator(card('menu-talk-off')+' .part-open').tap();
-  await other.locator('#part-options > summary').tap();
+  await other.locator('#part-pair-manual > summary').tap();
   assert.equal(await field(other).inputValue(),'');
   await field(other).fill('別タブで保存済み');
   await other.locator('#part-save').tap();

@@ -37,7 +37,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await wait(page,'workflow-next','メニューアイコン トーク OFF');
   await stage('create');
   await find('production-recommendation-jump').click();
-  assert.match(await find('part-heading').textContent(),/トーク OFF/);
+  assert.match(await find('part-heading').textContent(),/トーク（OFF／ON）/);
   await find('part-back').click();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
   await upload('profileGroup','group.png');
@@ -115,7 +115,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await find('preview-source-slot').selectOption('menu-talk-on');
   await find('preview-source-jump').click();
   assert.equal(await find('workflow-create').getAttribute('aria-selected'),'true');
-  assert.match(await find('part-heading').textContent(),/トーク ON/);
+  assert.match(await find('part-heading').textContent(),/トーク（OFF／ON）/);
   await find('part-back').click();
   assert.equal(await card('menu-talk-on').locator('.part-open').evaluate(el=>el===document.activeElement),true);
   await stage('prepare');

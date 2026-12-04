@@ -54,7 +54,7 @@ export function canUseReference(production,slotId,part){
   &&(production.referencePurpose==='style'||part?.characterIds?.length!==0));
 }
 
-export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false}={}){
+export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false,menuPair}={}){
  const {production:p}=project;
  const type=templateForSlot(slot.id);
  const template=key=>TEMPLATES.find(([id])=>id===key);
@@ -80,9 +80,11 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  const typed=expand(type,initial);
  const configured=hasPartDesign(part);
  const revision=type!=='character'&&revise&&configured;
- const consultation=type!=='character'&&(revision||!configured&&!generate);
+ const consultation=type!=='character'&&(revision||!configured&&!generate||Boolean(menuPair));
  const target=slot.label+'（枠ID: '+slot.id+'）';
- texts.push(revision
+ texts.push(menuPair
+  ?'このメニューアイコンのOFF／ONをセットで相談してください。世界観に合わせて、共通モチーフ・大きさ・向き・配置、各状態のデザインと小さく表示したときの違いを提案してください。色、状態、装飾の変化は一例です。まだ画像やJSONを出力せず、私と相談して決めてください。'
+  :revision
   ?target+'の保存済み個別設計をもとに、変更したい項目だけを相談したいです。ほかの項目は維持し、まだ画像は生成しないでください。'
   :consultation
    ?target+'の個別設計を相談したいです。まだ画像は生成せず、構図・配置などの案を提案してください。'
@@ -103,7 +105,12 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  if(p.design?.notes?.trim())context.push('補足・禁止事項：'+p.design.notes);
  texts.push('【共通設計】\n作品：'+project.name+(context.length?'\n'+context.join('\n'):'')+(common?'\n'+common:''));
  texts.push('【型テンプレート：'+typeLabel+'】'+(typed?'\n'+typed:''));
- if(type!=='character'){
+ if(menuPair){
+  for(const {id,label} of menuPair){
+   const saved=p.design?.parts[id];
+   texts.push('【保存済み個別設計：'+label+'】\n'+(saved?JSON.stringify(saved):'未設定'));
+  }
+ }else if(type!=='character'){
   if(!configured)texts.push('個別設計は未設定です。');
   else{
    const details=Object.entries(PART_LABELS).flatMap(([key,label])=>{
@@ -124,6 +131,13 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  }
  if(!consultation){
   const advice=submissionAdvice(slot);
+  if(type==='icon')texts.push('背景は透過にし、背景色や市松模様を画像に描き込まないでください。');
+  if(type==='icon'&&slot.id.endsWith('-on')){
+   const off=p.design?.parts[slot.id.replace(/-on$/,'-off')];
+   const fixed=[off?.composition,off?.placement].filter(Boolean).join('／');
+   texts.push('【OFFからONへ】\nOFFと共通する形状・大きさ・向き・配置・画風を維持し、ONの個別設計で指定された色・状態・装飾の差だけを変更してください。'
+    +(fixed?' OFFの構図・配置の参照：'+fixed:''));
+  }
   if(offReference)texts.push('登録済みのOFF画像を添付します。同じ機能のON版として、形と識別性を保ってください。');
   if(advice)texts.push('【提出用に残す構図】\n'+advice+
    '\n配置・大きさ・余白について、個別設計やテンプレートと提出条件が矛盾する場合は、提出用に残る構図を優先してください。作品の画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。');
@@ -131,9 +145,9 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  if(consultation){
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],
    placement:'配置',expression:'表情',stateNotes:'OFF／ONの違い'};
-  const format=JSON.stringify({sheetVersion:1,parts:{[slot.id]:examples}});
+  const format=JSON.stringify({sheetVersion:1,parts:Object.fromEntries((menuPair??[slot]).map(({id})=>[id,examples]))});
   texts.push('相談がまとまり、私が了承したら、次の形式のJSONだけを出力してください。枠IDは変更せず、未決定の項目は省略できます。'
-   +(revision?' 変更が決まった項目だけを出力してください。':'')
+   +(menuPair?' OFF／ON両方の枠に、確定した共通点・個別のデザイン・切り替え時の違いを記録してください。':revision?' 変更が決まった項目だけを出力してください。':'')
    +' characterIds には既存のIDだけを使い、登場させない場合は空配列にしてください。'
    +(revision?'':' 共通設計に合わせる場合は characterIds を省略してください。')
    +(all.length?' 使用できるID：'+all.map(character=>character.id+'（'+character.name+'）').join('、'):'')
