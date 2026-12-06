@@ -1,0 +1,163 @@
+import {deriveStateImage} from './production-images.js';
+import {makeWorkingPreview} from './image-preview.js';
+import {menuPairId} from './production-list.js';
+
+export function setupStateDerivation(slots,commit){
+ const root=document.getElementById('state-derivation');
+ const get=id=>document.getElementById('derive-'+id);
+ const group=get('group'),mode=get('mode'),color=get('color'),shape=get('shape');
+ const grid=get('grid'),status=get('status'),generate=get('preview'),apply=get('apply');
+ const ranges=['saturation','lightness','opacity'].map(get);
+ const pairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off')).map(({id,label})=>
+  ({off:id,on:menuPairId(id)+'-on',label:label.replace(/ OFF$/,'')}));
+ pairs.push({off:'passcodeOff',on:'passcodeOn',label:'パスコード'});
+ let project,request=0,rows=[],saving=false;
+ const current=(row,images)=>images[row.off]===row.beforeOff&&images[row.on]===row.beforeOn;
+
+ function updateApply(){
+  apply.hidden=!rows.length;
+  apply.disabled=saving||!rows.some(row=>row.selected.checked);
+ }
+
+ function clear(){
+  request++;
+  for(const row of rows)for(const url of row.urls)URL.revokeObjectURL(url);
+  rows=[];
+  grid.replaceChildren();
+  status.textContent='';
+  generate.disabled=false;
+  updateApply();
+ }
+
+ function optionsChanged(){
+  clear();
+  get('muted').hidden=mode.value!=='muted';
+  get('tint').hidden=mode.value==='muted';
+  get('marker').hidden=mode.value!=='marker';
+  for(const input of ranges)input.nextElementSibling.value=(input.id==='derive-lightness'&&input.valueAsNumber>0?'+':'')+input.value+'%';
+ }
+ group.addEventListener('change',()=>{
+  mode.value=group.value==='passcode'?'silhouette':'muted';
+  optionsChanged();
+ });
+ for(const input of [mode,color,shape,...ranges])input.addEventListener('input',optionsChanged);
+
+ function adopt(selected){
+  if(!selected.length||saving||generate.disabled||!project)return;
+  const replaced=selected.flatMap(row=>Object.keys(row.items).filter(id=>project.images[id])
+   .map(id=>slots.find(slot=>slot.id===id).label));
+  if(replaced.length&&!confirm('登録済みの画像を上書きしますか？\n'+replaced.join('\n')))return;
+  const id=project.id;
+  saving=true;
+  status.textContent='採用中…';
+  updateApply();
+  commit(id,latest=>{
+   if(selected.some(row=>!current(row,latest.images)))throw new Error('画像が変更されました。下書きを作り直してください。');
+   const images={...latest.images},undo={...latest.production.undo};
+   const redo=new Set(latest.production.design?.redo??[]);
+   for(const row of selected){
+    for(const [slot,item] of Object.entries(row.items)){
+     images[slot]=item;
+     delete undo[slot];
+     redo.delete(slot);
+    }
+   }
+   const production={...latest.production,undo};
+   if(production.design)production.design={...production.design,redo:[...redo]};
+   return {...latest,images,production};
+  },(success,error)=>{
+   saving=false;
+   if(project?.id===id)status.textContent=success?selected.length+'組を採用しました。':error?.message??'採用できませんでした。';
+   updateApply();
+  });
+ }
+ apply.addEventListener('click',()=>adopt(rows.filter(row=>row.selected.checked)));
+
+ function addRow(pair,items,previews){
+  const article=document.createElement('article');
+  const heading=document.createElement('h3');heading.textContent=pair.label;
+  const label=document.createElement('label'),selected=document.createElement('input');
+  selected.type='checkbox';selected.checked=true;
+  selected.addEventListener('change',updateApply);
+  label.append(selected,' 一括採用に含める');
+  const images=document.createElement('div');images.className='derive-images';
+  const urls=previews.map(({slot,blob,changed})=>{
+   const figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');
+   caption.textContent=(slot===pair.off?'OFF':'ON')+(changed?'（採用候補）':'（登録済み）');
+   image.alt=caption.textContent;image.src=URL.createObjectURL(blob);
+   figure.append(image,caption);images.append(figure);
+   return image.src;
+  });
+  const button=document.createElement('button');
+  button.type='button';button.textContent='このペアを採用';button.disabled=true;
+  const row={...pair,items,selected,urls,article,button};
+  button.addEventListener('click',()=>adopt([row]));
+  article.append(heading,label,images,button);
+  rows.push(row);
+  grid.append(article);
+ }
+
+ generate.addEventListener('click',async()=>{
+  if(!project||saving)return;
+  clear();
+  const token=request,snapshot=project;
+  const settings={mode:mode.value,marker:shape.value,color:color.value,
+   saturation:ranges[0].valueAsNumber/100,lightness:ranges[1].valueAsNumber/100,opacity:ranges[2].valueAsNumber/100};
+  const errors=[];
+  generate.disabled=true;
+  status.textContent='下書きを作成中…';
+  const targets=pairs.filter(pair=>group.value==='all'||(pair.off==='passcodeOff')===(group.value==='passcode'));
+  for(const pair of targets){
+   if(token!==request)return;
+   const beforeOff=snapshot.images[pair.off],beforeOn=snapshot.images[pair.on];
+   const marker=settings.mode==='marker';
+   const source=marker?beforeOff:beforeOn??beforeOff;
+   if(!source){errors.push(pair.label+'：原画なし');continue;}
+   try{
+    const slot=marker?pair.on:pair.off;
+    const blob=await deriveStateImage(source.blob,settings);
+    const preview=await makeWorkingPreview(blob);
+    if(token!==request)return;
+    const items={[slot]:{name:source.name.replace(/\.[^.]+$/,'')+(marker?'-on.png':'-off.png'),blob,preview}};
+    if(!marker&&!beforeOn)items[pair.on]=beforeOff;
+    const previews=[pair.off,pair.on].map(id=>{
+     const image=items[id]??snapshot.images[id];
+     return {slot:id,blob:image.preview??image.blob,changed:Boolean(items[id])};
+    });
+    addRow({...pair,beforeOff,beforeOn},items,previews);
+   }catch(error){
+    if(token!==request)return;
+    errors.push(pair.label+'：'+error.message);
+   }
+  }
+  if(token!==request)return;
+  generate.disabled=false;
+  for(const row of rows)row.button.disabled=false;
+  updateApply();
+  status.textContent=(rows.length?rows.length+'組の下書き。':'採用できる下書きがありません。')+
+   (errors.length?' 対象外：'+errors.join('／'):'');
+ });
+
+ return next=>{
+  const changedProject=project?.id!==next?.id;
+  const colors=next?.production.colors??[];
+  const paletteChanged=changedProject||JSON.stringify(colors)!==JSON.stringify(project?.production.colors??[]);
+  if(changedProject||paletteChanged||generate.disabled&&project?.images!==next?.images)clear();
+  else if(next&&project?.images!==next.images){
+   rows=rows.filter(row=>{
+    if(current(row,next.images))return true;
+    for(const url of row.urls)URL.revokeObjectURL(url);
+    row.article.remove();
+    return false;
+   });
+  }
+  project=next;
+  root.hidden=!next;
+  if(paletteChanged){
+   const prior=color.value;
+   color.replaceChildren(...(colors.length?colors:['#382A21']).map(hex=>new Option(hex+(colors.length?'':'（既定色）'),hex)));
+   if(colors.includes(prior))color.value=prior;
+  }
+  updateApply();
+ };
+}

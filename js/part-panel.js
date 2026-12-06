@@ -342,7 +342,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   }
   get('close').hidden=!character;
   get('options').hidden=character;
-  get('options').open=false;
+  get('options').open=!character&&!pair&&!hasPartDesign(saved);
   get('download-character').hidden=true;
   reference.checked=previous?.project?.id===project.id&&pair&&menuPairId(previous.slot.id)===pair
    ?reference.checked:Boolean(project.production.characterSheet);
@@ -406,7 +406,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    }
    importInput.value=typeof record.json==='string'?record.json:'';
    get('import').open=Boolean(importInput.value);
-   get('options').open=session.edited||Boolean(importInput.value);
+   get('options').open=session.edited||Boolean(importInput.value)||!hasPartDesign(saved);
    if(pair&&session.edited)get('pair-manual').open=true;
   }
   if(pair)get('import').open=true;

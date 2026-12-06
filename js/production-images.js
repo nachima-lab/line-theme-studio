@@ -24,3 +24,43 @@ export function replaceColor(blob,from,to,tolerance){
   }
  });
 }
+
+// 出力寸法を変えず、元画像のアルファを使って状態違いを作る。
+export function deriveStatePixels({data,width,height},settings){
+ const {mode,saturation=.25,lightness=.12,opacity=.85,color='#382A21',marker='disc'}=settings;
+ const tint=rgb(color);
+ const radius=Math.min(width,height)*.4;
+ for(let i=0;i<data.length;i+=4){
+  const alpha=data[i+3]/255;
+  if(mode==='marker'){
+   if(alpha===1)continue;
+   const pixel=i/4;
+   const distance=Math.hypot(pixel%width+.5-width/2,Math.floor(pixel/width)+.5-height/2);
+   const edge=Math.min(1,Math.max(0,radius-distance+.5));
+   const coverage=marker==='ring'?Math.min(edge,Math.max(0,Math.min(1,distance-radius*.78+.5))):edge;
+   const behind=coverage*(1-alpha),combined=alpha+behind;
+   if(!behind)continue;
+   for(let c=0;c<3;c++)data[i+c]=(data[i+c]*alpha+tint[c]*behind)/combined;
+   data[i+3]=combined*255;
+  }else if(alpha){
+   if(mode==='silhouette'){
+    for(let c=0;c<3;c++)data[i+c]=tint[c];
+   }else{
+    const highest=Math.max(data[i],data[i+1],data[i+2])/255;
+    const lowest=Math.min(data[i],data[i+1],data[i+2])/255;
+    const delta=highest-lowest,light=(highest+lowest)/2;
+    const nextLight=Math.min(1,Math.max(0,light+lightness));
+    const chroma=delta?(1-Math.abs(2*nextLight-1))*Math.min(1,saturation*delta/(1-Math.abs(2*light-1))):0;
+    for(let c=0;c<3;c++){
+     const position=delta?(data[i+c]/255-lowest)/delta-.5:0;
+     data[i+c]=(nextLight+chroma*position)*255;
+    }
+    data[i+3]*=opacity;
+   }
+  }
+ }
+}
+
+export function deriveStateImage(blob,settings){
+ return editOriginal(blob,pixels=>deriveStatePixels(pixels,settings));
+}

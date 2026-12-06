@@ -43,7 +43,7 @@ test('1枠のJSONを確認・更新し、他の設計や原画を保持する',a
    navigator.clipboard.writeText=async data=>{await write(data);window.clipboardWritten=data;};
   });
   await main.locator('.part-open').tap();
-  await page.locator('#part-options > summary').tap();
+  assert.equal(await find('part-options').evaluate(el=>el.open),true);
   assert.equal(await find('part-copy-revision').isVisible(),false);
   assert.match(await find('part-copy-consultation').textContent(),/構図・配置の相談文/);
   await find('part-copy-consultation').tap();

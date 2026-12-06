@@ -149,6 +149,31 @@
 </section>
 </div>
 <section id="part-workspace" aria-label="画像枠の制作" hidden></section>
+<section class="production-section" id="state-derivation" hidden>
+ <details>
+  <summary>OFF／ON画像を一括で派生する</summary>
+  <label>対象 <select id="derive-group">
+   <option value="menu">メニューアイコン9組</option><option value="passcode">パスコード</option><option value="all">すべてのペア</option>
+  </select></label>
+  <label>方式 <select id="derive-mode">
+   <option value="muted">彩度落とし（カラー原画からOFFへ）</option>
+   <option value="silhouette">シルエット（カラー原画からOFFへ）</option>
+   <option value="marker">マーカー重ね（OFFからONへ）</option>
+  </select></label>
+  <p>OFFしか登録していないペアでは、その画像をONにも採用してOFFを派生できます。シルエットやマーカーには透過背景の原画が適しています。</p>
+  <div id="derive-muted">
+   <label>彩度 <input id="derive-saturation" type="range" min="0" max="100" value="25"> <output>25%</output></label>
+   <label>明度 <input id="derive-lightness" type="range" min="-50" max="50" value="12"> <output>+12%</output></label>
+   <label>不透明度 <input id="derive-opacity" type="range" min="1" max="100" value="85"> <output>85%</output></label>
+  </div>
+  <div id="derive-tint" hidden><label>色 <select id="derive-color"></select></label></div>
+  <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option></select></label>
+  <button id="derive-preview" type="button">派生の下書きを表示</button>
+  <p id="derive-status" role="status"></p>
+  <div id="derive-grid"></div>
+  <button id="derive-apply" type="button" hidden>選んだペアを一括採用</button>
+ </details>
+</section>
 <section class="production-section" id="production-tools" hidden> <details>
   <summary>画像の加工・調整</summary>
   <label>加工方法
@@ -364,32 +389,6 @@
   <div id="part-pair-saved"></div>
   <details id="part-pair-manual"><summary>個別設計を手入力で編集</summary></details>
  </section>
- <div class="production-controls">
-  <button type="button" id="part-copy">画像作成の指示をコピー</button>
-  <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
-  <button type="button" id="part-close">閉じる</button>
- </div>
- <p id="part-status" role="status"></p>
- <button type="button" id="part-download-character" hidden>参照シートを端末に保存</button>
- <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
- <div id="part-image-section">
-  <h3>画像を登録・差し替え</h3>
-  <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
-  <div id="part-image-card"></div>
-  <section id="part-submission" hidden aria-labelledby="part-submission-heading">
-   <h4 id="part-submission-heading">提出用PNG</h4>
-   <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
-   <label>出力画像 <select aria-label="出力画像"></select></label>
-   <p role="status"></p>
-   <img alt="提出用PNGの画像" hidden>
-  </section>
-  <div class="production-controls">
-   <button type="button" id="part-copy-on" hidden>ONを別に作る指示をコピー</button>
-   <button type="button" id="part-switch-side" hidden></button>
-  </div>
-  <div id="part-tools" hidden></div>
-  <p id="part-image-save-status"></p>
- </div>
  <details id="part-options">
   <summary>構図の相談・画像の設定</summary>
  <div id="part-options-content">
@@ -421,6 +420,32 @@
   <button type="button" id="part-save">手入力した設定を保存</button>
  </div>
  </details>
+ <div class="production-controls">
+  <button type="button" id="part-copy">画像作成の指示をコピー</button>
+  <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
+  <button type="button" id="part-close">閉じる</button>
+ </div>
+ <p id="part-status" role="status"></p>
+ <button type="button" id="part-download-character" hidden>参照シートを端末に保存</button>
+ <textarea id="part-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
+ <div id="part-image-section">
+  <h3>画像を登録・差し替え</h3>
+  <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
+  <div id="part-image-card"></div>
+  <section id="part-submission" hidden aria-labelledby="part-submission-heading">
+   <h4 id="part-submission-heading">提出用PNG</h4>
+   <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
+   <label>出力画像 <select aria-label="出力画像"></select></label>
+   <p role="status"></p>
+   <img alt="提出用PNGの画像" hidden>
+  </section>
+  <div class="production-controls">
+   <button type="button" id="part-copy-on" hidden>ONを別に作る指示をコピー</button>
+   <button type="button" id="part-switch-side" hidden></button>
+  </div>
+  <div id="part-tools" hidden></div>
+  <p id="part-image-save-status"></p>
+ </div>
  <button type="button" id="part-next-slot">次の枠へ</button>
 </section>
 </main><script type="module" src="./js/app.js"></script></body></html>

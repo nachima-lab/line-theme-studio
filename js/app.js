@@ -1,3 +1,4 @@
+import {setupStateDerivation} from './state-derivation.js';
 import {setupTalkBackgroundColor} from './talk-background-color.js';
 import {setupProductionList,nextImage,menuPairId} from './production-list.js';
 import {setupPartPanel} from './part-panel.js';
@@ -66,6 +67,7 @@ new MutationObserver(()=>{
 }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-image-error']});
 const renderTalkColor=setupTalkBackgroundColor(talkBackgroundColor=>updateProject({talkBackgroundColor}));
 const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
+const renderDerivation=setupStateDerivation(IMAGE_SLOTS,commitDesign);
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
 const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage});
@@ -197,6 +199,7 @@ function updateProject(changes){
  extraPreviews.renderProject(updated);
  renderTalkColor(updated);
  renderProduction(updated);
+ renderDerivation(updated);
  renderDesign(updated);
  productionList.render(updated);
  partPanel.sync(updated);
@@ -396,6 +399,7 @@ function renderCollection(){
  extraPreviews.renderProject(project);
  renderTalkColor(project);
  renderProduction(project,true);
+ renderDerivation(project);
  renderDesign(project);
  productionList.render(project);
  partPanel.sync(project);

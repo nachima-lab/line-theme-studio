@@ -32,7 +32,7 @@ test('個別設計を編集・保存・再表示し、相談文とキャラ表�
   assert.equal(await page.locator('.part-open').count(),25);
   const card=page.locator('[data-slot="talkBackground"]');
   await card.locator('.part-open').click();
-  await page.locator('#part-options > summary').click();
+  assert.equal(await find('part-options').evaluate(el=>el.open),true);
   await find('part-copy-consultation').click();
   await wait(page,'part-status','コピーしました');
   assert.match(await clipboard(),/まだ画像は生成せず/);
@@ -60,6 +60,7 @@ test('個別設計を編集・保存・再表示し、相談文とキャラ表�
   await page.reload();
   await wait(page,'save-status','自動保存が有効');
   await find('part-workspace').waitFor({state:'visible'});
+  assert.equal(await find('part-options').evaluate(el=>el.open),false);
   await page.locator('#part-options > summary').click();
   assert.equal(await page.getByLabel('構図',{exact:true}).inputValue(),'上半分に余白');
   assert.equal(await find('part-character-selection').inputValue(),'specified');

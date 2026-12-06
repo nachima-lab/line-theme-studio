@@ -334,3 +334,13 @@ button.profile-image:disabled {cursor:default}
 #part-editor.is-menu-pair #part-import > summary {display:none}
 #part-pair-saved {display:grid;gap:.5rem;overflow-wrap:anywhere}
 #part-pair-saved h4,#part-pair-saved ul {margin:.25rem 0}
+
+#derive-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+#derive-grid article {border:1px solid #d7cec1;border-radius:8px;padding:8px;min-width:0}
+.derive-images {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.derive-images figure {margin:4px 0;text-align:center}
+.derive-images img {display:block;width:100%;height:72px;object-fit:contain;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0 / 12px 12px}
+#state-derivation button,#state-derivation select {min-height:44px}
+#state-derivation label {overflow-wrap:anywhere}
+#state-derivation {min-width:0}
+#state-derivation select {display:block;width:100%}
