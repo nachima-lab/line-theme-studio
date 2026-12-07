@@ -244,18 +244,16 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
    await select('apply');
    await page.locator('#export-adjustments > summary').click();
-   await page.locator('#export-crop-file').selectOption('i_11.png');
-   const position=page.locator('#export-crop-position');
-   await page.waitForFunction(()=>!document.querySelector('#export-crop-position').disabled);
-   await position.evaluate(el=>{
-    el.value=el.value==='0'?el.max:0;
-    el.dispatchEvent(new Event('change',{bubbles:true}));
-   });
-   await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存済み');
+   await page.locator('#export-menu-framing').click();
+   await page.waitForFunction(()=>document.querySelector('#talk-framing-quality').textContent.includes('提出PNG'));
+   const up=page.locator('#talk-framing [data-move=up]');
+   await (await up.isEnabled()?up:page.locator('#talk-framing [data-move=down]')).click();
+   await page.locator('#talk-framing-save').click();
+   await page.getByText('設定を確定しました。',{exact:true}).waitFor();
+   await page.locator('#talk-framing-cancel').click();
    await select('check');
    assert.notDeepEqual(await capture('i_11.png',menu,true),oldBackground);
    await select('create');
-   await openPart('menuBackground');
    const priorMenu=await capture('i_11.png',submitted);
    const replacement=await page.evaluate(()=>{
     const canvas=document.createElement('canvas');

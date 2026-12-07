@@ -1,3 +1,4 @@
+import {backgroundFrameField,CROP_FILES} from './export-spec.js';
 import {setupStateDerivation} from './state-derivation.js';
 import {setupTalkBackgroundColor} from './talk-background-color.js';
 import {setupProductionList,nextImage,menuPairId} from './production-list.js';
@@ -79,7 +80,7 @@ setupPreviewTabs(tab=>{
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
  saveSettings:exportSettings=>updateProject({exportSettings}),runOperation,renderProgress,
- openTalkEditor:()=>partPanel.openTalkEditor()
+ openBackgroundEditor:id=>partPanel.openBackgroundEditor(id)
 });
 
 const backgroundThumbnail=document.getElementById('background-thumbnail');
@@ -260,9 +261,13 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
   production.design={...production.design,redo:[...redo]};
  }
  const changes={images,production};
- if(slotId==='talkBackground'&&replacement&&item){
-  const {'i_22.png':ios,'a_22.png':android,talkFrames,...exportSettings}=project.exportSettings??{};
-  if(ios!==undefined||android!==undefined||talkFrames)changes.exportSettings=exportSettings;
+ const frameField=backgroundFrameField(slotId);
+ if(frameField&&replacement&&item){
+  const keys=[frameField,...CROP_FILES.filter(file=>file.slot===slotId).map(file=>file.name)];
+  if(keys.some(key=>Object.hasOwn(project.exportSettings??{},key))){
+   changes.exportSettings={...project.exportSettings};
+   for(const key of keys)delete changes.exportSettings[key];
+  }
  }
  updateProject(changes);
  if(item)partPanel.refreshSubmission(slotId);

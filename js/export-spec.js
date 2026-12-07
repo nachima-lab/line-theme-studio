@@ -43,14 +43,17 @@ export function readAdjustments(value){
   const number=value?.[key];
   return Number.isSafeInteger(number)&&number>=min&&number<=max?[[key,number]]:[];
  }));
- const frames=Object.fromEntries(CROP_FILES.filter(file=>file.slot==='talkBackground').flatMap(({name})=>{
-  const frame=value?.talkFrames?.[name];
-  return frame&&Number.isFinite(frame.x)&&frame.x>=0&&frame.x<=1
-   &&Number.isFinite(frame.y)&&frame.y>=0&&frame.y<=1
-   &&Number.isSafeInteger(frame.zoom)&&frame.zoom>=100&&frame.zoom<=200
-   ?[[name,{x:frame.x,y:frame.y,zoom:frame.zoom}]]:[];
- }));
- if(Object.keys(frames).length)clean.talkFrames=frames;
+ for(const slot of ['talkBackground','menuBackground']){
+  const field=backgroundFrameField(slot);
+  const frames=Object.fromEntries(CROP_FILES.filter(file=>file.slot===slot).flatMap(({name})=>{
+   const frame=value?.[field]?.[name];
+   return frame&&Number.isFinite(frame.x)&&frame.x>=0&&frame.x<=1
+    &&Number.isFinite(frame.y)&&frame.y>=0&&frame.y<=1
+    &&Number.isSafeInteger(frame.zoom)&&frame.zoom>=100&&frame.zoom<=200
+    ?[[name,{x:frame.x,y:frame.y,zoom:frame.zoom}]]:[];
+  }));
+  if(Object.keys(frames).length)clean[field]=frames;
+ }
  return clean;
 }
 
@@ -58,7 +61,17 @@ export function adjustment(settings,key){
  return settings?.[key]??ADJUSTMENTS.find(item=>item.key===key).initial;
 }
 
-export function talkZoomLimits(width,height,file){
+export function backgroundFrameField(slot){
+ if(slot==='talkBackground')return 'talkFrames';
+ if(slot==='menuBackground')return 'menuFrames';
+}
+
+export function backgroundFrame(file,settings){
+ const field=backgroundFrameField(file.slot);
+ return field&&settings?.[field]?.[file.name];
+}
+
+export function backgroundZoomLimits(width,height,file){
  return {
   min:Math.max(100,Math.ceil(100*(width*file.height/file.width)/height)),
   // 通常の原画でも調整できるよう、補間の拡大率は約1.75倍まで許容する。
@@ -66,12 +79,12 @@ export function talkZoomLimits(width,height,file){
  };
 }
 
-function talkCropBounds(width,height,file,frame){
- const {min,max}=talkZoomLimits(width,height,file);
+function backgroundCropBounds(width,height,file,frame){
+ const {min,max}=backgroundZoomLimits(width,height,file);
  if(min>max)throw new Error(file.label+'の原画の高さが不足しています');
  const zoom=Math.min(max,Math.max(min,frame.zoom));
  const cropWidth=width*100/zoom;
- const cropHeight=cropWidth*file.height/file.width;
+ const cropHeight=Math.min(height,cropWidth*file.height/file.width);
  const maxX=width-cropWidth,maxY=Math.max(0,height-cropHeight);
  return {
   x:Math.min(maxX,Math.max(0,frame.x*width-cropWidth/2)),
@@ -81,8 +94,8 @@ function talkCropBounds(width,height,file,frame){
 }
 
 export function cropBounds(width,height,file,settings){
- const frame=file.slot==='talkBackground'&&settings?.talkFrames?.[file.name];
- if(frame)return talkCropBounds(width,height,file,frame);
+ const frame=backgroundFrame(file,settings);
+ if(frame)return backgroundCropBounds(width,height,file,frame);
  const cropHeight=width*file.height/file.width;
  if(cropHeight>height)throw new Error(file.label+'の原画の高さが不足しています');
  const maxY=Math.floor(height-cropHeight);
@@ -99,8 +112,8 @@ export const CROP_ESTIMATES=Object.freeze({
 export function cropLayout(slot,width,height,settings){
  const files=CROP_FILES.filter(file=>file.slot===slot).map(file=>({
   file,bounds:width*file.height/file.width<=height
-   ||(file.slot==='talkBackground'&&settings?.talkFrames?.[file.name]&&
-      talkZoomLimits(width,height,file).min<=talkZoomLimits(width,height,file).max)
+   ||(backgroundFrame(file,settings)&&
+      backgroundZoomLimits(width,height,file).min<=backgroundZoomLimits(width,height,file).max)
    ?cropBounds(width,height,file,settings):null
  }));
  if(!files.length||files.some(({bounds})=>!bounds))return {files,common:null};

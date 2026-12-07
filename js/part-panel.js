@@ -1,4 +1,5 @@
-import {setupTalkFraming} from './talk-framing.js';
+import {backgroundFrameField} from './export-spec.js';
+import {setupBackgroundFraming} from './talk-framing.js';
 import {setupPartSubmissionPreview} from './part-submission-preview.js';
 import {menuPairId} from './production-list.js';
 import {downloadCharacterSheet} from './character-download.js';
@@ -10,11 +11,11 @@ const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
- const framing=setupTalkFraming(commit);
+ const framing=setupBackgroundFraming(commit);
  const framingButton=get('talk-framing-open');
- framingButton.addEventListener('click',()=>framing(activeProject()));
+ framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
  function refreshSubmission(preferred){
-  framingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
+  framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();return;}
   const id=session.slot.id,pair=menuPairId(id);
   renderSubmission(activeProject(),pair?[pair+'-off',pair+'-on']:[id],preferred);
@@ -587,12 +588,12 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   open(slot,undefined,state);
   return true;
  }
- function openTalkEditor(){
-  open(slots.find(slot=>slot.id==='talkBackground'));
-  if(isWorkspace()&&session.slot.id==='talkBackground'){
+ function openBackgroundEditor(id){
+  open(slots.find(slot=>slot.id===id));
+  if(isWorkspace()&&session.slot.id===id){
    if(document.body.dataset.workflowStage!=='create')openStage('create');
-   framing(activeProject());
+   framing(activeProject(),id);
   }
  }
- return {init,sync,restore,refreshSubmission,openTalkEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ return {init,sync,restore,refreshSubmission,openBackgroundEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

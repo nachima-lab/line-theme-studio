@@ -1,5 +1,5 @@
 import {renderSlot} from './export-images.js';
-import {adjustment,PNG_LIMIT} from './export-spec.js';
+import {adjustment,backgroundFrame,PNG_LIMIT} from './export-spec.js';
 
 // Only previewed files are retained. ZIP generation keeps its own short-lived batch.
 const previewFiles=new Map();
@@ -8,7 +8,7 @@ const previewLimit=16;
 export function submissionImageKey(spec,settings){
  switch(spec.kind){
   case 'crop': {
-   const frame=spec.slot==='talkBackground'&&settings?.talkFrames?.[spec.name];
+   const frame=backgroundFrame(spec,settings);
    return frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name);
   }
   case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth');

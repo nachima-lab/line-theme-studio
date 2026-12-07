@@ -1,37 +1,42 @@
-import {cropBounds,OUTPUT_FILES,talkZoomLimits} from './export-spec.js';
+import {backgroundFrame,backgroundFrameField,backgroundZoomLimits,cropBounds,CROP_FILES} from './export-spec.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
 import {talkPngRectangle} from './talk-display.js';
 
-export function setupTalkFraming(commit){
+export function setupBackgroundFraming(commit){
  const get=id=>document.getElementById('talk-framing'+(id?'-'+id:''));
  const dialog=get(), controls=dialog.querySelector('fieldset'), file=get('file'), os=get('os');
+ const fileLabel=get('file-label'),visibleCaption=get('visible-caption');
  const slider=get('zoom'), status=get('status'), save=get('save');
  const source=get('source'), preview=get('preview');
  const buttons=[...dialog.querySelectorAll('[data-move]')];
  let session;
 
  function draftSettings(settings,name,frame){
-  const next={...settings,talkFrames:{...settings?.talkFrames}};
-  if(frame)next.talkFrames[name]=frame;
+  const field=backgroundFrameField(session.slot);
+  const next={...settings,[field]:{...settings?.[field]}};
+  if(frame)next[field][name]=frame;
   else{
-   delete next.talkFrames[name];
-   delete next[name];
+   delete next[field][name];
+   if(session.slot==='talkBackground')delete next[name];
   }
-  if(!Object.keys(next.talkFrames).length)delete next.talkFrames;
+  if(!Object.keys(next[field]).length)delete next[field];
   return next;
  }
 
  function state(){
   const image=session.decoded.image;
   const width=image.naturalWidth,height=image.naturalHeight;
-  const spec=OUTPUT_FILES.find(item=>item.name===file.value);
+  const spec=CROP_FILES.find(item=>item.name===file.value);
   const changed=session.drafts.has(spec.name);
-  const frame=changed?session.drafts.get(spec.name):session.settings?.talkFrames?.[spec.name];
+  const frame=changed?session.drafts.get(spec.name):backgroundFrame(spec,session.settings);
   const settings=changed?draftSettings(session.settings,spec.name,frame):session.settings;
-  const limits=talkZoomLimits(width,height,spec);
+  const limits=backgroundZoomLimits(width,height,spec);
   const zoom=Math.max(limits.min,Math.min(limits.max,frame?.zoom??100));
-  const bounds=cropBounds(width,height,spec,settings);
-  return {image,width,height,spec,limits,zoom,bounds};
+  // 横長原画に旧全幅枠が収まらない場合は、原画内の最小倍率を編集用の目安にする。
+  const needsFrame=!frame&&width*spec.height/spec.width>height;
+  const previewSettings=needsFrame?draftSettings(settings,spec.name,{x:.5,y:.5,zoom}):settings;
+  const bounds=cropBounds(width,height,spec,previewSettings);
+  return {image,width,height,spec,limits,zoom,bounds,needsFrame};
  }
 
  function outline(context,x,y,width,height,color){
@@ -46,9 +51,10 @@ export function setupTalkFraming(commit){
 
  function render(){
   if(!session?.decoded)return;
-  get('os-label').hidden=file.value==='a_22.png';
+  get('os-label').hidden=file.value!=='i_22.png';
+  visibleCaption.hidden=session.slot!=='talkBackground';
   try{
-   const {image,width,height,spec,limits,zoom,bounds}=state();
+   const {image,width,height,spec,limits,zoom,bounds,needsFrame}=state();
    const scale=Math.min(1,320/Math.max(width,height));
    source.width=Math.max(1,Math.round(width*scale));source.height=Math.max(1,Math.round(height*scale));
    const original=source.getContext('2d');
@@ -58,9 +64,17 @@ export function setupTalkFraming(commit){
    const output=preview.getContext('2d');
    output.imageSmoothingQuality='high';
    output.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,preview.width,preview.height);
-   const visible=talkPngRectangle(spec.name==='a_22.png'?'android':os.value);
-   const dx=preview.width/spec.width,dy=preview.height/spec.height;
-   outline(output,visible.x*dx,visible.y*dy,visible.width*dx,visible.height*dy,'#ffdb37');
+   if(session.slot==='talkBackground'){
+    const visible=talkPngRectangle(spec.name==='a_22.png'?'android':os.value);
+    const dx=preview.width/spec.width,dy=preview.height/spec.height;
+    outline(output,visible.x*dx,visible.y*dy,visible.width*dx,visible.height*dy,'#ffdb37');
+   }
+   const usage=(part,total)=>Math.round(100*part/total);
+   const resize=100*spec.width/bounds.width;
+   get('quality').textContent='原画の使用範囲：幅'+usage(bounds.width,width)+'% × 高さ'+usage(bounds.height,height)+
+    '%。提出PNGへのリサイズ：'+resize.toFixed(1)+'%'+(resize>100+1e-7?'（補間拡大あり）':'（補間拡大なし）')+'。';
+   const nativeZoom=Math.floor(100*width/spec.width);
+   get('native').disabled=nativeZoom<limits.min;
    slider.min=limits.min;slider.max=limits.max;slider.value=zoom;slider.disabled=limits.min===limits.max;
    get('percent').value=zoom+'%';
    get('minus').disabled=zoom<=limits.min;
@@ -69,10 +83,12 @@ export function setupTalkFraming(commit){
     left:bounds.x<=1e-7,right:bounds.x+bounds.width>=width-1e-7};
    for(const button of buttons)button.disabled=edges[button.dataset.move];
    get('limits').textContent='倍率 '+limits.min+'〜'+limits.max+'%。原画の端を越える移動・縮小と、画質を保てる範囲を超える拡大はできません。';
-   save.disabled=!session.drafts.has(spec.name);
+   save.disabled=!session.drafts.has(spec.name)&&!needsFrame;
+   if(needsFrame)get('limits').textContent+=' 旧設定は原画に収まらないため、原画内の枠を仮表示しています。';
   }catch(error){
    source.width=preview.width=1;
-   slider.disabled=get('minus').disabled=get('plus').disabled=save.disabled=true;
+   get('quality').textContent='';
+   slider.disabled=get('native').disabled=get('minus').disabled=get('plus').disabled=save.disabled=true;
    for(const button of buttons)button.disabled=true;
    get('percent').value='';
    get('limits').textContent=error.message;
@@ -97,6 +113,10 @@ export function setupTalkFraming(commit){
  slider.addEventListener('input',()=>adjust(0,0,slider.valueAsNumber));
  get('minus').addEventListener('click',()=>adjust(0,0,state().zoom-5));
  get('plus').addEventListener('click',()=>adjust(0,0,state().zoom+5));
+ get('native').addEventListener('click',()=>{
+  const {width,spec}=state();
+  adjust(0,0,Math.floor(100*width/spec.width));
+ });
  file.addEventListener('change',render);
  os.addEventListener('change',render);
  get('reset').addEventListener('click',()=>{
@@ -120,11 +140,12 @@ export function setupTalkFraming(commit){
 
  save.addEventListener('click',()=>{
   const editing=session,name=file.value;
-  const next=draftSettings(editing.settings,name,editing.drafts.get(name));
+  const {needsFrame,zoom}=state();
+  const next=draftSettings(editing.settings,name,needsFrame?{x:.5,y:.5,zoom}:editing.drafts.get(name));
   editing.saving=true;controls.disabled=true;
   status.textContent='設定を保存中…';
   commit(editing.id,project=>{
-   if(project.images.talkBackground?.blob!==editing.blob||project.exportSettings!==editing.settings){
+   if(project.images[editing.slot]?.blob!==editing.blob||project.exportSettings!==editing.settings){
     throw new Error('原画または設定が変わりました。編集画面を開き直してください。');
    }
    return {...project,exportSettings:next};
@@ -139,12 +160,18 @@ export function setupTalkFraming(commit){
   });
  });
 
- return async project=>{
-  const blob=project?.images.talkBackground?.blob;
+ return async (project,slot)=>{
+  const blob=project?.images[slot]?.blob;
   if(!blob||session)return;
-  const editing={id:project.id,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
+  const editing={id:project.id,slot,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
   session=editing;
-  file.value='i_22.png';os.value='ios';get('step').value='normal';
+  file.replaceChildren(...CROP_FILES.filter(spec=>spec.slot===slot).map(spec=>
+   new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
+  fileLabel.hidden=file.options.length<2;
+  get('title').textContent=(slot==='menuBackground'?'メニュー背景':'トーク背景')+'の切り出し枠';
+  os.value='ios';get('step').value='normal';
+  get('quality').textContent='';
+  get('limits').textContent='';
   const loading=dialog.querySelectorAll('fieldset button:not(#talk-framing-cancel),fieldset input,fieldset select');
   loading.forEach(control=>{control.disabled=true;});
   status.textContent='原画を読み込み中…';

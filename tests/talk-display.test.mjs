@@ -49,13 +49,13 @@ test('空欄・未対応の端末設定は従来iOSの表示に戻す',async()=>
 });
 
 test('トーク背景の倍率・位置は提出ファイルごとに独立し、原画内に収まる',async()=>{
- const {cropBounds,OUTPUT_FILES,readAdjustments,talkZoomLimits}=await import('../js/export-spec.js');
+ const {cropBounds,OUTPUT_FILES,readAdjustments,backgroundZoomLimits}=await import('../js/export-spec.js');
  const {submissionImageKey}=await import('../js/submission-images.js');
  const ios=OUTPUT_FILES.find(file=>file.name==='i_22.png');
  const android=OUTPUT_FILES.find(file=>file.name==='a_22.png');
  const [width,height]=[2400,3600];
- assert.deepEqual(talkZoomLimits(width,height,ios),{min:100,max:200});
- assert.deepEqual(talkZoomLimits(1024,1536,ios),{min:100,max:120});
+ assert.deepEqual(backgroundZoomLimits(width,height,ios),{min:100,max:200});
+ assert.deepEqual(backgroundZoomLimits(1024,1536,ios),{min:100,max:120});
  const old={'i_22.png':500,'a_22.png':600};
  const settings=readAdjustments({...old,talkFrames:{'i_22.png':{x:1,y:1,zoom:160},
   'a_22.png':{x:-1,y:0,zoom:100}}});
@@ -68,4 +68,29 @@ test('トーク背景の倍率・位置は提出ファイルごとに独立し�
  assert.notEqual(submissionImageKey(ios,settings),submissionImageKey(ios,old));
  assert.equal(submissionImageKey(android,settings),submissionImageKey(android,old));
  assert.equal(talkDisplayLayout(width,height,settings).png.x,bounds.x);
+});
+
+test('メニュー背景も原画内の枠を選べ、旧上下位置とトーク背景の設定を維持する',async()=>{
+ const {cropBounds,backgroundZoomLimits,OUTPUT_FILES,readAdjustments}=await import('../js/export-spec.js');
+ const {submissionImageKey}=await import('../js/submission-images.js');
+ const menu=OUTPUT_FILES.find(file=>file.name==='i_11.png');
+ const talk=OUTPUT_FILES.find(file=>file.name==='i_22.png');
+ const old={'i_11.png':100,talkFrames:{'i_22.png':{x:.55,y:.6,zoom:115}}};
+ const next=readAdjustments({...old,menuFrames:{'i_11.png':{x:1,y:0,zoom:139},
+  'i_22.png':{x:0,y:0,zoom:150}}});
+ assert.deepEqual(next.talkFrames,old.talkFrames);
+ assert.equal(next['i_11.png'],100);
+ assert.deepEqual(Object.keys(next.menuFrames),['i_11.png']);
+ assert.equal(cropBounds(2048,500,menu,old).y,100);
+ const bounds=cropBounds(2048,500,menu,next);
+ assert.ok(bounds.width>=1472);
+ assert.ok(bounds.x>500);
+ assert.equal(bounds.x+bounds.width,2048);
+ assert.equal(bounds.y,0);
+ assert.notEqual(submissionImageKey(menu,next),submissionImageKey(menu,old));
+ assert.equal(submissionImageKey(talk,next),submissionImageKey(talk,old));
+ assert.deepEqual(backgroundZoomLimits(640,480,menu),{min:100,max:100});
+ const short=cropBounds(1536,135,menu,next);
+ assert.ok(short.height<=135);
+ assert.ok(short.y+short.height<=135);
 });
