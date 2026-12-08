@@ -319,15 +319,47 @@ button.profile-image:disabled {cursor:default}
 .preview-source-section {margin-top:24px;padding-top:16px;border-top:1px solid #d6ccc1}
 .preview-source-section h3 {margin:0 0 8px;font-size:14px}
 
-#talk-framing {width:min(94vw,600px);max-height:90dvh;overflow:auto;box-sizing:border-box}
-#talk-framing fieldset {min-width:0;margin:0;padding:0;border:0}
+#talk-framing {
+ width:min(94vw,600px);max-height:90dvh;padding:0;overflow:hidden;overscroll-behavior:contain;
+ border:1px solid #c8bab0;border-radius:12px;
+}
+#talk-framing fieldset {
+ display:grid;grid-template-rows:minmax(0,1fr) auto;max-height:calc(90dvh - 2px);
+ min-width:0;margin:0;padding:0;border:0;
+}
+.talk-framing-scroll {overflow:auto;overscroll-behavior:contain;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}
+#talk-framing-range:empty,#talk-framing-status:empty {display:none}
 #talk-framing button,#talk-framing select,#talk-framing input {min-height:44px}
-#talk-framing input {width:100%}
-.talk-framing-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:6px}
-.talk-framing-controls button {min-width:44px}
-.talk-framing-views {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.talk-framing-views figure {min-width:0;margin:0}
-.talk-framing-views canvas {display:block;width:auto;max-width:100%;max-height:24dvh;background:#bbb}
+#talk-framing button {min-width:44px;padding-inline:4px}
+#talk-framing select {max-width:100%;font-size:16px}
+.talk-framing-selects {display:flex;flex-wrap:wrap;gap:6px 10px}
+.talk-framing-selects:not(:has(label:not([hidden]))) {display:none}
+.talk-framing-selects label {display:flex;flex:1;min-width:0;align-items:center;gap:4px;font-size:12px}
+.talk-framing-selects select {flex:1;min-width:0}
+.talk-framing-controls {display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.talk-framing-controls label {display:flex;align-items:center;gap:4px;font-size:12px}
+.talk-framing-scale {flex-wrap:nowrap}
+#talk-framing-zoom {flex:1;min-width:0;margin:0}
+#talk-framing-percent {min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
+.talk-framing-views {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.talk-framing-views figure {margin:0}
+.talk-framing-views figcaption {font-size:12px;margin-bottom:3px}
+.talk-framing-views canvas {display:block;width:auto;height:auto;max-width:100%;max-height:min(20dvh,220px);background:#bbb}
+.talk-framing-scroll p {margin:0;font-size:13px}
+.talk-framing-details summary {padding-block:8px;cursor:pointer;font-size:13px}
+.talk-framing-details p+p {margin-top:6px}
+.talk-framing-actions {
+ position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ padding:6px 10px max(6px,env(safe-area-inset-bottom));border-top:1px solid #e7e3dd;background:#fff;
+}
+@media(max-width:450px){
+ .talk-framing-selects label {display:grid;gap:2px}
+ .talk-framing-selects select {width:100%}
+}
+@media(max-height:520px){
+ .talk-framing-scroll {gap:4px;padding-block:6px}
+ .talk-framing-views canvas {max-height:min(18dvh,80px)}
+}
 
 .part-pair {display:grid;gap:1rem}
 .part-pair [data-slot] {margin-top:.5rem}

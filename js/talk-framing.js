@@ -212,7 +212,9 @@ export function setupBackgroundFraming(commit){
   const loading=dialog.querySelectorAll('fieldset button:not(#talk-framing-cancel),fieldset input,fieldset select');
   loading.forEach(control=>{control.disabled=true;});
   status.textContent='原画を読み込み中…';
+  dialog.querySelector('.talk-framing-details').open=false;
   dialog.showModal();
+  dialog.querySelector('.talk-framing-scroll').scrollTop=0;
   try{
    let decoded;
    try{decoded=await loadDecodedImage(blob);}

@@ -349,39 +349,47 @@
 </section>
 </div>
 <dialog id="talk-framing" aria-labelledby="talk-framing-title">
- <h2 id="talk-framing-title">トーク背景の位置・倍率</h2>
  <fieldset>
-  <label id="talk-framing-file-label">提出画像 <select id="talk-framing-file"></select></label>
-  <p>切り出し位置<span id="talk-framing-direction">。枠を下へ動かすと、完成画像ではモチーフが上へ移動します。</span></p>
-  <div class="talk-framing-controls">
-   <button type="button" data-move="up">上へ</button><button type="button" data-move="left">左へ</button>
-   <button type="button" data-move="down">下へ</button><button type="button" data-move="right">右へ</button>
-   <label>移動量 <select id="talk-framing-step"><option value="normal">通常</option><option value="fine">細かく</option></select></label>
-  </div>
-  <div id="talk-framing-bottom-controls" hidden>
-   <button type="button" id="talk-framing-bottom">下端に揃える</button>
-   <label><input type="checkbox" id="talk-framing-both" style="width:auto"> iOS・Android両方に適用</label>
+  <div class="talk-framing-scroll">
+   <h2 id="talk-framing-title" tabindex="-1" autofocus>トーク背景の位置・倍率</h2>
+   <div class="talk-framing-selects">
+    <label id="talk-framing-file-label">提出画像 <select id="talk-framing-file"></select></label>
+    <label id="talk-framing-os-label">LINE表示の目安 <select id="talk-framing-os"><option value="ios">iOS 26未満</option><option value="ios26">iOS 26以降</option></select></label>
+   </div>
+   <div class="talk-framing-views">
+    <figure><figcaption>原画（白枠）</figcaption><canvas id="talk-framing-source" role="img" aria-label="原画と切り出し位置"></canvas></figure>
+    <figure><figcaption>提出PNG<span id="talk-framing-visible-caption">（黄色枠）</span></figcaption><canvas id="talk-framing-preview" role="img" aria-label="提出PNGとLINEの可視範囲"></canvas></figure>
+   </div>
+   <div class="talk-framing-controls">
+    <button type="button" data-move="up">上へ</button><button type="button" data-move="left">左へ</button>
+    <button type="button" data-move="down">下へ</button><button type="button" data-move="right">右へ</button>
+    <label>移動量 <select id="talk-framing-step"><option value="normal">通常</option><option value="fine">細かく</option></select></label>
+   </div>
+   <div class="talk-framing-controls talk-framing-scale">
+    <input type="range" id="talk-framing-zoom" step="1" aria-label="枠の倍率（100%は原画の全幅）">
+    <button type="button" id="talk-framing-minus">縮小</button><output id="talk-framing-percent" for="talk-framing-zoom"></output><button type="button" id="talk-framing-plus">拡大</button>
+   </div>
+   <button type="button" id="talk-framing-native">補間拡大なしの枠に合わせる</button>
+   <div id="talk-framing-bottom-controls" class="talk-framing-controls" hidden>
+    <button type="button" id="talk-framing-bottom">下端に揃える</button>
+    <label><input type="checkbox" id="talk-framing-both"> iOS・Android両方に適用</label>
+   </div>
    <p id="talk-framing-range"></p>
+   <details class="talk-framing-details">
+    <summary>切り出しと画質の詳細</summary>
+    <p id="talk-framing-direction">枠を下へ動かすと、完成画像ではモチーフが上へ移動します。</p>
+    <p>枠の倍率100%は原画の全幅です。原画の使用範囲と、提出PNGへのリサイズ率は異なります。</p>
+    <p id="talk-framing-quality"></p>
+    <p id="talk-framing-limits"></p>
+   </details>
+   <p id="talk-framing-status" role="status"></p>
   </div>
-  <label>枠の倍率（100%は原画の全幅） <input type="range" id="talk-framing-zoom" step="1"></label>
-  <div class="talk-framing-controls">
-   <button type="button" id="talk-framing-minus">縮小</button><output id="talk-framing-percent" for="talk-framing-zoom"></output><button type="button" id="talk-framing-plus">拡大</button>
-  </div>
-  <button type="button" id="talk-framing-native">補間拡大なしの枠に合わせる</button>
-  <p id="talk-framing-quality"></p>
-  <p id="talk-framing-limits"></p>
-  <div class="talk-framing-views">
-   <figure><figcaption>原画と提出PNGの切り出し範囲（白枠）</figcaption><canvas id="talk-framing-source" role="img" aria-label="原画と切り出し位置"></canvas></figure>
-   <figure><figcaption>提出PNGの見た目<span id="talk-framing-visible-caption">（黄色枠はLINEの可視範囲の目安）</span></figcaption><canvas id="talk-framing-preview" role="img" aria-label="提出PNGとLINEの可視範囲"></canvas></figure>
-  </div>
-  <label id="talk-framing-os-label">LINE表示の目安 <select id="talk-framing-os"><option value="ios">iOS 26未満</option><option value="ios26">iOS 26以降</option></select></label>
-  <div class="talk-framing-controls">
+  <div class="talk-framing-actions">
    <button type="button" id="talk-framing-reset">初期位置に戻す</button>
    <button type="button" id="talk-framing-save">この設定で確定</button>
    <button type="button" id="talk-framing-cancel">キャンセル</button>
   </div>
  </fieldset>
- <p id="talk-framing-status" role="status"></p>
 </dialog>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
 <section id="part-editor" aria-labelledby="part-heading" hidden>
