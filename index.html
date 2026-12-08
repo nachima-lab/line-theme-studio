@@ -144,6 +144,9 @@
  </div>
  <details class="menu-assets">
   <summary>メニューアイコン（9種類・各2枚）</summary>
+  <button type="button" id="menu-set-consult">9種類まとめて相談する文をコピー</button>
+  <textarea id="menu-set-copy-text" aria-label="手動でコピーする相談文" readonly hidden></textarea>
+  <p id="menu-set-status" role="status"></p>
   <div id="menu-slots" class="menu-pairs"></div>
  </details>
 </section>
@@ -280,7 +283,15 @@
    </div>
   </div>
   <p id="menu-background-state" class="notice"></p>
-  <p class="notice">ホームの構成と配色の参考表示です。ほかのアイコンは制作タブで確認できます。</p>
+  <label class="preview-source-controls">メニューの表示例
+   <select id="preview-menu-example">
+    <option value="default">制作室の標準表示</option>
+    <option value="shopping">公式例：ショッピング・ニュース</option>
+    <option value="voom">公式例：VOOM・TODAY</option>
+    <option value="calls">設定例：ニュースを通話に変更</option>
+   </select>
+  </label>
+  <p class="notice">ホームの構成と配色は参考表示です。実際のメニューは利用環境で異なります。各アイコンの原画と円形加工後のOFF／ONは「直したい画像」から制作画面で確認できます。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
@@ -456,7 +467,8 @@
    <img alt="提出用PNGの画像" hidden>
   </section>
   <div class="production-controls">
-   <button type="button" id="part-copy-on" hidden>ONを別に作る指示をコピー</button>
+   <label id="part-off-reference-field" hidden><input type="checkbox" id="part-off-reference"> 登録済みOFFを参照してONを作る</label>
+   <button type="button" id="part-copy-on" hidden>ON画像生成の指示をコピー</button>
    <button type="button" id="part-switch-side" hidden></button>
   </div>
   <div id="part-tools" hidden></div>

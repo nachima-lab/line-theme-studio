@@ -1,4 +1,4 @@
-import {hasPartDesign} from './image-prompt.js';
+import {hasPartDesign,imagePrompt} from './image-prompt.js';
 import {IMAGE_SLOTS} from './store.js';
 
 const menuOff=id=>/^menu-.+-off$/.test(id);
@@ -11,7 +11,13 @@ export function nextImage(project,exclude){
  const redo=IMAGE_SLOTS.find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
  const missing=IMAGE_SLOTS.filter(slot=>slot.id!=='menuBackground'&&!excluded(slot)&&!images[slot.id]);
- return missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
+ const first=missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
+ // Keep the chosen pair, but start with its color original when it is still missing.
+ if(menuOff(first?.id??'')){
+  const on=menuPairId(first.id)+'-on';
+  return missing.find(slot=>slot.id===on)??first;
+ }
+ return first;
 }
 
 export function setupProductionList({selectTool,toggleRedo,openPart}){
@@ -20,7 +26,28 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
  const jump=document.getElementById('production-recommendation-jump');
  const previewSlot=document.getElementById('preview-source-slot');
  const previewJump=document.getElementById('preview-source-jump');
- let suggested;
+ let suggested,currentProject;
+ const menuSlots=IMAGE_SLOTS.filter(slot=>menuPairId(slot.id));
+ const menuConsult=document.getElementById('menu-set-consult');
+ const menuStatus=document.getElementById('menu-set-status');
+ const menuFallback=document.getElementById('menu-set-copy-text');
+ menuConsult.addEventListener('click',async()=>{
+  const project=currentProject;
+  if(!project)return;
+  const {text}=imagePrompt(project,menuSlots[0],{menuSet:menuSlots});
+  menuFallback.hidden=true;
+  try{
+   await navigator.clipboard.writeText(text);
+   if(project===currentProject)menuStatus.textContent='コピーしました。ChatGPTの回答は準備タブで取り込めます。';
+  }catch{
+   if(project!==currentProject)return;
+   menuFallback.value=text;
+   menuFallback.hidden=false;
+   menuFallback.focus();
+   menuFallback.select();
+   menuStatus.textContent='選択した相談文を手動でコピーしてください。';
+  }
+ });
 
  jump.addEventListener('click',()=>{if(suggested)openPart(suggested.id);});
  previewJump.addEventListener('click',()=>openPart(previewSlot.value));
@@ -67,6 +94,12 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
  }
 
  function render(project){
+  if(project?.id!==currentProject?.id){
+   menuFallback.hidden=true;
+   menuFallback.value=menuStatus.textContent='';
+  }
+  currentProject=project;
+  menuConsult.disabled=!project;
   suggested=project?nextImage(project):undefined;
   recommendation.textContent=suggested
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')

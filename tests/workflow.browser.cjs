@@ -226,6 +226,28 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
     assert.equal(await fifth.getAttribute('aria-pressed'),'true');
     await fifth.click();
    }
+   const example=page.locator('#preview-menu-example');
+   const labels=()=>page.locator('#menu-preview-items .menu-label').allTextContents();
+   await example.selectOption('voom');
+   for(const [os,suffix] of [['android','.png'],['ios','.png'],['ios26','_g.png']]){
+    await platform(os);
+    assert.deepEqual(await labels(),['ホーム','トーク','VOOM','TODAY','ウォレット']);
+    await capture('i_33'+suffix,'#menu-preview-items button:nth-child(3) img');
+    await page.locator('#menu-preview-items button:nth-child(3)').click();
+    await capture('i_34'+suffix,'#menu-preview-items button:nth-child(3) img');
+    await page.locator('#menu-preview-items button:nth-child(3)').click();
+   }
+   await platform('ios');
+   await example.selectOption('shopping');
+   assert.deepEqual(await labels(),['ホーム','トーク','ショッピング','ニュース','アプリ']);
+   await capture('i_37.png','#menu-preview-items button:nth-child(5) img');
+   await example.selectOption('calls');
+   assert.deepEqual(await labels(),['ホーム','トーク','ショッピング','通話','ウォレット']);
+   await capture('i_07.png','#menu-preview-items button:nth-child(4) img');
+   await page.locator('#menu-preview-items button:nth-child(4)').click();
+   await capture('i_08.png','#menu-preview-items button:nth-child(4) img');
+   await example.selectOption('default');
+   assert.equal(await fifth.locator('.menu-label').textContent(),'ウォレット');
    await platform('ios26');
    const menu='.menu-preview-scroll';
    assert.equal(await page.locator(menu).evaluate(el=>el.style.backgroundImage),'none');

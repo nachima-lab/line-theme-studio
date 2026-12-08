@@ -1,4 +1,4 @@
-import {parsePartSheet} from '../js/design-sheet.js';
+import {parseDesignSheet,parsePartSheet} from '../js/design-sheet.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {imagePrompt,templateForSlot} from '../js/image-prompt.js';
@@ -158,4 +158,30 @@ test('トーク背景の相談だけにワンポイント配置の提案と記�
  assert.equal(example.parts.talkBackground.placement,'配置');
  example.parts.talkBackground={placement};
  assert.deepEqual(parsePartSheet(JSON.stringify(example),'talkBackground',IMAGE_SLOTS.map(slot=>slot.id)),{placement});
+});
+
+test('9種類の相談は既存18枠と保存済みの個別設計を使い、世界観を優先する',()=>{
+ const project=createProject('ケーキ日和');
+ project.production.world='ピンク基調';
+ project.production.design={motifs:['いちごショート'],parts:{
+  'menu-news-on':{motifs:['モンブラン'],composition:'栗色の縦長シルエット、文字なし'}
+ }};
+ const menuSet=IMAGE_SLOTS.filter(({id})=>id.startsWith('menu-')&&id!=='menuBackground');
+ const result=imagePrompt(project,menuSet[0],{menuSet});
+ assert.equal(result.consultation,true);
+ for(const word of ['ケーキ日和','ピンク基調','モンブラン','栗色の縦長シルエット','機能名は原則として画像の登録先','素材本来の自然な色','変更する枠だけ']){
+  assert.ok(result.text.includes(word),word);
+ }
+ const output=parseDesignSheet(result.text.split('\n').at(-1),IMAGE_SLOTS.map(({id})=>id));
+ assert.equal(Object.keys(output.parts).length,18);
+ assert.deepEqual(Object.keys(output.parts),menuSet.map(({id})=>id));
+ const on=imagePrompt(project,menuSet.find(({id})=>id==='menu-news-on'),{generate:true}).text;
+ assert.match(on,/この枠で使うモチーフ：モンブラン/);
+ assert.match(on,/ONを基準画像として先に作り/);
+ assert.doesNotMatch(on,/登録済みのOFF画像を添付/);
+ for(const id of ['profilePersonal','passcodeOn']){
+  const result=imagePrompt(project,IMAGE_SLOTS.find(slot=>slot.id===id));
+  assert.match(result.text,/素材本来の自然な色/);
+  assert.doesNotMatch(result.text,/機能名は原則|ONをカラー完成形/);
+ }
 });

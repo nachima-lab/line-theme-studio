@@ -34,7 +34,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await find('design-preview').click();
   await find('design-apply').click();
   await wait(page,'design-status','取り込みました');
-  await wait(page,'workflow-next','メニューアイコン トーク OFF');
+  await wait(page,'workflow-next','メニューアイコン トーク ON');
   await stage('create');
   await find('production-recommendation-jump').click();
   assert.match(await find('part-heading').textContent(),/トーク（OFF／ON）/);
@@ -66,7 +66,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await (await refused).accept();
   await wait(page,'workflow-next','プロフィール グループを作り直し');
   await upload('profileGroup','group-replacement.png');
-  await wait(page,'workflow-next','メニューアイコン トーク OFF');
+  await wait(page,'workflow-next','メニューアイコン トーク ON');
   assert.match(await card('profileGroup').innerText(),/group-replacement.png/);
   await page.locator('.menu-assets > summary').click();
   await upload('menu-talk-off','talk.png');
@@ -79,6 +79,7 @@ test('キャラ表なしで始め、原画の続き・作り直し・色替え�
   await card('menu-talk-off').locator('.part-open').click();
   assert.equal(await find('part-image-card').locator('[data-slot]').count(),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+  await find('part-off-reference').check();
   await find('part-copy-on').click();
   await wait(page,'part-status','コピーしました');
   const prompt=await page.evaluate(()=>navigator.clipboard.readText());

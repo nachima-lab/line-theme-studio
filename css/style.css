@@ -376,3 +376,8 @@ button.profile-image:disabled {cursor:default}
 #state-derivation label {overflow-wrap:anywhere}
 #state-derivation {min-width:0}
 #state-derivation select {display:block;width:100%}
+
+#menu-set-consult {min-height:44px;max-width:100%}
+#menu-set-copy-text {display:block;width:100%;min-height:6em;font-size:16px}
+#part-off-reference-field {display:flex;align-items:center;gap:6px;min-height:44px}
+#preview-menu-example {width:min(100%,24rem);min-width:0}

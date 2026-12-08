@@ -23,6 +23,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  const dialog=get('dialog'),editor=get('editor'),workspace=get('workspace'),listScreen=get('list-screen');
  const fields=get('fields'),status=get('status');
  const reference=get('reference'),referenceField=get('reference-field'),fallback=get('fallback');
+ const offReference=get('off-reference'),offReferenceField=get('off-reference-field');
  const copy=get('copy'),consult=get('copy-consultation'),copyRevision=get('copy-revision'),save=get('save');
  const ids=slots.map(slot=>slot.id);
  const menuPairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off'));
@@ -30,7 +31,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  const importInput=get('import-input'),importReview=get('import-review'),importStatus=get('import-status');
  const importChanges=get('import-changes'),importApply=get('import-apply');
  const manualControls=[fields,get('character-field'),save];
- const pairControls=[copy,get('copy-on'),get('switch-side'),...manualControls].map(button=>{
+ const pairControls=[copy,get('copy-on'),offReferenceField,get('switch-side'),...manualControls].map(button=>{
   const anchor=document.createComment('ペア画面を閉じたときの操作位置');
   button.before(anchor);
   return {button,anchor};
@@ -92,14 +93,14 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   const project=activeProject(),id=session.slot.id;
   if(project?.id!==session.project.id)return;
   const pair=menuPairId(id);
-  const nextMissing=pair&&pairIds(id).find(slotId=>!project.images[slotId]);
+  const nextMissing=pair&&pairIds(id).reverse().find(slotId=>!project.images[slotId]);
   const [action,hint]=session.conflict?['conflict','保存済みの設定と下書きを確認']
    :proposal?['import-apply','変更を確認して、個別設計を保存']
    :session.edited?['save','手入力した設定を保存']
    :importInput.value?['import-preview','貼り付けた回答の変更内容を確認']
    :session.consulted?['import','ChatGPTで相談し、回答を貼り付け']
    :nextMissing?[nextMissing.endsWith('-on')?'copy-on':'copy',
-    (nextMissing.endsWith('-on')?'ON':'OFF')+'画像の作成指示をコピーするか、完成画像を登録']
+    nextMissing.endsWith('-on')?'カラー完成形のONを作成・登録':'「OFF／ON画像を一括で派生する」でOFFを作るか、別画像を登録']
    :!project.images[id]&&session.generatedPrompt?['image-card','ChatGPTで作った画像を選んで登録']
    :!project.images[id]?['copy','画像作成の指示をコピーして、ChatGPTで画像を作る']
    :['next-slot','画像は登録済みです。必要なら差し替え、次の画像へ'];
@@ -120,6 +121,8 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   session.next=next;
   copy.textContent=pair?'OFF画像生成の指示をコピー':'画像作成の指示をコピー';
   get('copy-on').hidden=!pair;
+  offReferenceField.hidden=!pair||!project.images[pair+'-off']?.blob;
+  if(offReferenceField.hidden)offReference.checked=false;
   get('switch-side').hidden=!pair;
   if(pair){
    get('switch-side').textContent=id.endsWith('-on')?'OFFの個別設計を手編集':'ONの個別設計を手編集';
@@ -345,6 +348,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   get('options').hidden=character;
   get('options').open=!character&&!pair&&!hasPartDesign(saved);
   get('download-character').hidden=true;
+  offReference.checked=false;
   reference.checked=previous?.project?.id===project.id&&pair&&menuPairId(previous.slot.id)===pair
    ?reference.checked:Boolean(project.production.characterSheet);
   if(character&&!project.production.design?.characters.length){
@@ -387,7 +391,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    manual.open=Boolean(previous?.slot&&menuPairId(previous.slot.id)===pair&&manual.open);
    pairOptions.append(manual);
    cards[0].card.prepend(copy);
-   cards[1].card.prepend(get('copy-on'));
+   cards[1].card.prepend(offReferenceField,get('copy-on'));
   }
   get('import-apply').textContent=pair?'個別設計を保存':'この画像の設定を保存';
   get('import-notice').textContent=pair?'まだ保存されていません。変更を確認して保存してください。'
@@ -497,14 +501,14 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
    const menuPair=mode==='consult'?pairIds(slot.id)?.map(id=>slots.find(item=>item.id===id)):undefined;
    const source=mode==='consult'&&!menuPair?withPart(project,session.slot.id,undefined):project;
    const pair=menuPairId(slot.id);
-   const offReference=mode==='generate'&&pair&&slot.id.endsWith('-on')&&project.images[pair+'-off'];
-   const result=imagePrompt(source,slot,{part,revise,generate:mode==='generate',useReference:reference.checked,offReference:Boolean(offReference),menuPair});
+   const attachOff=mode==='generate'&&pair&&slot.id.endsWith('-on')&&offReference.checked&&project.images[pair+'-off']?.blob;
+   const result=imagePrompt(source,slot,{part,revise,generate:mode==='generate',useReference:reference.checked,offReference:Boolean(attachOff),menuPair});
    if(isWorkspace()&&result.consultation){
     session.consulted=true;
     get('import').open=true;
     updateWorkspace();
    }
-   const attach=(result.reference?' 登録済みの参照シートを添付してください。':'')+(offReference?' 登録済みのOFF画像を添付してください。':'');
+   const attach=(result.reference?' 登録済みの参照シートを添付してください。':'')+(attachOff?' 登録済みのOFF画像を添付してください。':'');
    get('download-character').hidden=!result.reference;
    try{
     await navigator.clipboard.writeText(result.text);

@@ -8,7 +8,9 @@ import {setupProfileComparison} from './profile-preview.js';
 import {IMAGE_SLOTS} from './store.js';
 
 const passcodeSlots=['passcodeOff','passcodeOn'];
-const homeMenu=['home','talk','shopping','news','apps'];
+// The guide illustrates these sets on both OS families without assigning countries.
+const shoppingMenu=['home','talk','shopping','news','apps'];
+const voomMenu=['home','talk','voom','today','wallet'];
 const homeMenuBadges={shopping:'2',news:'3',apps:'4'};
 const specs=new Map(OUTPUT_FILES.map(spec=>[spec.name,spec]));
 const slotLabels=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot.label]));
@@ -44,6 +46,7 @@ export function setupExtraPreviews(){
  const positions=document.getElementById('passcode-positions');
  const keys=document.getElementById('passcode-keys');
  const menu=document.getElementById('menu-preview-items');
+ const menuExample=document.getElementById('preview-menu-example');
  const passError=document.getElementById('passcode-preview-error');
  const menuError=document.getElementById('menu-preview-error');
  const talkError=document.getElementById('talk-preview-error');
@@ -108,16 +111,24 @@ export function setupExtraPreviews(){
   keys.append(button);
  }
 
- function menuFeature(feature){
-  return feature==='apps'&&previewOS()==='ios'?'wallet':feature;
+ menuExample.addEventListener('change',()=>{
+  selectedMenu='home';
+  refresh();
+ });
+
+ function menuFeature(index){
+  if(menuExample.value==='voom')return voomMenu[index];
+  if(menuExample.value==='calls'&&shoppingMenu[index]==='news')return 'call';
+  if(menuExample.value!=='shopping'&&index===4&&previewOS()==='ios')return 'wallet';
+  return shoppingMenu[index];
  }
 
- function menuSlot(feature){
-  const active=menuFeature(feature);
+ function menuSlot(index){
+  const active=menuFeature(index);
   return 'menu-'+active+(selectedMenu===active?'-on':'-off');
  }
 
- const menuButtons=homeMenu.map(feature=>{
+ const menuButtons=shoppingMenu.map((feature,index)=>{
   const button=control('');
   const glyph=document.createElement('span');
   glyph.className='preview-glyph';
@@ -125,20 +136,20 @@ export function setupExtraPreviews(){
   title.className='menu-label';
   const show=sprite(glyph);
   button.append(glyph,title);
-  if(homeMenuBadges[feature]){
-   const badge=document.createElement('span');
+  const badge=homeMenuBadges[feature]?document.createElement('span'):null;
+  if(badge){
    badge.className='preview-menu-badge';
    badge.textContent=homeMenuBadges[feature];
    badge.setAttribute('aria-hidden','true');
    button.append(badge);
   }
   button.addEventListener('click',()=>{
-   const active=menuFeature(feature);
+   const active=menuFeature(index);
    selectedMenu=selectedMenu===active?null:active;
    refresh();
   });
   menu.append(button);
-  return {button,show,feature,title};
+  return {button,show,index,title,badge};
  });
 
  function updateView(){
@@ -185,8 +196,9 @@ export function setupExtraPreviews(){
    show(url(passcodeSlots[Number(on)]));
   });
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
-  for(const {button,show,feature,title} of menuButtons){
-   const slot=menuSlot(feature);
+  for(const {button,show,index,title,badge} of menuButtons){
+   const slot=menuSlot(index);
+   if(badge)badge.hidden=menuExample.value!=='default';
    const label=slotLabels.get(slot);
    title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
    const on=slot.endsWith('-on');
@@ -251,8 +263,8 @@ export function setupExtraPreviews(){
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
    if(panel==='menu'){
     const iconWidth=os==='ios26'?80:128;
-    names=[...(os==='ios26'?[]:['i_11.png']),...menuButtons.map(({feature})=>{
-     const slot=menuSlot(feature);
+    names=[...(os==='ios26'?[]:['i_11.png']),...menuButtons.map(({index})=>{
+     const slot=menuSlot(index);
      return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
     })];
    }
