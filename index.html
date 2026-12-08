@@ -352,11 +352,16 @@
  <h2 id="talk-framing-title">トーク背景の位置・倍率</h2>
  <fieldset>
   <label id="talk-framing-file-label">提出画像 <select id="talk-framing-file"></select></label>
-  <p>切り出し位置</p>
+  <p>切り出し位置<span id="talk-framing-direction">。枠を下へ動かすと、完成画像ではモチーフが上へ移動します。</span></p>
   <div class="talk-framing-controls">
    <button type="button" data-move="up">上へ</button><button type="button" data-move="left">左へ</button>
    <button type="button" data-move="down">下へ</button><button type="button" data-move="right">右へ</button>
    <label>移動量 <select id="talk-framing-step"><option value="normal">通常</option><option value="fine">細かく</option></select></label>
+  </div>
+  <div id="talk-framing-bottom-controls" hidden>
+   <button type="button" id="talk-framing-bottom">下端に揃える</button>
+   <label><input type="checkbox" id="talk-framing-both" style="width:auto"> iOS・Android両方に適用</label>
+   <p id="talk-framing-range"></p>
   </div>
   <label>枠の倍率（100%は原画の全幅） <input type="range" id="talk-framing-zoom" step="1"></label>
   <div class="talk-framing-controls">

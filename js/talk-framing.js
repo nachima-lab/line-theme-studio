@@ -7,6 +7,7 @@ export function setupBackgroundFraming(commit){
  const dialog=get(), controls=dialog.querySelector('fieldset'), file=get('file'), os=get('os');
  const fileLabel=get('file-label'),visibleCaption=get('visible-caption');
  const slider=get('zoom'), status=get('status'), save=get('save');
+ const bottom=get('bottom'),both=get('both'),range=get('range');
  const source=get('source'), preview=get('preview');
  const buttons=[...dialog.querySelectorAll('[data-move]')];
  let session;
@@ -23,10 +24,9 @@ export function setupBackgroundFraming(commit){
   return next;
  }
 
- function state(){
+ function state(spec=CROP_FILES.find(item=>item.name===file.value)){
   const image=session.decoded.image;
   const width=image.naturalWidth,height=image.naturalHeight;
-  const spec=CROP_FILES.find(item=>item.name===file.value);
   const changed=session.drafts.has(spec.name);
   const frame=changed?session.drafts.get(spec.name):backgroundFrame(spec,session.settings);
   const settings=changed?draftSettings(session.settings,spec.name,frame):session.settings;
@@ -36,7 +36,7 @@ export function setupBackgroundFraming(commit){
   const needsFrame=!frame&&width*spec.height/spec.width>height;
   const previewSettings=needsFrame?draftSettings(settings,spec.name,{x:.5,y:.5,zoom}):settings;
   const bounds=cropBounds(width,height,spec,previewSettings);
-  return {image,width,height,spec,limits,zoom,bounds,needsFrame};
+  return {image,width,height,spec,frame,limits,zoom,bounds,needsFrame};
  }
 
  function outline(context,x,y,width,height,color){
@@ -70,6 +70,8 @@ export function setupBackgroundFraming(commit){
     outline(output,visible.x*dx,visible.y*dy,visible.width*dx,visible.height*dy,'#ffdb37');
    }
    const usage=(part,total)=>Math.round(100*part/total);
+   range.textContent='切り出し範囲：横'+usage(bounds.x,width)+'〜'+usage(bounds.x+bounds.width,width)+
+    '%／縦'+usage(bounds.y,height)+'〜'+usage(bounds.y+bounds.height,height)+'%';
    const resize=100*spec.width/bounds.width;
    get('quality').textContent='原画の使用範囲：幅'+usage(bounds.width,width)+'% × 高さ'+usage(bounds.height,height)+
     '%。提出PNGへのリサイズ：'+resize.toFixed(1)+'%'+(resize>100+1e-7?'（補間拡大あり）':'（補間拡大なし）')+'。';
@@ -83,11 +85,14 @@ export function setupBackgroundFraming(commit){
     left:bounds.x<=1e-7,right:bounds.x+bounds.width>=width-1e-7};
    for(const button of buttons)button.disabled=edges[button.dataset.move];
    get('limits').textContent='倍率 '+limits.min+'〜'+limits.max+'%。原画の端を越える移動・縮小と、画質を保てる範囲を超える拡大はできません。';
-   save.disabled=!session.drafts.has(spec.name)&&!needsFrame;
+   bottom.disabled=false;
+   save.disabled=!session.applyBoth&&!session.drafts.has(spec.name)&&!needsFrame;
+   save.textContent=session.applyBoth?'両方の設定を確定':'この設定で確定';
    if(needsFrame)get('limits').textContent+=' 旧設定は原画に収まらないため、原画内の枠を仮表示しています。';
   }catch(error){
    source.width=preview.width=1;
-   get('quality').textContent='';
+   get('quality').textContent=range.textContent='';
+   bottom.disabled=true;
    slider.disabled=get('native').disabled=get('minus').disabled=get('plus').disabled=save.disabled=true;
    for(const button of buttons)button.disabled=true;
    get('percent').value='';
@@ -113,6 +118,28 @@ export function setupBackgroundFraming(commit){
  slider.addEventListener('input',()=>adjust(0,0,slider.valueAsNumber));
  get('minus').addEventListener('click',()=>adjust(0,0,state().zoom-5));
  get('plus').addEventListener('click',()=>adjust(0,0,state().zoom+5));
+ bottom.addEventListener('click',()=>{
+  const selected=state();
+  const targets=both.checked?session.specs:[selected.spec];
+  for(const spec of targets){
+   const {min,max}=backgroundZoomLimits(selected.width,selected.height,spec);
+   if(selected.zoom<min||selected.zoom>max){
+    const platform=spec.name==='i_22.png'?'iOS':'Android';
+    const reason=min>max?'原画に収まる倍率がありません。':
+     '倍率 '+selected.zoom+'% を使えません（許容範囲 '+min+'〜'+max+'%）。';
+    status.textContent=platform+'用は'+reason+'下書きは変更していません。';
+    return;
+   }
+  }
+  const frames=targets.map(spec=>{
+   const {bounds,width,frame}=state(spec);
+   return [spec.name,{x:frame?.x??(bounds.x+bounds.width/2)/width,y:1,zoom:selected.zoom}];
+  });
+  for(const [name,frame] of frames)session.drafts.set(name,frame);
+  if(both.checked)session.applyBoth=true;
+  status.textContent=both.checked?'iOS・Android両方を下端に揃えました。確定すると両方を保存します。':'選択中の切り出し枠を下端に揃えました。';
+  render();
+ });
  get('native').addEventListener('click',()=>{
   const {width,spec}=state();
   adjust(0,0,Math.floor(100*width/spec.width));
@@ -140,8 +167,12 @@ export function setupBackgroundFraming(commit){
 
  save.addEventListener('click',()=>{
   const editing=session,name=file.value;
-  const {needsFrame,zoom}=state();
-  const next=draftSettings(editing.settings,name,needsFrame?{x:.5,y:.5,zoom}:editing.drafts.get(name));
+  const names=editing.applyBoth?editing.specs.map(spec=>spec.name):[name];
+  let next=editing.settings;
+  for(const filename of names){
+   const {needsFrame,zoom}=state(editing.specs.find(spec=>spec.name===filename));
+   next=draftSettings(next,filename,needsFrame?{x:.5,y:.5,zoom}:editing.drafts.get(filename));
+  }
   editing.saving=true;controls.disabled=true;
   status.textContent='設定を保存中…';
   commit(editing.id,project=>{
@@ -153,7 +184,8 @@ export function setupBackgroundFraming(commit){
    editing.saving=false;controls.disabled=false;
    if(success){
     editing.settings=next;
-    editing.drafts.delete(name);
+    for(const filename of names)editing.drafts.delete(filename);
+    editing.applyBoth=false;
    }
    status.textContent=success?'設定を確定しました。':error?.message??'設定を保存できませんでした。';
    render();
@@ -163,11 +195,16 @@ export function setupBackgroundFraming(commit){
  return async (project,slot)=>{
   const blob=project?.images[slot]?.blob;
   if(!blob||session)return;
-  const editing={id:project.id,slot,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
+  const specs=CROP_FILES.filter(spec=>spec.slot===slot);
+  const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
   session=editing;
-  file.replaceChildren(...CROP_FILES.filter(spec=>spec.slot===slot).map(spec=>
+  file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
   fileLabel.hidden=file.options.length<2;
+  get('bottom-controls').hidden=get('direction').hidden=slot!=='talkBackground';
+  both.checked=false;
+  range.textContent='';
+  save.textContent='この設定で確定';
   get('title').textContent=(slot==='menuBackground'?'メニュー背景':'トーク背景')+'の切り出し枠';
   os.value='ios';get('step').value='normal';
   get('quality').textContent='';
