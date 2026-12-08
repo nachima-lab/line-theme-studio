@@ -1,3 +1,4 @@
+import {parsePartSheet} from '../js/design-sheet.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {imagePrompt,templateForSlot} from '../js/image-prompt.js';
@@ -131,4 +132,30 @@ test('旧JSONの作品は用途未設定のまま読み込み、従来の造形�
  const slot=IMAGE_SLOTS.find(item=>item.id==='mainImage');
  assert.equal(imagePrompt(project,slot,{useReference:true}).reference,true);
  assert.equal(imagePrompt(project,slot,{useReference:true,part:{characterIds:[]}}).reference,false);
+});
+
+test('トーク背景の相談だけにワンポイント配置の提案と記録ルールを追加する',()=>{
+ const project=createProject('夜空');
+ const talk=IMAGE_SLOTS.find(slot=>slot.id==='talkBackground');
+ const prompt=imagePrompt(project,talk).text;
+ for(const text of ['モチーフが未定なら先に','第一候補の理由','配置を聞き直さない','1024×1536px',
+  '左下 X40%・Y88%','中央下 X50%・Y88%','右下 X60%・Y88%','右下の吹き出し回避候補 X60%・Y80%',
+  '最大幅16%・最大高さ10%','固定条件ではなく','提出PNGの切り出し枠の座標とは区別',
+  '個別設計JSONを確定しない','placement 項目','再確認を繰り返さず']){
+  assert.ok(prompt.includes(text),text);
+ }
+ for(const slot of IMAGE_SLOTS.filter(slot=>slot!==talk)){
+  assert.doesNotMatch(imagePrompt(project,slot).text,/ワンポイント配置/);
+ }
+ assert.doesNotMatch(imagePrompt(project,talk,{generate:true}).text,/ワンポイント配置/);
+ const placement='右下・吹き出し回避、原画内の中心X60%・Y80%、幅12%・高さ8%';
+ const revised=imagePrompt(project,talk,{part:{placement},revise:true}).text;
+ assert.ok(revised.includes(placement));
+ assert.match(revised,/ワンポイント配置/);
+ const example=JSON.parse(prompt.trim().split('\n').at(-1));
+ assert.equal(example.sheetVersion,1);
+ assert.deepEqual(Object.keys(example.parts),['talkBackground']);
+ assert.equal(example.parts.talkBackground.placement,'配置');
+ example.parts.talkBackground={placement};
+ assert.deepEqual(parsePartSheet(JSON.stringify(example),'talkBackground',IMAGE_SLOTS.map(slot=>slot.id)),{placement});
 });

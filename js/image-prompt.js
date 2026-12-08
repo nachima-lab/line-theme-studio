@@ -143,6 +143,15 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
    '\n配置・大きさ・余白について、個別設計やテンプレートと提出条件が矛盾する場合は、提出用に残る構図を優先してください。作品の画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。');
  }
  if(consultation){
+  if(slot.id==='talkBackground'){
+   texts.push([
+    '【トーク背景のワンポイント配置】',
+    'モチーフが未定なら先にモチーフを相談してください。作品の世界観・背景色・モチーフ・会話の読みやすさを踏まえ、左下・中央下・右下などの配置候補と第一候補の理由を提案し、私の希望を確認してください。私がすでに配置を指定している場合や、保存済みの配置を変更しない相談では、配置を聞き直さないでください。',
+    '原画1024×1536pxを基準に、左上を起点としたモチーフの中心座標の目安は、左下 X40%・Y88%、中央下 X50%・Y88%、右下 X60%・Y88%、右下の吹き出し回避候補 X60%・Y80%です。サイズ目安は原画の最大幅16%・最大高さ10%です。いずれも固定条件ではなく、作品に合う自由な配置も提案できます。',
+    'これらは原画内のモチーフ座標です。提出PNGの切り出し枠の座標とは区別してください。',
+    '配置が決まるまでは個別設計JSONを確定しないでください。新しく決まった配置は既存の placement 項目に、配置名・原画内の中心X/Y・サイズ目安を自由文で記録してください。配置確定後は再確認を繰り返さず、残りの個別設計の相談と通常のJSON出力手順に進んでください。'
+   ].join('\n'));
+  }
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],
    placement:'配置',expression:'表情',stateNotes:'OFF／ONの違い'};
   const format=JSON.stringify({sheetVersion:1,parts:Object.fromEntries((menuPair??[slot]).map(({id})=>[id,examples]))});

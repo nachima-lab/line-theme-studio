@@ -104,5 +104,16 @@ test('1枠のJSONを確認・更新し、他の設計や原画を保持する',a
   await find('part-back').tap();
   await page.locator('[data-slot="talkBackground"] .part-open').tap();
   assert.equal(await page.getByLabel('構図',{exact:true}).inputValue(),'月は右上');
+  await page.locator('#part-options > summary').tap();
+  await page.locator('#part-import > summary').tap();
+  const placement='右下・原画内中心X60%・Y80%、幅12%・高さ8%';
+  await find('part-import-input').fill(partJSON('talkBackground',{placement}));
+  await find('part-import-preview').tap();
+  await find('part-import-apply').tap();
+  await wait(page,'part-import-status','取り込みました');
+  await page.reload();
+  await wait(page,'save-status','自動保存が有効');
+  assert.equal(await page.getByLabel('配置',{exact:true}).inputValue(),placement);
+
  }finally{await browser.close();}
 });
