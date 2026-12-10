@@ -1,6 +1,7 @@
 import {backgroundFrame,backgroundFrameField,backgroundZoomLimits,cropBounds,CROP_FILES} from './export-spec.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
-import {talkPngRectangle} from './talk-display.js';
+import {outputImage} from './talk-padding.js';
+import {talkDisplayLayout,talkPngRectangle} from './talk-display.js';
 
 export function setupBackgroundFraming(commit){
  const get=id=>document.getElementById('talk-framing'+(id?'-'+id:''));
@@ -36,7 +37,7 @@ export function setupBackgroundFraming(commit){
   const needsFrame=!frame&&width*spec.height/spec.width>height;
   const previewSettings=needsFrame?draftSettings(settings,spec.name,{x:.5,y:.5,zoom}):settings;
   const bounds=cropBounds(width,height,spec,previewSettings);
-  return {image,width,height,spec,frame,limits,zoom,bounds,needsFrame};
+  return {image,width,height,spec,frame,limits,zoom,bounds,needsFrame,previewSettings};
  }
 
  function outline(context,x,y,width,height,color){
@@ -54,7 +55,7 @@ export function setupBackgroundFraming(commit){
   get('os-label').hidden=file.value!=='i_22.png';
   visibleCaption.hidden=session.slot!=='talkBackground';
   try{
-   const {image,width,height,spec,limits,zoom,bounds,needsFrame}=state();
+   const {image,width,height,spec,limits,zoom,bounds,needsFrame,previewSettings}=state();
    const scale=Math.min(1,320/Math.max(width,height));
    source.width=Math.max(1,Math.round(width*scale));source.height=Math.max(1,Math.round(height*scale));
    const original=source.getContext('2d');
@@ -65,7 +66,18 @@ export function setupBackgroundFraming(commit){
    output.imageSmoothingQuality='high';
    output.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,preview.width,preview.height);
    if(session.slot==='talkBackground'){
-    const visible=talkPngRectangle(spec.name==='a_22.png'?'android':os.value);
+    const selectedOS=spec.name==='a_22.png'?'android':os.value;
+    const visible=talkPngRectangle(selectedOS);
+    let allSettings=previewSettings;
+    for(const [name,frame] of session.drafts){
+     if(name!==spec.name)allSettings=draftSettings(allSettings,name,frame);
+    }
+    const layout=talkDisplayLayout(width,height,allSettings);
+    const selected={x:bounds.x+visible.x*bounds.width/spec.width,y:bounds.y+visible.y*bounds.height/spec.height,
+     width:visible.width*bounds.width/spec.width,height:visible.height*bounds.height/spec.height};
+    for(const [rect,color] of [[selected,'#ffdb37'],[layout.visible,'#16a038']]){
+     if(rect)outline(original,rect.x*scale,rect.y*scale,rect.width*scale,rect.height*scale,color);
+    }
     const dx=preview.width/spec.width,dy=preview.height/spec.height;
     outline(output,visible.x*dx,visible.y*dy,visible.width*dx,visible.height*dy,'#ffdb37');
    }
@@ -176,7 +188,7 @@ export function setupBackgroundFraming(commit){
   editing.saving=true;controls.disabled=true;
   status.textContent='設定を保存中…';
   commit(editing.id,project=>{
-   if(project.images[editing.slot]?.blob!==editing.blob||project.exportSettings!==editing.settings){
+   if(outputImage(project,editing.slot)?.blob!==editing.blob||project.exportSettings!==editing.settings){
     throw new Error('原画または設定が変わりました。編集画面を開き直してください。');
    }
    return {...project,exportSettings:next};
@@ -193,7 +205,7 @@ export function setupBackgroundFraming(commit){
  });
 
  return async (project,slot)=>{
-  const blob=project?.images[slot]?.blob;
+  const blob=outputImage(project,slot)?.blob;
   if(!blob||session)return;
   const specs=CROP_FILES.filter(spec=>spec.slot===slot);
   const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
@@ -201,7 +213,7 @@ export function setupBackgroundFraming(commit){
   file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
   fileLabel.hidden=file.options.length<2;
-  get('bottom-controls').hidden=get('direction').hidden=slot!=='talkBackground';
+  get('legend').hidden=get('bottom-controls').hidden=get('direction').hidden=slot!=='talkBackground';
   both.checked=false;
   range.textContent='';
   save.textContent='この設定で確定';

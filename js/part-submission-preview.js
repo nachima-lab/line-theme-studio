@@ -1,3 +1,4 @@
+import {outputImage} from './talk-padding.js';
 import {talkDisplayLayout,talkSafeAreaText} from './talk-display.js';
 import {OUTPUT_FILES,PNG_LIMIT,cropLayout} from './export-spec.js';
 import {loadDecodedImage} from './image-preview.js';
@@ -22,7 +23,7 @@ export function setupPartSubmissionPreview(){
 
  function refresh(){
   const spec=files.find(file=>file.name===picker.value);
-  const blob=spec&&project?.images[spec.slot]?.blob;
+  const blob=spec&&outputImage(project,spec.slot)?.blob;
   const settings=project?.exportSettings;
   const key=spec&&submissionImageKey(spec,settings);
   // Every crop setting can affect the common area, even when the visible PNG is unchanged.

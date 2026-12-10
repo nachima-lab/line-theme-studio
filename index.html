@@ -385,6 +385,7 @@
     <button type="button" id="talk-framing-bottom">下端に揃える</button>
     <label><input type="checkbox" id="talk-framing-both"> iOS・Android両方に適用</label>
    </div>
+   <p id="talk-framing-legend" hidden>緑枠は全OS共通の表示目安（枠の外はOSにより見える場合があります）。</p>
    <p id="talk-framing-range"></p>
    <details class="talk-framing-details">
     <summary>切り出しと画質の詳細</summary>
@@ -401,6 +402,41 @@
    <button type="button" id="talk-framing-cancel">キャンセル</button>
   </div>
  </fieldset>
+</dialog>
+<dialog id="talk-padding" aria-labelledby="talk-padding-title">
+ <div class="talk-padding-body">
+  <div class="talk-framing-scroll">
+   <h2 id="talk-padding-title" tabindex="-1" autofocus>トーク背景に余白を追加する</h2>
+   <div class="talk-framing-views">
+    <figure><figcaption>余白を含む画像</figcaption><canvas id="talk-padding-source" role="img" aria-label="拡張画像と表示範囲"></canvas></figure>
+    <figure><figcaption>選択中のLINE表示の目安</figcaption><canvas id="talk-padding-view" role="img" aria-label="選択中のOSの表示範囲"></canvas></figure>
+   </div>
+   <p>緑枠は全OS共通の表示目安（枠の外はOSにより見える場合があります）。黄色枠は選択中のOSの目安です。</p>
+   <p id="talk-padding-area"></p>
+   <fieldset id="talk-padding-fields">
+    <label>LINE表示の目安 <select id="talk-padding-os"><option value="ios">iOS 26未満</option><option value="ios26">iOS 26以上</option><option value="android">Android</option></select></label>
+    <label>余白の埋め方 <select id="talk-padding-fill"><option value="edge">端伸ばし</option><option value="color">単色</option></select></label>
+    <label id="talk-padding-color-label" hidden>余白の色 <input type="color" id="talk-padding-color"></label>
+    <div class="talk-padding-amounts">
+    <div data-padding-side="top"><span>上</span>
+     <button type="button" value="-5" aria-label="上の余白を5%減らす">−5%</button><output>0%</output><button type="button" value="5" aria-label="上の余白を5%増やす">＋5%</button>
+    </div>
+    <div data-padding-side="right"><span>右</span>
+     <button type="button" value="-5" aria-label="右の余白を5%減らす">−5%</button><output>0%</output><button type="button" value="5" aria-label="右の余白を5%増やす">＋5%</button>
+    </div>
+    <div data-padding-side="bottom"><span>下</span>
+     <button type="button" value="-5" aria-label="下の余白を5%減らす">−5%</button><output>0%</output><button type="button" value="5" aria-label="下の余白を5%増やす">＋5%</button>
+    </div>
+    <div data-padding-side="left"><span>左</span>
+     <button type="button" value="-5" aria-label="左の余白を5%減らす">−5%</button><output>0%</output><button type="button" value="5" aria-label="左の余白を5%増やす">＋5%</button>
+    </div>
+    </div>
+    <button type="button" id="talk-padding-save" disabled>この余白で確定</button>
+   </fieldset>
+   <p id="talk-padding-status" role="status"></p>
+  </div>
+  <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel">キャンセル</button></div>
+ </div>
 </dialog>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
 <section id="part-editor" aria-labelledby="part-heading" hidden>
@@ -449,6 +485,7 @@
  </details>
  <div class="production-controls">
   <button type="button" id="part-copy">画像作成の指示をコピー</button>
+  <a id="part-talk-guide" href="./data/talkbg_guide_1024x1536.png" download hidden>配置ガイド画像を保存する</a>
   <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
   <button type="button" id="part-close">閉じる</button>
  </div>
@@ -461,6 +498,7 @@
   <div id="part-image-card"></div>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
    <h4 id="part-submission-heading">提出用PNG</h4>
+   <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>
    <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
    <label>出力画像 <select aria-label="出力画像"></select></label>
    <p role="status"></p>

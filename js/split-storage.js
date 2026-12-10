@@ -164,10 +164,11 @@ export function createSplitStorage({createProject,defineCollection,validateColle
    return Object.fromEntries(packed);
   }
   for(const project of collection.projects){
-   const {production,images,...metadata}=project;
+   const {production,images,talkPadding,...metadata}=project;
    const sheet=production.characterSheet;
    projects.set(project.id,{
     ...metadata,images:await packSlots(project,images),
+    ...(talkPadding?{talkPadding:{...talkPadding,image:await pack(talkPadding.image,imageLabel(project,'トーク背景（余白付き）'))}}:{}),
     production:{...production,
      characterSheet:sheet?await pack(sheet,imageLabel(project,'キャラ表')):null,
      undo:await packSlots(project,production.undo,'（取り消し用）')}
@@ -218,7 +219,9 @@ export function createSplitStorage({createProject,defineCollection,validateColle
    const project=snapshot.projects.get(id);
    if(!project||project.id!==id)throw new Error('作品の保存情報が見つかりません（'+id+'）');
    const sheet=project.production.characterSheet;
+   const padding=project.talkPadding;
    live.push({...project,images:await unpackSlots(project,project.images),
+    ...(padding?{talkPadding:{...padding,image:await unpack(padding.image,imageLabel(project,'トーク背景（余白付き）'))}}:{}),
     production:{...project.production,
      characterSheet:sheet?await unpack(sheet,imageLabel(project,'キャラ表')):null,
      undo:await unpackSlots(project,project.production.undo,'（取り消し用）')}});

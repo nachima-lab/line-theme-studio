@@ -1,3 +1,4 @@
+import {outputImage} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
 import {normalizePreviewOS,talkPngRectangle} from './talk-display.js';
 import {color} from './skins.js';
@@ -274,7 +275,7 @@ export function setupExtraPreviews(){
    if(!wanted.some(spec=>spec.slot===slot))release(slot);
   }
   for(const spec of wanted){
-   replace(spec,currentProject.images[spec.slot]?.blob,currentProject.exportSettings);
+   replace(spec,outputImage(currentProject,spec.slot)?.blob,currentProject.exportSettings);
   }
   updateView();
  }

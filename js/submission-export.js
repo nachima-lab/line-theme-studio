@@ -1,3 +1,4 @@
+import {outputImage} from './talk-padding.js';
 import {IMAGE_SLOTS} from './store.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
@@ -46,7 +47,7 @@ export async function generateSubmission(project,onProgress=()=>{}){
   const specs=expected.filter(file=>file.slot===slot.id);
   if(!specs.length)continue;
   try{
-   files.push(...await submissionImages(project.images[slot.id].blob,specs,project.exportSettings));
+   files.push(...await submissionImages(outputImage(project,slot.id).blob,specs,project.exportSettings));
   }catch(error){throw new Error(slot.label+'：'+error.message);}
   onProgress(files.length);
  }

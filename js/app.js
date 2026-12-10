@@ -1,3 +1,4 @@
+import {resetTalkFrames} from './talk-padding.js';
 import {backgroundFrameField,CROP_FILES} from './export-spec.js';
 import {setupStateDerivation} from './state-derivation.js';
 import {setupTalkBackgroundColor} from './talk-background-color.js';
@@ -261,6 +262,10 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
   production.design={...production.design,redo:[...redo]};
  }
  const changes={images,production};
+ if(slotId==='talkBackground'&&project.talkPadding&&item?.blob!==project.images.talkBackground?.blob){
+  changes.talkPadding=undefined;
+  changes.exportSettings=resetTalkFrames(project.exportSettings);
+ }
  const frameField=backgroundFrameField(slotId);
  if(frameField&&replacement&&item){
   const keys=[frameField,...CROP_FILES.filter(file=>file.slot===slotId).map(file=>file.name)];

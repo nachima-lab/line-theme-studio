@@ -1,3 +1,4 @@
+import {setupTalkPadding} from './talk-padding-panel.js';
 import {backgroundFrameField} from './export-spec.js';
 import {setupBackgroundFraming} from './talk-framing.js';
 import {setupPartSubmissionPreview} from './part-submission-preview.js';
@@ -12,10 +13,13 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
  const framing=setupBackgroundFraming(commit);
+ const padding=setupTalkPadding(commit),paddingButton=get('talk-padding-open');
+ paddingButton.addEventListener('click',()=>padding(activeProject()));
  const framingButton=get('talk-framing-open');
  framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
  function refreshSubmission(preferred){
   framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
+  paddingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();return;}
   const id=session.slot.id,pair=menuPairId(id);
   renderSubmission(activeProject(),pair?[pair+'-off',pair+'-on']:[id],preferred);
@@ -337,6 +341,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
   session={slot,opener,project,saved,base:baseline(project,slot.id)};
   const character=slot===characterSlot;
   const pair=menuPairId(slot.id);
+  get('talk-guide').hidden=slot.id!=='talkBackground';
   get('heading').textContent=character?'キャラ表作成の指示文':pair
    ?slot.label.replace(/ (OFF|ON)$/,'').replace('メニューアイコン ','メニューアイコン｜')+'（OFF／ON）'
    :slot.label+'を作る'+(slot.id==='menuBackground'?'（任意）':'');

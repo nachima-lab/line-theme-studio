@@ -41,11 +41,12 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
    return null;
   }
  }
- for(const [index,{id,name,skinId,images,exportSettings,production,sales,talkBackgroundColor}] of clean.projects.entries()){
+ for(const [index,{id,name,skinId,images,exportSettings,production,sales,talkBackgroundColor,talkPadding}] of clean.projects.entries()){
   const packed={},undo={};
   for(const [slot,item] of Object.entries(images)){
    const label='「'+name+'」の'+slotLabels.get(slot);
    const original=await readable(item,label);
+   if(!original&&slot==='talkBackground'&&talkPadding)throw new Error(label+'：余白の基準となる原画をバックアップできません。');
    const previous=production.undo[slot];
    const previousBlob=previous?await readable(previous,label+'（取り消し用）'):null;
    const imagePath='images/'+index+'/'+slot;
@@ -59,7 +60,13 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
   }
   const sheet=production.characterSheet;
   const sheetBlob=sheet?await readable(sheet,'「'+name+'」のキャラ表'):null;
-  projects.push({id,name,skinId,exportSettings,sales,talkBackgroundColor,images:packed,production:{...production,undo,
+  let padding;
+  if(talkPadding&&packed.talkBackground){
+   const blob=await readable(talkPadding.image,'「'+name+'」のトーク背景（余白付き）');
+   if(blob)padding={...talkPadding,image:pack(blob,talkPadding.image.name,'padding/'+index+'/talk-background')};
+   else throw new Error('余白付きのトーク背景をバックアップできません。');
+  }
+  projects.push({id,name,skinId,exportSettings,sales,talkBackgroundColor,talkPadding:padding,images:packed,production:{...production,undo,
    characterSheet:sheetBlob?pack(sheetBlob,sheet.name,'references/'+index+'/character-sheet'):null}});
  }
  const meta={...clean,version:BACKUP_VERSION,format:FORMAT,exportedAt:new Date().toISOString(),projects};
@@ -140,7 +147,10 @@ export async function importZip(file,skinIds){
     const {design,...legacyFields}=data;
     production={...legacyFields,characterSheet,undo,...(meta.version===BACKUP_VERSION&&design!==undefined?{design}:{})};
    }
-   projects.push({...project,images,production,sales:meta.version>=4?project.sales:undefined});
+   const padding=project.talkPadding;
+   const talkPadding=padding===undefined?undefined:{...padding,image:await restoreImage(
+    padding?.image,'padding/'+index+'/talk-background',entries,file,label+'のトーク背景（余白付き）')};
+   projects.push({...project,...(talkPadding?{talkPadding}:{}),images,production,sales:meta.version>=4?project.sales:undefined});
   }
   result={collection:validateCollection({...meta,version:COLLECTION_VERSION,projects},skinIds)};
  }else throw new Error('対応していないバックアップです');

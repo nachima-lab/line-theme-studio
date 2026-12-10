@@ -1,3 +1,4 @@
+import {validTalkPadding} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
 import {validateDesign} from './design-sheet.js';
 import {emptySales,readSales} from './sales.js';
@@ -80,6 +81,9 @@ export function validateCollection(record,skinIds){
   ids.add(project.id);
   const slots=IMAGE_SLOTS.map(slot=>slot.id);
   const images=checkedImages(project.images,slots);
+  if(project.talkPadding!==undefined&&(!images.talkBackground||!validTalkPadding(project.talkPadding))){
+   throw new Error('トーク背景の余白データが正しくありません。');
+  }
   return {...project,...(project.sales===undefined?{}:{sales:readSales(project.sales)}),exportSettings:readAdjustments(project.exportSettings),images,
    ...(project.talkBackgroundColor===undefined?{}:{talkBackgroundColor:readTalkBackgroundColor(project.talkBackgroundColor)}),
    production:validateProduction(project.production,images,slots)};

@@ -319,11 +319,11 @@ button.profile-image:disabled {cursor:default}
 .preview-source-section {margin-top:24px;padding-top:16px;border-top:1px solid #d6ccc1}
 .preview-source-section h3 {margin:0 0 8px;font-size:14px}
 
-#talk-framing {
+#talk-framing,#talk-padding {
  width:min(94vw,600px);max-height:90dvh;padding:0;overflow:hidden;overscroll-behavior:contain;
  border:1px solid #c8bab0;border-radius:12px;
 }
-#talk-framing fieldset {
+#talk-framing fieldset,.talk-padding-body {
  display:grid;grid-template-rows:minmax(0,1fr) auto;max-height:calc(90dvh - 2px);
  min-width:0;margin:0;padding:0;border:0;
 }
@@ -381,3 +381,12 @@ button.profile-image:disabled {cursor:default}
 #menu-set-copy-text {display:block;width:100%;min-height:6em;font-size:16px}
 #part-off-reference-field {display:flex;align-items:center;gap:6px;min-height:44px}
 #preview-menu-example {width:min(100%,24rem);min-width:0}
+
+
+#talk-padding-fields {min-width:0;margin:0;padding:0;border:0;display:grid;gap:8px}
+#talk-padding button,#talk-padding select,#part-talk-guide {min-height:44px}
+#talk-padding select {font-size:16px}
+#talk-padding-cancel {grid-column:1/-1}
+.talk-padding-amounts {display:grid;gap:4px}
+.talk-padding-amounts div {display:grid;grid-template-columns:2ch 1fr 5ch 1fr;gap:6px;align-items:center;text-align:center}
+#part-talk-guide {display:inline-flex;align-items:center}
