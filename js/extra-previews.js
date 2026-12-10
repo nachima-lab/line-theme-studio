@@ -48,6 +48,8 @@ export function setupExtraPreviews(){
  const keys=document.getElementById('passcode-keys');
  const menu=document.getElementById('menu-preview-items');
  const menuExample=document.getElementById('preview-menu-example');
+ const menuBadges=document.getElementById('preview-menu-badges');
+ menuBadges.addEventListener('change',updateView);
  const passError=document.getElementById('passcode-preview-error');
  const menuError=document.getElementById('menu-preview-error');
  const talkError=document.getElementById('talk-preview-error');
@@ -142,7 +144,7 @@ export function setupExtraPreviews(){
    badge.className='preview-menu-badge';
    badge.textContent=homeMenuBadges[feature];
    badge.setAttribute('aria-hidden','true');
-   button.append(badge);
+   glyph.append(badge);
   }
   button.addEventListener('click',()=>{
    const active=menuFeature(index);
@@ -160,6 +162,7 @@ export function setupExtraPreviews(){
   if(platform.value!==os)platform.value=os;
   document.querySelector('.preview-section').dataset.previewOs=os;
   menuScroll.classList.toggle('preview-ios26-menu',ios26);
+  menuScroll.classList.toggle('preview-box-icons',currentProject?.iconMode==='box');
   osColorNote.hidden=os==='android'||selectedSkin?.id!=='brown_02';
   osColorNote.textContent=osColorNote.hidden?'':'Brown 02はiOSとAndroidでヘッダー色が異なります。iOSの実測色が未取得のため、ここではAndroidの採取値を参考表示しています。';
   const specified=readTalkBackgroundColor(currentProject?.talkBackgroundColor);
@@ -199,7 +202,7 @@ export function setupExtraPreviews(){
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
   for(const {button,show,index,title,badge} of menuButtons){
    const slot=menuSlot(index);
-   if(badge)badge.hidden=menuExample.value!=='default';
+   if(badge)badge.hidden=!menuBadges.checked||menuExample.value!=='default';
    const label=slotLabels.get(slot);
    title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
    const on=slot.endsWith('-on');

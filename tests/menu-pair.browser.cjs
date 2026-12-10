@@ -88,7 +88,7 @@ test('メニューアイコンの一画面でペア相談・取り込み・生�
   assert.equal(await find('part-off-reference-field').isVisible(),true);
   assert.doesNotMatch(await copy('part-copy-on'),/登録済みのOFF画像を添付/);
   await find('part-off-reference').check();
-  assert.match(await copy('part-copy-on'),/共通する形状・大きさ・向き・配置・画風を維持[\s\S]*登録済みのOFF画像を添付/);
+  assert.match(await copy('part-copy-on'),/ONの姿勢・構図・大きさは個別設計を優先[\s\S]*登録済みのOFF画像を添付/);
   await upload(on,'#6b331d','on.png');
   assert.deepEqual((await saved()).images,{[off]:'off.png',[on]:'on.png'});
   await page.reload();

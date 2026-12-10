@@ -89,7 +89,7 @@
 .menu-preview-items img,.menu-preview-items .preview-placeholder{grid-area:1/1}
 .menu-preview-items img{width:100%;height:100%;object-fit:contain}
 .menu-preview-items .preview-placeholder{width:21px;height:21px;border:1px dashed #514a41;border-radius:50%;background:#fff}
-.menu-preview-items button[aria-pressed=true] .preview-placeholder{border-style:solid;background:#514a41}
+.menu-preview-items button[aria-pressed=true] .preview-placeholder{background:#e6e1d9}
 .menu-preview-items button[aria-pressed=true] .menu-label{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 .production-section{grid-column:1/-1;background:#fff;border:1px solid #e2dbd0;border-radius:12px;padding:16px;margin:12px 0}
@@ -288,12 +288,23 @@ button.profile-image:disabled {cursor:default}
 .preview-services small {font-size:8px;overflow-wrap:anywhere}
 .menu-preview-scroll {overflow:hidden;background-position:left top}
 .menu-preview-items {grid-template-columns:repeat(5,minmax(0,1fr));min-width:0}
-.menu-preview-items button {min-width:0;position:relative;padding:3px 1px;gap:1px}
-.menu-preview-items .preview-glyph {width:min(100%,36px);height:37px}
-.menu-label {font-size:9px}
-.preview-menu-badge {position:absolute;top:4px;right:18%;min-width:13px;padding:1px 2px;border-radius:9px;background:#a3333a;color:white;font-size:9px;text-align:center}
+.menu-preview-items button {min-width:0;position:relative;padding:0;gap:0}
+.menu-preview-items .preview-glyph {position:relative;width:100%;height:auto;aspect-ratio:128/150}
+[data-preview-os=android] .menu-preview-items .preview-glyph {width:89%}
+.menu-preview-items img {position:absolute;inset:0;z-index:1}
+.menu-preview-items .preview-placeholder {position:absolute;width:var(--placeholder-size,84%);height:auto;aspect-ratio:1}
+[data-preview-os=android] .menu-preview-items {--placeholder-size:94.382%}
+.preview-box-icons .menu-preview-items .preview-placeholder {width:84.375%;aspect-ratio:108/130;border-radius:0}
+.menu-label {position:relative;z-index:2;font-size:9px;margin-top:-.8em;padding-bottom:3px}
+.preview-menu-badge {position:absolute;z-index:3;top:32.7%;right:16.4%;width:25.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#a3333a;color:white;font-size:9px}
 .preview-ios26-menu {box-shadow:0 2px 8px #37281b26}
-.preview-ios26-menu .preview-glyph {height:25px;width:min(100%,34px)}
+.preview-ios26-menu .menu-preview-items button {align-content:center}
+.preview-ios26-menu .preview-glyph {width:59%;aspect-ratio:80/56}
+.preview-ios26-menu .menu-label {margin-top:0}
+.preview-ios26-menu .preview-placeholder {--placeholder-size:142.373%}
+.preview-ios26-menu.preview-box-icons .preview-placeholder {width:85%;aspect-ratio:68/44;max-height:none}
+.preview-ios26-menu .preview-menu-badge {width:40%;top:0;right:0}
+.preview-ios26-menu button[aria-pressed=true]::before {content:"";position:absolute;inset:2px 1px;background:#e6e6e6;border-radius:50%}
 [data-preview-os=ios26] .preview-home-actions {margin-left:auto;width:max-content;border:1px solid currentColor;border-radius:16px;padding:2px 6px}
 [data-preview-os=ios26] .preview-home-search {border-radius:16px}
 [data-preview-os=android] .preview-home-top {padding-block:8px 11px}

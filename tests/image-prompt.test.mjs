@@ -66,7 +66,7 @@ test('提出範囲は一時的な生成指示に追加し、保存済みテン�
  for(const value of ['保存済みの指示','城を主役に','1536×512','1472×150','目安','散らす','中央主役型'])assert.ok(menu.includes(value),value);
  const talk=imagePrompt(project,slot('talkBackground'),{generate:true}).text;
  for(const value of ['1024×1536','1482×1334','1300×1300','共通して残る','縦58〜95%','縦47%','縦52%','幅12%・高さ18%','配置ガイド画像を添付した場合','LINE画面'])assert.ok(talk.includes(value),value);
- for(const [id,expected] of [['mainImage','非透過'],['menu-talk-off','直径52px'],['passcodeOff','近白'],['profileGroup','四隅まで背景']]){
+ for(const [id,expected] of [['mainImage','非透過'],['menu-talk-off','80×56pxでも判別'],['passcodeOff','近白'],['profileGroup','四隅まで背景']]){
   assert.ok(imagePrompt(project,slot(id),{generate:true}).text.includes(expected),id);
  }
  assert.doesNotMatch(imagePrompt(project,slot('menuBackground')).text,/【提出用に残す構図】/);

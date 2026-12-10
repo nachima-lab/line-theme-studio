@@ -33,6 +33,12 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   assert.equal(await page.locator('#menu-preview-items button').count(),5);
   assert.match(await page.locator('#menu-preview-items button').first().getAttribute('aria-label'),/未登録・仮画像/);
   assert.match(await page.locator('#menu-background-state').textContent(),/メニュー背景なし/);
+  const firstMenu=page.locator('#menu-preview-items button').first();
+  await page.locator('#preview-platform').selectOption('ios');
+  const placeholder=await firstMenu.locator('.preview-placeholder').boundingBox();
+  assert.ok(Math.abs(placeholder.width-(await firstMenu.boundingBox()).width*.84)<.5);
+  assert.equal(placeholder.width,placeholder.height);
+  assert.equal(await firstMenu.locator('.preview-placeholder').evaluate(el=>getComputedStyle(el).borderStyle),'dashed');
   const previewColors=()=>page.evaluate(()=>['.menu-preview-scroll','#passcode-keypad'].map(selector=>
    getComputedStyle(document.querySelector(selector)).backgroundColor));
   let beige;
@@ -221,8 +227,25 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
      [null,null,'2','3','4']);
     assert.equal(await fifth.locator('.menu-label').textContent(),label);
     await capture(off,'#menu-preview-items button:nth-child(5) img');
+    const imageBox=await fifth.locator('img').boundingBox();
+    const cell=await fifth.boundingBox();
+    const badge=fifth.locator('.preview-menu-badge');
+    const badgeBox=await badge.boundingBox();
+    const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<.5,`${actual} ≠ ${expected}`);
+    near(imageBox.width,cell.width*({ios:1,android:.89,ios26:.59}[os]));
+    near(imageBox.height,imageBox.width*(os==='ios26'?56/80:150/128));
+    near(badgeBox.width,imageBox.width*(os==='ios26'?.4:.258));
+    near(imageBox.x+imageBox.width-badgeBox.x-badgeBox.width,imageBox.width*(os==='ios26'?0:.164));
+    near(badgeBox.y-imageBox.y,imageBox.height*(os==='ios26'?0:.327));
+    await page.locator('#preview-menu-badges').uncheck();
+    assert.equal(await badge.isVisible(),false);
+    await page.locator('#preview-menu-badges').check();
+    assert.equal(await badge.isVisible(),true);
     await fifth.click();
     await capture(on,'#menu-preview-items button:nth-child(5) img');
+    const selectedBox=await fifth.locator('img').boundingBox();
+    near(selectedBox.width,imageBox.width);
+    near(selectedBox.height,imageBox.height);
     assert.equal(await fifth.getAttribute('aria-pressed'),'true');
     await fifth.click();
    }
