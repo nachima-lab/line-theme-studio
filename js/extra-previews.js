@@ -226,9 +226,9 @@ export function setupExtraPreviews(){
   assets.delete(slot);
  }
 
- function replace(spec,blob,settings){
+ function replace(spec,blob,settings,iconMode){
   const slot=spec.slot;
-  const key=spec.name+':'+submissionImageKey(spec,settings);
+  const key=spec.name+':'+submissionImageKey(spec,settings,iconMode);
   const old=assets.get(slot);
   if(old?.blob===blob&&old?.key===key)return;
   release(slot);
@@ -239,7 +239,7 @@ export function setupExtraPreviews(){
    if(assets.get(slot)!==asset)return;
    let url;
    try{
-    const [file]=await submissionImages(blob,[spec],settings,{preview:true});
+    const [file]=await submissionImages(blob,[spec],settings,{preview:true,iconMode});
     if(assets.get(slot)!==asset)return;
     if(file.blob.size>PNG_LIMIT)throw new Error('1 MBの上限を超えています');
     url=URL.createObjectURL(file.blob);
@@ -278,7 +278,7 @@ export function setupExtraPreviews(){
    if(!wanted.some(spec=>spec.slot===slot))release(slot);
   }
   for(const spec of wanted){
-   replace(spec,outputImage(currentProject,spec.slot)?.blob,currentProject.exportSettings);
+   replace(spec,outputImage(currentProject,spec.slot)?.blob,currentProject.exportSettings,currentProject.iconMode);
   }
   updateView();
  }

@@ -164,7 +164,8 @@ test('新規作品は切り出し設定なしで余白を変更・取消・確�
   const dialog=page.locator('#talk-padding');
   const open=async()=>{
    await page.locator('#part-talk-padding-open').tap();
-   await page.waitForFunction(()=>document.querySelector('#talk-padding-area').textContent.includes('目安'));
+   await page.waitForFunction(()=>!document.querySelector('#talk-padding-fields').disabled&&
+    document.querySelector('#talk-padding-area').textContent.includes('目安'));
   };
   const plus=page.getByRole('button',{name:'左の余白を5%増やす'});
   const amount=dialog.locator('[data-padding-side=left] output');

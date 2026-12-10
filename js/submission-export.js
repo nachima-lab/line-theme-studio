@@ -47,7 +47,7 @@ export async function generateSubmission(project,onProgress=()=>{}){
   const specs=expected.filter(file=>file.slot===slot.id);
   if(!specs.length)continue;
   try{
-   files.push(...await submissionImages(outputImage(project,slot.id).blob,specs,project.exportSettings));
+   files.push(...await submissionImages(outputImage(project,slot.id).blob,specs,project.exportSettings,{iconMode:project.iconMode}));
   }catch(error){throw new Error(slot.label+'：'+error.message);}
   onProgress(files.length);
  }

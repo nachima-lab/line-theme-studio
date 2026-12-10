@@ -41,7 +41,7 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
    return null;
   }
  }
- for(const [index,{id,name,skinId,images,exportSettings,production,sales,talkBackgroundColor,talkPadding}] of clean.projects.entries()){
+ for(const [index,{id,name,skinId,images,exportSettings,production,sales,talkBackgroundColor,talkPadding,iconMode}] of clean.projects.entries()){
   const packed={},undo={};
   for(const [slot,item] of Object.entries(images)){
    const label='「'+name+'」の'+slotLabels.get(slot);
@@ -66,7 +66,7 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
    if(blob)padding={...talkPadding,image:pack(blob,talkPadding.image.name,'padding/'+index+'/talk-background')};
    else throw new Error('余白付きのトーク背景をバックアップできません。');
   }
-  projects.push({id,name,skinId,exportSettings,sales,talkBackgroundColor,talkPadding:padding,images:packed,production:{...production,undo,
+  projects.push({id,name,skinId,iconMode,exportSettings,sales,talkBackgroundColor,talkPadding:padding,images:packed,production:{...production,undo,
    characterSheet:sheetBlob?pack(sheetBlob,sheet.name,'references/'+index+'/character-sheet'):null}});
  }
  const meta={...clean,version:BACKUP_VERSION,format:FORMAT,exportedAt:new Date().toISOString(),projects};

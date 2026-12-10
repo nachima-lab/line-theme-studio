@@ -1,26 +1,27 @@
 import {renderSlot} from './export-images.js';
-import {adjustment,backgroundFrame,PNG_LIMIT} from './export-spec.js';
+import {adjustment,backgroundFrame,iconPlacement,PNG_LIMIT} from './export-spec.js';
 
 // Only previewed files are retained. ZIP generation keeps its own short-lived batch.
 const previewFiles=new Map();
 const previewLimit=16;
 
-export function submissionImageKey(spec,settings){
+export function submissionImageKey(spec,settings,iconMode){
  switch(spec.kind){
   case 'crop': {
    const frame=backgroundFrame(spec,settings);
    return frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name);
   }
+  case 'icon':return iconMode==='box'?'box:'+JSON.stringify(iconPlacement(spec,settings)):'circle';
   case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth');
   case 'profile':return adjustment(settings,'profileWhite');
   default:return '';
  }
 }
 
-export async function submissionImages(blob,specs,settings,{preview=false}={}){
+export async function submissionImages(blob,specs,settings,{preview=false,iconMode}={}){
  const files=new Map(),missing=[];
  for(const spec of specs){
-  const key=submissionImageKey(spec,settings),entry=previewFiles.get(spec.name);
+  const key=submissionImageKey(spec,settings,iconMode),entry=previewFiles.get(spec.name);
   if(entry?.blob===blob&&entry.key===key){
    previewFiles.delete(spec.name);
    previewFiles.set(spec.name,entry);
@@ -28,12 +29,12 @@ export async function submissionImages(blob,specs,settings,{preview=false}={}){
   }else missing.push(spec);
  }
  if(missing.length){
-  for(const file of await renderSlot(blob,missing,settings)){
+  for(const file of await renderSlot(blob,missing,settings,iconMode)){
    files.set(file.name,file);
    if(preview&&file.blob.size<=PNG_LIMIT){
     const spec=missing.find(spec=>spec.name===file.name);
     previewFiles.delete(file.name);
-    previewFiles.set(file.name,{blob,key:submissionImageKey(spec,settings),file});
+    previewFiles.set(file.name,{blob,key:submissionImageKey(spec,settings,iconMode),file});
     if(previewFiles.size>previewLimit)previewFiles.delete(previewFiles.keys().next().value);
    }
   }

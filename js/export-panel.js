@@ -124,7 +124,7 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress,openB
 
  return function render(next){
   if(project===next)return;
-  const refresh=!project||!next||project.id!==next.id||project.images!==next.images||project.exportSettings!==next.exportSettings;
+  const refresh=!project||!next||project.id!==next.id||project.images!==next.images||project.exportSettings!==next.exportSettings||project.iconMode!==next.iconMode;
   const invalidate=refresh||project.name!==next.name;
   project=next;
   section.hidden=!project;

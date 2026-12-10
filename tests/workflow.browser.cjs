@@ -36,8 +36,8 @@ test('制作工程・作品切替・プレビュー・狭い画面',async()=>{
   const firstMenu=page.locator('#menu-preview-items button').first();
   await page.locator('#preview-platform').selectOption('ios');
   const placeholder=await firstMenu.locator('.preview-placeholder').boundingBox();
-  assert.ok(Math.abs(placeholder.width-(await firstMenu.boundingBox()).width*.84)<.5);
-  assert.equal(placeholder.width,placeholder.height);
+  assert.ok(Math.abs(placeholder.width-(await firstMenu.boundingBox()).width*108/128)<.5);
+  assert.ok(Math.abs(placeholder.height-placeholder.width*130/108)<.5);
   assert.equal(await firstMenu.locator('.preview-placeholder').evaluate(el=>getComputedStyle(el).borderStyle),'dashed');
   const previewColors=()=>page.evaluate(()=>['.menu-preview-scroll','#passcode-keypad'].map(selector=>
    getComputedStyle(document.querySelector(selector)).backgroundColor));

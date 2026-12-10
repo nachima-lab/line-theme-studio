@@ -292,8 +292,7 @@ button.profile-image:disabled {cursor:default}
 .menu-preview-items .preview-glyph {position:relative;width:100%;height:auto;aspect-ratio:128/150}
 [data-preview-os=android] .menu-preview-items .preview-glyph {width:89%}
 .menu-preview-items img {position:absolute;inset:0;z-index:1}
-.menu-preview-items .preview-placeholder {position:absolute;width:var(--placeholder-size,84%);height:auto;aspect-ratio:1}
-[data-preview-os=android] .menu-preview-items {--placeholder-size:94.382%}
+.menu-preview-items .preview-placeholder {position:absolute;width:84.375%;height:auto;aspect-ratio:1}
 .preview-box-icons .menu-preview-items .preview-placeholder {width:84.375%;aspect-ratio:108/130;border-radius:0}
 .menu-label {position:relative;z-index:2;font-size:9px;margin-top:-.8em;padding-bottom:3px}
 .preview-menu-badge {position:absolute;z-index:3;top:32.7%;right:16.4%;width:25.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#a3333a;color:white;font-size:9px}
@@ -301,7 +300,7 @@ button.profile-image:disabled {cursor:default}
 .preview-ios26-menu .menu-preview-items button {align-content:center}
 .preview-ios26-menu .preview-glyph {width:59%;aspect-ratio:80/56}
 .preview-ios26-menu .menu-label {margin-top:0}
-.preview-ios26-menu .preview-placeholder {--placeholder-size:142.373%}
+.preview-ios26-menu .menu-preview-items .preview-placeholder {width:65%}
 .preview-ios26-menu.preview-box-icons .preview-placeholder {width:85%;aspect-ratio:68/44;max-height:none}
 .preview-ios26-menu .preview-menu-badge {width:40%;top:0;right:0}
 .preview-ios26-menu button[aria-pressed=true]::before {content:"";position:absolute;inset:2px 1px;background:#e6e6e6;border-radius:50%}
@@ -401,3 +400,20 @@ button.profile-image:disabled {cursor:default}
 .talk-padding-amounts {display:grid;gap:4px}
 .talk-padding-amounts div {display:grid;grid-template-columns:2ch 1fr 5ch 1fr;gap:6px;align-items:center;text-align:center}
 #part-talk-guide {display:inline-flex;align-items:center}
+
+#icon-switch,#icon-editor button,#icon-editor select,#icon-comparison button {min-height:44px;max-width:100%}
+#icon-editor {display:grid;gap:8px}
+#icon-editor fieldset {min-width:0}
+#icon-editor select {font-size:16px}
+#icon-frame {width:var(--icon-width);position:relative;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}
+#icon-frame[data-platform=android] {width:calc(var(--icon-width) * .89)}
+#icon-frame img {position:absolute;inset:0;width:100%;height:100%}
+#icon-frame [data-guide] {position:absolute;display:none;pointer-events:none}
+#icon-frame.show-guides [data-guide] {display:block;border:1px dashed #167332}
+#icon-frame.show-guides [data-guide=badge] {border-color:#a3333a;background:#a3333a28}
+#icon-frame.show-guides:not([data-platform=ios26])::after {content:"";position:absolute;inset:0;background:linear-gradient(to right,#f4ac3859 7.8125%,transparent 7.8125% 92.1875%,#f4ac3859 92.1875%);pointer-events:none}
+#icon-comparison {width:min(94vw,680px);max-height:90dvh;overscroll-behavior:contain}
+#icon-comparison-rows section {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-block:8px;border-bottom:1px solid #ddd}
+#icon-comparison-rows h3 {grid-column:1/-1;margin:0}
+#icon-comparison-rows figure {margin:0;display:grid;gap:4px;justify-items:start;min-width:0;overflow-wrap:anywhere}
+#icon-comparison-rows img {max-width:100%;height:auto;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}

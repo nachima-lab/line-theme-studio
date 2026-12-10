@@ -1,3 +1,4 @@
+import {setupIconEditor} from './icon-editor.js';
 import {setupTalkPadding} from './talk-padding-panel.js';
 import {backgroundFrameField} from './export-spec.js';
 import {setupBackgroundFraming} from './talk-framing.js';
@@ -12,6 +13,7 @@ const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
+ const renderIcons=setupIconEditor(commit);
  const framing=setupBackgroundFraming(commit);
  const padding=setupTalkPadding(commit),paddingButton=get('talk-padding-open');
  paddingButton.addEventListener('click',()=>padding(activeProject()));
@@ -20,9 +22,11 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  function refreshSubmission(preferred){
   framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
   paddingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
-  if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();return;}
+  if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();renderIcons();return;}
   const id=session.slot.id,pair=menuPairId(id);
-  renderSubmission(activeProject(),pair?[pair+'-off',pair+'-on']:[id],preferred);
+  const project=activeProject(),targets=pair?[pair+'-off',pair+'-on']:[id];
+  renderSubmission(project,targets,preferred);
+  renderIcons(project,pair?targets.map(slotId=>slots.find(item=>item.id===slotId)):[],id);
  }
  const dialog=get('dialog'),editor=get('editor'),workspace=get('workspace'),listScreen=get('list-screen');
  const fields=get('fields'),status=get('status');

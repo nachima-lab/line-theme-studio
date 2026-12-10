@@ -27,8 +27,9 @@ export const IMAGE_SLOTS=[
 export const LEGACY_SLOT_IDS=['talkBackground','mainImage','menuIcon'];
 export const COLLECTION_VERSION=2;
 
-export function createProject(name,{sales=true}={}){
+export function createProject(name,{sales=true,legacy=false}={}){
  return {id:crypto.randomUUID(),name,skinId:'beige_01',images:{},production:emptyProduction(),
+  ...(legacy?{}:{iconMode:'box'}),
   ...(sales?{sales:{...emptySales(),coins:150,includesJapan:true}}:{})};
 }
 
@@ -84,7 +85,8 @@ export function validateCollection(record,skinIds){
   if(project.talkPadding!==undefined&&(!images.talkBackground||!validTalkPadding(project.talkPadding))){
    throw new Error('トーク背景の余白データが正しくありません。');
   }
-  return {...project,...(project.sales===undefined?{}:{sales:readSales(project.sales)}),exportSettings:readAdjustments(project.exportSettings),images,
+  const {iconMode,...rest}=project;
+  return {...rest,...(iconMode==='box'||iconMode==='circle'?{iconMode}:{}),...(project.sales===undefined?{}:{sales:readSales(project.sales)}),exportSettings:readAdjustments(project.exportSettings),images,
    ...(project.talkBackgroundColor===undefined?{}:{talkBackgroundColor:readTalkBackgroundColor(project.talkBackgroundColor)}),
    production:validateProduction(project.production,images,slots)};
  });
@@ -102,7 +104,7 @@ export function convertLegacy(project,skinIds){
   images['menu-talk-off']=images.menuIcon;
   delete images.menuIcon;
  }
- return {...createProject('引き継いだ作品',{sales:false}),skinId:project.skinId,images};
+ return {...createProject('引き継いだ作品',{sales:false,legacy:true}),skinId:project.skinId,images};
 }
 
 function dataUrlToBlob(value){

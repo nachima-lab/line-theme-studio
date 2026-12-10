@@ -1,4 +1,4 @@
-import {adjustment,cropBounds,PNG_LIMIT} from './export-spec.js';
+import {adjustment,cropBounds,iconPlacement,ICON_BOXES,PNG_LIMIT} from './export-spec.js';
 import {indexedPng} from './indexed-png.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
 
@@ -171,6 +171,15 @@ function drawIcon(context,source,spec){
  context.fill();
 }
 
+function drawIconBox(context,source,spec,settings){
+ const box=ICON_BOXES[spec.width];
+ const {scale,dx,dy}=iconPlacement(spec,settings);
+ const ratio=Math.min(box.width/source.width,box.height/source.height)*scale/100;
+ const width=Math.max(1,Math.round(source.width*ratio)),height=Math.max(1,Math.round(source.height*ratio));
+ context.putImageData(resize(source,fullRect(source),width,height),
+  Math.round(box.x+(box.width-width)/2+dx),Math.round(box.y+(box.height-height)/2+dy));
+}
+
 function drawPasscode(context,source,rect,spec,settings){
  const widthLimit=Math.round(spec.width*adjustment(settings,'passcodeWidth')/100);
  const scale=Math.min(widthLimit/rect.width,spec.height/rect.height);
@@ -226,7 +235,7 @@ async function checkedPng(context){
  return {blob:original,reduced:false};
 }
 
-export async function renderSlot(blob,specs,settings){
+export async function renderSlot(blob,specs,settings,iconMode){
  const source=await originalPixels(blob),kind=specs[0].kind;
  const rect=kind==='passcode'?preparePasscode(source,adjustment(settings,'passcodeWhite')):fullRect(source);
  const profile=kind==='profile'?prepareProfile(source,adjustment(settings,'profileWhite')):null;
@@ -242,7 +251,10 @@ export async function renderSlot(blob,specs,settings){
       context.putImageData(resize(source,bounds,spec.width,spec.height),0,0);
       break;
      }
-     case 'icon':drawIcon(context,source,spec);break;
+     case 'icon':
+      if(iconMode==='box')drawIconBox(context,source,spec,settings);
+      else drawIcon(context,source,spec);
+      break;
      case 'passcode':drawPasscode(context,source,rect,spec,settings);break;
      case 'profile':
       context.putImageData(spec.width===240?profile:resize(profile,fullRect(profile),spec.width,spec.height),0,0);

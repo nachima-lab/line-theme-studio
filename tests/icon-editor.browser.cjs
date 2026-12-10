@@ -1,0 +1,136 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+
+test('従来の点線円は各OSの画像幅に収まり、箱方式の調整と作品単位の往復ができる',async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:700}});
+  const $=id=>page.locator('#'+id);
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存が有効です');
+  await page.goto(process.env.TEST_URL??'http://127.0.0.1:8930/');
+  await ready();
+  assert.equal(await page.evaluate(async()=>{
+   const {loadCollection}=await import('./js/store.js');
+   return (await loadCollection(['beige_01'])).collection.projects[0].iconMode;
+  }),'box');
+  await page.evaluate(async()=>{
+   const {loadCollection,saveCollection}=await import('./js/store.js');
+   const {collection,revision}=await loadCollection(['beige_01']);
+   const project=collection.projects[0];
+   delete project.iconMode;
+   const canvas=document.createElement('canvas');
+   canvas.width=canvas.height=80;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#963400';ctx.fillRect(0,0,80,80);
+   project.images['menu-talk-off']={name:'icon.png',blob:await new Promise(resolve=>canvas.toBlob(resolve))};
+   await saveCollection(collection,revision);
+  });
+  await page.reload();
+  await ready();
+  const read=()=>page.evaluate(async()=>{
+   const {loadCollection}=await import('./js/store.js');
+   const {exportZip,importZip}=await import('./js/backup-zip.js');
+   const {submissionImages}=await import('./js/submission-images.js');
+   const {OUTPUT_FILES}=await import('./js/export-spec.js');
+   const ids=['beige_01'];
+   const {collection,revision}=await loadCollection(ids);
+   const project=collection.projects[0],slot='menu-talk-off';
+   const specs=OUTPUT_FILES.filter(file=>file.slot===slot);
+   const result=await submissionImages(project.images[slot].blob,specs,project.exportSettings,{iconMode:project.iconMode});
+   const bounds=[];
+   for(const {blob} of result){
+    const image=await createImageBitmap(blob);
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let left=Infinity,top=Infinity,right=0,bottom=0;
+    for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+     if(data[(y*canvas.width+x)*4+3]){
+      left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+     }
+    }
+    bounds.push([left,top,right,bottom]);
+    image.close();
+   }
+   const {collection:restored}=await importZip(await exportZip(collection,ids),ids);
+   const copy=restored.projects[0];
+   const hash=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())));
+   return {revision,mode:project.iconMode,settings:project.exportSettings.iconSettings,copyMode:copy.iconMode,
+    copySettings:copy.exportSettings.iconSettings,bounds,hashes:await Promise.all(result.map(file=>hash(file.blob))),
+    original:await hash(project.images[slot].blob)};
+  });
+  await $('workflow-check').click();
+  await $('tab-menu').click();
+  const glyph=page.locator('#menu-preview-items .preview-glyph').first();
+  for(const [os,ratio] of [['ios',108/128],['android',108/128],['ios26',52/80]]){
+   await $('preview-platform').selectOption(os);
+   const circle=await glyph.locator('.preview-placeholder').boundingBox();
+   const width=(await glyph.boundingBox()).width;
+   assert.ok(Math.abs(circle.width-width*ratio)<.5);
+   assert.ok(Math.abs(circle.width-circle.height)<.5);
+  }
+  const legacy=await read();
+  assert.equal(legacy.mode,undefined);
+  assert.equal(legacy.copyMode,undefined);
+  await $('workflow-create').click();
+  await page.locator('.menu-assets > summary').click();
+  await page.locator('[data-slot="menu-talk-off"] .part-open').click();
+  assert.equal(await $('icon-editor').isVisible(),false);
+  assert.equal(await $('icon-mode-notice').isVisible(),true);
+  const openCompare=async()=>{
+   await $('icon-switch').click();
+   await page.waitForFunction(()=>!document.querySelector('#icon-comparison-apply').disabled);
+   assert.equal(await $('icon-comparison-rows').locator('img').count(),4);
+  };
+  await openCompare();
+  await $('icon-comparison-cancel').click();
+  assert.deepEqual(await read(),legacy);
+  const waitMode=text=>page.waitForFunction(text=>document.querySelector('#icon-switch').textContent===text,text);
+  const switchMode=async text=>{
+   await openCompare();
+   await $('icon-comparison-apply').click();
+   await $('icon-comparison').waitFor({state:'hidden'});
+   await waitMode(text);
+  };
+  await switchMode('従来方式に戻す');
+  assert.equal(await $('icon-mode-notice').isVisible(),false);
+  assert.equal(await $('icon-editor').isVisible(),true);
+  const box=await read();
+  assert.equal(box.copyMode,'box');
+  assert.deepEqual(box.bounds,[[10,21,117,128],[18,6,61,49]]);
+  assert.notDeepEqual(box.hashes,legacy.hashes);
+  const act=async action=>{
+   await page.locator('[data-icon-action="'+action+'"]').click();
+   await page.waitForFunction(()=>document.querySelector('#icon-status').textContent==='保存しました。');
+  };
+  for(let i=0;i<6;i++)await act('scale:5');
+  await act('dx:2');
+  const adjusted=await read();
+  assert.deepEqual(adjusted.settings,{'menu-talk-off':{scale:130,dx:2,dy:0}});
+  assert.deepEqual(adjusted.bounds,[[0,5,127,144],[13,0,69,55]]);
+  await $('icon-platform').selectOption('android');
+  assert.ok(Math.abs((await $('icon-frame').boundingBox()).width-128*.89)<.5);
+  await $('icon-platform').selectOption('ios26');
+  assert.match(await $('icon-values').textContent(),/130%.*横 1px/);
+  await act('dy:2');
+  const independent=await read();
+  assert.deepEqual(independent.settings,independent.copySettings);
+  assert.deepEqual(independent.settings['menu-talk-off'],{scale:130,dx:2,dy:0,gScale:130,gdx:1,gdy:2});
+  assert.equal(await $('icon-independent').isVisible(),true);
+  await act('match');
+  assert.deepEqual((await read()).settings,adjusted.settings);
+  await switchMode('新方式の見え方を確認する');
+  const reverted=await read();
+  assert.deepEqual(reverted.hashes,legacy.hashes);
+  assert.deepEqual(reverted.settings,adjusted.settings);
+  await switchMode('従来方式に戻す');
+  assert.deepEqual((await read()).hashes,adjusted.hashes);
+  await act('reset');
+  const reset=await read();
+  assert.deepEqual(reset.hashes,box.hashes);
+  assert.deepEqual(reset.original,legacy.original);
+  assert.equal(reset.settings,undefined);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+ }finally{await browser.close();}
+});

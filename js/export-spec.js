@@ -38,6 +38,22 @@ export const ADJUSTMENTS=Object.freeze([
  {key:'profileWhite',label:'プロフィールの白判定',initial:248,min:0,max:255}
 ].map(Object.freeze));
 
+export const ICON_BOXES={128:{x:10,y:10,width:108,height:130},80:{x:6,y:6,width:68,height:44}};
+const iconSlots=[...new Set(icons.map(spec=>spec.slot))];
+const clamp=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
+export function readIconSettings(value){
+ const standard={scale:clamp(value?.scale,50,200,100),dx:clamp(value?.dx,-40,40,0),dy:clamp(value?.dy,-40,40,0)};
+ for(const [key,min,max] of [['gScale',50,200],['gdx',-40,40],['gdy',-40,40]]){
+  if(Number.isFinite(value?.[key]))standard[key]=clamp(value[key],min,max);
+ }
+ return standard;
+}
+export function iconPlacement(spec,settings){
+ const {scale,dx,dy,gScale,gdx,gdy}=readIconSettings(settings?.iconSettings?.[spec.slot]);
+ return spec.width===80
+  ?{scale:gScale??scale,dx:gdx??Math.round(dx*68/108),dy:gdy??Math.round(dy*44/130)}
+  :{scale,dx,dy};
+}
 export function readAdjustments(value){
  const clean=Object.fromEntries(ADJUSTMENTS.flatMap(({key,min,max})=>{
   const number=value?.[key];
@@ -54,6 +70,11 @@ export function readAdjustments(value){
   }));
   if(Object.keys(frames).length)clean[field]=frames;
  }
+ const iconSettings=Object.fromEntries(iconSlots.flatMap(slot=>{
+  const entry=value?.iconSettings?.[slot];
+  return entry&&typeof entry==='object'&&!Array.isArray(entry)?[[slot,readIconSettings(entry)]]:[];
+ }));
+ if(Object.keys(iconSettings).length)clean.iconSettings=iconSettings;
  return clean;
 }
 

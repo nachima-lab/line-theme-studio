@@ -24,8 +24,8 @@ export function setupPartSubmissionPreview(){
  function refresh(){
   const spec=files.find(file=>file.name===picker.value);
   const blob=spec&&outputImage(project,spec.slot)?.blob;
-  const settings=project?.exportSettings;
-  const key=spec&&submissionImageKey(spec,settings);
+  const settings=project?.exportSettings,iconMode=project?.iconMode;
+  const key=spec&&submissionImageKey(spec,settings,iconMode);
   // Every crop setting can affect the common area, even when the visible PNG is unchanged.
   const cropKey=spec?.kind==='crop'?JSON.stringify(settings):'';
   if(request?.blob===blob&&request?.spec===spec&&request?.key===key&&request?.cropKey===cropKey)return;
@@ -56,7 +56,7 @@ export function setupPartSubmissionPreview(){
      if(regions.length>1)summary+=common?'全版に残る高さは約'+percent(common.height)+'%。':'全版に共通して残る範囲はありません。';
      if(spec.slot==='talkBackground')summary+=' '+talkSafeAreaText(talkDisplayLayout(...size,settings).visible,...size);
     }
-    const [file]=await submissionImages(blob,[spec],settings,{preview:true});
+    const [file]=await submissionImages(blob,[spec],settings,{preview:true,iconMode});
     if(request!==pending)return;
     if(file.blob.size>PNG_LIMIT)throw new Error('1 MBの上限を超えています');
     url=URL.createObjectURL(file.blob);

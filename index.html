@@ -439,6 +439,16 @@
   <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel">キャンセル</button></div>
  </div>
 </dialog>
+<dialog id="icon-comparison" aria-labelledby="icon-comparison-heading">
+ <h2 id="icon-comparison-heading"></h2>
+ <p>方式を切り替えると提出用画像の見え方が変わります。</p>
+ <div id="icon-comparison-rows"></div>
+ <p id="icon-comparison-status" role="status"></p>
+ <div class="production-controls">
+  <button type="button" id="icon-comparison-cancel" autofocus>キャンセル</button>
+  <button type="button" id="icon-comparison-apply" disabled>方式を切り替える</button>
+ </div>
+</dialog>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
 <section id="part-editor" aria-labelledby="part-heading" hidden>
  <button type="button" id="part-back">制作リストへ戻る</button>
@@ -449,6 +459,10 @@
  <button type="button" id="part-rebase" hidden>保存内容を確認して編集を続ける</button>
  <button type="button" id="part-discard" hidden>未保存の入力を破棄</button>
  <section id="part-pair-options" hidden aria-labelledby="part-pair-options-title">
+  <div id="icon-mode" hidden>
+   <p id="icon-mode-notice">この作品は従来の丸い切り取り方式です。</p>
+   <button type="button" id="icon-switch"></button>
+  </div>
   <h3 id="part-pair-options-title">構図の相談・個別設計</h3>
   <div id="part-pair-saved"></div>
   <details id="part-pair-manual"><summary>個別設計を手入力で編集</summary></details>
@@ -497,6 +511,32 @@
   <h3>画像を登録・差し替え</h3>
   <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
   <div id="part-image-card"></div>
+  <section id="icon-editor" hidden aria-labelledby="icon-editor-title">
+   <h4 id="icon-editor-title">メニューアイコンの提出位置・倍率</h4>
+   <label>画像 <select id="icon-slot"></select></label>
+   <label>端末 <select id="icon-platform"><option value="ios">iOS 26未満</option><option value="android">Android</option><option value="ios26">iOS 26以降</option></select></label>
+   <label><input type="checkbox" id="icon-guides" checked> 内容箱・バッジ・接触域のガイドを表示</label>
+   <div id="icon-frame" hidden>
+    <img id="icon-image" alt="調整後の提出PNG" hidden>
+    <span data-guide="content"></span><span data-guide="badge"></span>
+   </div>
+   <p id="icon-missing">調整する画像を登録してください。</p>
+   <p id="icon-independent" hidden>iOS 26以降用の個別設定があります。</p>
+   <fieldset id="icon-tools">
+    <legend>倍率と位置</legend>
+    <output id="icon-values"></output>
+    <div class="production-controls">
+     <button type="button" data-icon-action="scale:-5">−5%</button><button type="button" data-icon-action="scale:5">＋5%</button>
+     <button type="button" data-icon-action="dx:-2">左へ</button><button type="button" data-icon-action="dx:2">右へ</button>
+     <button type="button" data-icon-action="dy:-2">上へ</button><button type="button" data-icon-action="dy:2">下へ</button>
+    </div>
+    <button type="button" data-icon-action="reset">最初の配置に戻す</button>
+    <button type="button" data-icon-action="match" id="icon-match-standard" hidden>iOS 26以降用を標準に合わせ直す</button>
+   </fieldset>
+   <p id="icon-status" role="status"></p>
+   <button type="button" id="icon-retry" hidden>保存を再試行</button>
+   <button type="button" id="icon-discard" hidden>未保存の調整を破棄</button>
+  </section>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
    <h4 id="part-submission-heading">提出用PNG</h4>
    <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>
