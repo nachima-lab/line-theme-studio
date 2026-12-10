@@ -127,3 +127,62 @@ test('トーク背景の余白と表示範囲を確認し、原画を保持し�
   assert.deepEqual(reset.original,before.original);
  }finally{await browser.close();}
 });
+
+test('新規作品は切り出し設定なしで余白を変更・取消・確定できる',async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(process.env.TEST_URL??'http://127.0.0.1:8930/');
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存が有効です');
+  page.once('dialog',dialog=>dialog.accept('余白の新規作品'));
+  await page.locator('#new-project').click();
+  const saved=()=>page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存済み');
+  await saved();
+  await page.locator('#workflow-create').click();
+  await page.locator('[data-slot="talkBackground"] .part-open').click();
+  const png=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=100;canvas.height=160;
+   return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#background-input').setInputFiles({
+   name:'new-talk.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')
+  });
+  await page.waitForFunction(()=>document.querySelector('#background-status').textContent.includes('new-talk.png'));
+  await saved();
+  const inspect=()=>page.evaluate(async()=>{
+   const {loadCollection}=await import('./js/store.js');
+   const {collection,revision}=await loadCollection(['beige_01']);
+   const project=collection.projects.find(item=>item.id===collection.activeId);
+   return {name:project.name,revision,padding:project.talkPadding?.left,originalName:project.images.talkBackground?.name};
+  });
+  const before=await inspect();
+  assert.equal(before.name,'余白の新規作品');
+  assert.equal(before.padding,undefined);
+  const dialog=page.locator('#talk-padding');
+  const open=async()=>{
+   await page.locator('#part-talk-padding-open').tap();
+   await page.waitForFunction(()=>document.querySelector('#talk-padding-area').textContent.includes('目安'));
+  };
+  const plus=page.getByRole('button',{name:'左の余白を5%増やす'});
+  const amount=dialog.locator('[data-padding-side=left] output');
+  await open();
+  await plus.tap();
+  assert.equal(await amount.textContent(),'5%');
+  await page.getByRole('button',{name:'左の余白を5%減らす'}).tap();
+  assert.equal(await amount.textContent(),'0%');
+  await plus.tap();
+  await page.locator('#talk-padding-cancel').tap();
+  assert.deepEqual(await inspect(),before);
+  await open();
+  assert.equal(await amount.textContent(),'0%');
+  await plus.tap();
+  await page.locator('#talk-padding-save').tap();
+  await dialog.waitFor({state:'hidden'});
+  const after=await inspect();
+  assert.deepEqual(after,{...before,padding:5,revision:before.revision+1});
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

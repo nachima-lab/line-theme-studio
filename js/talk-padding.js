@@ -59,7 +59,7 @@ export function averageEdgeColor(image){
 }
 
 export function resetTalkFrames(settings){
- const {talkFrames,...rest}=settings;
+ const {talkFrames,...rest}=settings??{};
  delete rest['i_22.png'];
  delete rest['a_22.png'];
  return rest;

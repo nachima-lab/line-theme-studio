@@ -86,7 +86,7 @@ export function setupTalkPadding(commit){
   const padding=parameters();
   if(!hasChange(padding)||editing.saving)return;
   const settings=resetTalkFrames(editing.settings);
-  if(Object.keys(settings).length!==Object.keys(editing.settings).length&&
+  if(Object.keys(settings).length!==Object.keys(editing.settings??{}).length&&
      !confirm('余白を変更すると、トーク背景のiOS・Android用の切り出し調整が初期位置に戻ります。保存しますか？'))return;
   editing.saving=true;
   fields.disabled=true;
