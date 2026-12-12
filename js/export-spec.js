@@ -42,8 +42,8 @@ export const ICON_BOXES={128:{x:10,y:10,width:108,height:130},80:{x:6,y:6,width:
 const iconSlots=[...new Set(icons.map(spec=>spec.slot))];
 const clamp=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
 export function readIconSettings(value){
- const standard={scale:clamp(value?.scale,50,200,100),dx:clamp(value?.dx,-40,40,0),dy:clamp(value?.dy,-40,40,0)};
- for(const [key,min,max] of [['gScale',50,200],['gdx',-40,40],['gdy',-40,40]]){
+ const standard={scale:clamp(value?.scale,50,400,100),dx:clamp(value?.dx,-40,40,0),dy:clamp(value?.dy,-40,40,0)};
+ for(const [key,min,max] of [['gScale',50,400],['gdx',-40,40],['gdy',-40,40]]){
   if(Number.isFinite(value?.[key]))standard[key]=clamp(value[key],min,max);
  }
  return standard;
@@ -53,6 +53,11 @@ export function iconPlacement(spec,settings){
  return spec.width===80
   ?{scale:gScale??scale,dx:gdx??Math.round(dx*68/108),dy:gdy??Math.round(dy*44/130)}
   :{scale,dx,dy};
+}
+export function iconDrawRect(box,width,height,{scale,dx,dy}){
+ const ratio=Math.min(box.width/width,box.height/height)*scale/100;
+ const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
+ return {x:Math.round(box.x+(box.width-w)/2+dx),y:Math.round(box.y+(box.height-h)/2+dy),width:w,height:h};
 }
 export function readAdjustments(value){
  const clean=Object.fromEntries(ADJUSTMENTS.flatMap(({key,min,max})=>{

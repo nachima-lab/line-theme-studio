@@ -97,7 +97,7 @@ test('トーク背景の余白と表示範囲を確認し、原画を保持し�
   assert.equal(after.padding.left,410);
   assert.equal(after.padding.right,102);
   await page.locator('#part-talk-framing-open').click();
-  await page.getByText('緑枠は全OS共通の表示目安',{exact:false}).first().waitFor();
+  await page.waitForFunction(()=>document.getElementById('talk-framing-quality').textContent.includes('リサイズ'));
   const outlinePixels=await page.locator('#talk-framing-source').evaluate(el=>{
    const pixels=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
    const colors=new Set();

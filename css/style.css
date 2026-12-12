@@ -420,3 +420,10 @@ button.profile-image:disabled {cursor:default}
 #icon-comparison-rows h3 {grid-column:1/-1;margin:0}
 #icon-comparison-rows figure {margin:0;display:grid;gap:4px;justify-items:start;min-width:0;overflow-wrap:anywhere}
 #icon-comparison-rows img {max-width:100%;height:auto;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}
+
+#icon-autoplace-dialog {width:min(94vw,680px);max-height:90dvh;overflow:auto}
+#icon-autoplace-dialog button,#icon-autoplace-dialog label {min-height:44px}
+#icon-autoplace-dialog fieldset {min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:6px;margin-block:8px}
+#icon-autoplace-dialog label {min-width:0;padding:6px;border:1px solid #ccc;display:grid;align-content:start;justify-items:start;gap:4px}
+#icon-autoplace-dialog label:has(:checked) {border-color:#176631;background:#edf8ee}
+#icon-autoplace-dialog img {max-width:100%;height:auto;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}

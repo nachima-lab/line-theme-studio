@@ -205,3 +205,60 @@ test('メニュー全体への移動と提出PNGの自動選択を制作画面�
   assert.equal(await revision(),before);
  }finally{await browser.close();}
 });
+
+test('自動配置の候補を比較し、やめると無変更で確定後は微調整できる',async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:700}});
+  const $=id=>page.locator('#'+id);
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存が有効です');
+  await page.goto(process.env.TEST_URL??'http://127.0.0.1:8930/');
+  await ready();
+  await page.evaluate(async()=>{
+   const {loadCollection,saveCollection}=await import('./js/store.js');
+   const {collection,revision}=await loadCollection(['beige_01']);
+   const project=collection.projects[0];
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#1766b3';ctx.fillRect(93,40,70,178);
+   project.images['menu-call-off']={name:'off.png',blob:await new Promise(resolve=>canvas.toBlob(resolve))};
+   ctx.fillRect(160,52,55,50);
+   project.images['menu-call-on']={name:'on.png',blob:await new Promise(resolve=>canvas.toBlob(resolve))};
+   await saveCollection(collection,revision);
+  });
+  await page.reload();
+  await ready();
+  const read=()=>page.evaluate(async()=>{
+   const {loadCollection}=await import('./js/store.js');
+   const {revision,collection}=await loadCollection(['beige_01']);
+   return [revision,collection.projects[0].exportSettings.iconSettings];
+  });
+  const before=await read();
+  await $('workflow-create').click();
+  await page.locator('.menu-assets > summary').click();
+  await page.locator('[data-slot="menu-call-on"] .part-open').click();
+  const dialog=$('icon-autoplace-dialog');
+  const open=async()=>{
+   await $('icon-autoplace').click();
+   await page.waitForFunction(()=>!document.getElementById('icon-autoplace-apply').disabled);
+   assert.equal(await dialog.locator('img').count(),8);
+   assert.ok(await dialog.locator('text=下部が切れます').count());
+  };
+  await open();
+  assert.deepEqual(await read(),before);
+  await $('icon-autoplace-cancel').click();
+  assert.deepEqual(await read(),before);
+  await open();
+  await dialog.locator('input[name="placement-i_08_g.png"][value="a"]').check();
+  await $('icon-autoplace-apply').click();
+  await dialog.waitFor({state:'hidden'});
+  const after=await read();
+  assert.equal(after[0],before[0]+1);
+  for(const slot of ['menu-call-off','menu-call-on'])assert.ok(after[1][slot].gScale>0);
+  await page.locator('[data-icon-action="dx:2"]').click();
+  await page.waitForFunction(()=>document.getElementById('icon-status').textContent==='保存しました。');
+  const moved=await read();
+  assert.equal(moved[1]['menu-call-on'].dx,after[1]['menu-call-on'].dx+2);
+  assert.deepEqual(moved[1]['menu-call-off'],after[1]['menu-call-off']);
+ }finally{await browser.close();}
+});

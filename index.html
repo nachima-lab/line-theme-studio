@@ -441,6 +441,15 @@
   <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel">キャンセル</button></div>
  </div>
 </dialog>
+<dialog id="icon-autoplace-dialog" aria-labelledby="icon-autoplace-heading">
+ <h2 id="icon-autoplace-heading">メニューアイコンの自動配置</h2>
+ <div id="icon-autoplace-groups"></div>
+ <p id="icon-autoplace-status" role="status"></p>
+ <div class="production-controls">
+  <button type="button" id="icon-autoplace-cancel" autofocus>やめる</button>
+  <button type="button" id="icon-autoplace-apply" disabled>この配置にする</button>
+ </div>
+</dialog>
 <dialog id="icon-comparison" aria-labelledby="icon-comparison-heading">
  <h2 id="icon-comparison-heading"></h2>
  <p>方式を切り替えると提出用画像の見え方が変わります。</p>
@@ -514,6 +523,7 @@
   <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
   <div id="part-image-card"></div>
   <section id="icon-editor" hidden aria-labelledby="icon-editor-title">
+   <button type="button" id="icon-autoplace">自動配置</button>
    <h4 id="icon-editor-title">メニューアイコンの提出位置・倍率</h4>
    <label>画像 <select id="icon-slot"></select></label>
    <label>端末 <select id="icon-platform"><option value="ios">iOS 26未満</option><option value="android">Android</option><option value="ios26">iOS 26以降</option></select></label>
