@@ -72,9 +72,15 @@ const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
 const renderDerivation=setupStateDerivation(IMAGE_SLOTS,commitDesign);
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
-const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage});
+const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
+ openMenuPreview(slot,os){
+  selectPreviewTab('menu');
+  extraPreviews.showMenuIcon(slot,os);
+  productionList.selectPreview('menu',slot);
+  openStage('check');
+ }});
 const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById});
-setupPreviewTabs(tab=>{
+const selectPreviewTab=setupPreviewTabs(tab=>{
  extraPreviews.select(tab);
  productionList.selectPreview(tab);
 });

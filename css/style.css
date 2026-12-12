@@ -294,6 +294,9 @@ button.profile-image:disabled {cursor:default}
 .menu-preview-items img {position:absolute;inset:0;z-index:1}
 .menu-preview-items .preview-placeholder {position:absolute;width:84.375%;height:auto;aspect-ratio:1}
 .preview-box-icons .menu-preview-items .preview-placeholder {width:84.375%;aspect-ratio:108/130;border-radius:0}
+.menu-on-label {visibility:hidden;position:relative;font-size:9px;font-weight:700}
+.menu-preview-items button[aria-pressed=true] .menu-on-label {visibility:visible}
+#icon-open-menu-preview {min-height:44px}
 .menu-label {position:relative;z-index:2;font-size:9px;margin-top:-.8em;padding-bottom:3px}
 .preview-menu-badge {position:absolute;z-index:3;top:32.7%;right:16.4%;width:25.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#a3333a;color:white;font-size:9px}
 .preview-ios26-menu {box-shadow:0 2px 8px #37281b26}

@@ -134,3 +134,74 @@ test('従来の点線円は各OSの画像幅に収まり、箱方式の調整と
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  }finally{await browser.close();}
 });
+
+test('メニュー全体への移動と提出PNGの自動選択を制作画面から使える',async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:700}});
+  const $=id=>page.locator('#'+id);
+  const base=process.env.TEST_URL??'http://127.0.0.1:8930/';
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#save-status').textContent==='自動保存が有効です');
+  await page.goto(base);
+  await ready();
+  await page.evaluate(async()=>{
+   const {loadCollection,saveCollection}=await import('./js/store.js');
+   const {collection,revision}=await loadCollection(['beige_01']);
+   const project=collection.projects[0];
+   const canvas=document.createElement('canvas');
+   canvas.width=80;canvas.height=80;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#963400';ctx.fillRect(0,0,80,80);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+   for(const state of ['on','off'])project.images['menu-call-'+state]={name:state+'.png',blob};
+   await saveCollection(collection,revision);
+  });
+  await page.reload();
+  await ready();
+  const revision=()=>page.evaluate(async()=>{
+   const {loadCollection}=await import('./js/store.js');
+   return (await loadCollection(['beige_01'])).revision;
+  });
+  const before=await revision();
+  await $('workflow-create').click();
+  await page.locator('.menu-assets > summary').click();
+  await page.locator('[data-slot="menu-call-off"] .part-open').click();
+  const output=$('part-submission').locator('select');
+  await $('icon-platform').selectOption('ios26');
+  assert.equal(await output.inputValue(),'i_07_g.png');
+  await $('icon-slot').selectOption('menu-call-on');
+  assert.equal(await output.inputValue(),'i_08_g.png');
+  await output.selectOption('i_07.png');
+  assert.equal(await output.inputValue(),'i_07.png');
+  await $('icon-open-menu-preview').click();
+  assert.equal(await $('workflow-check').getAttribute('aria-selected'),'true');
+  assert.equal(await $('tab-menu').getAttribute('aria-selected'),'true');
+  assert.equal(await $('preview-menu-example').inputValue(),'calls');
+  assert.equal(await $('preview-platform').inputValue(),'ios26');
+  assert.equal(await $('preview-source-slot').inputValue(),'menu-call-on');
+  const menu=$('menu-preview-items');
+  const call=menu.getByRole('button',{name:/通話/});
+  const talk=menu.getByRole('button',{name:/トーク/});
+  assert.equal(await call.getAttribute('aria-pressed'),'true');
+  assert.equal(await call.locator('.menu-on-label').isVisible(),true);
+  const badge=call.locator('.preview-menu-badge');
+  assert.equal(await badge.textContent(),'3');
+  assert.equal(await badge.isVisible(),true);
+  await $('preview-menu-badges').uncheck();
+  assert.equal(await badge.isVisible(),false);
+  await $('preview-menu-badges').check();
+  await talk.click();
+  assert.equal(await call.locator('.menu-on-label').isVisible(),false);
+  assert.equal(await talk.locator('.menu-on-label').isVisible(),true);
+  assert.equal(await menu.locator('[aria-pressed=true]').count(),1);
+  await talk.click();
+  assert.equal(await menu.locator('[aria-pressed=true]').count(),0);
+  await $('preview-source-jump').click();
+  assert.equal(await $('workflow-create').getAttribute('aria-selected'),'true');
+  assert.equal(await $('icon-slot').inputValue(),'menu-call-on');
+  await $('icon-open-menu-preview').click();
+  await $('preview-source-jump').click();
+  assert.equal(await $('workflow-create').getAttribute('aria-selected'),'true');
+  assert.equal(await revision(),before);
+ }finally{await browser.close();}
+});

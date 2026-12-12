@@ -4,7 +4,7 @@ import {submissionImageKey,submissionImages} from './submission-images.js';
 
 const variants=OUTPUT_FILES.filter(file=>file.kind==='icon');
 
-export function setupIconEditor(commit){
+export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  const get=id=>document.getElementById('icon-'+id);
  const editor=get('editor'),mode=get('mode'),modeNotice=get('mode-notice'),switchButton=get('switch');
  const slot=get('slot'),platform=get('platform'),image=get('image'),frame=get('frame'),guides=get('guides');
@@ -123,8 +123,14 @@ export function setupIconEditor(commit){
   status.textContent='';
   renderPreview();
  });
- slot.addEventListener('change',renderPreview);
- platform.addEventListener('change',renderPreview);
+ const openPreview=get('open-menu-preview');
+ openPreview.addEventListener('click',()=>openMenuPreview(slot.value,platform.value));
+ function changeOutput(){
+  renderPreview();
+  selectOutput(slot.value,platform.value==='ios26'?80:128);
+ }
+ slot.addEventListener('change',changeOutput);
+ platform.addEventListener('change',changeOutput);
  guides.addEventListener('change',()=>frame.classList.toggle('show-guides',guides.checked));
 
  function closeComparison(){
@@ -207,6 +213,7 @@ export function setupIconEditor(commit){
   const changed=project?.id!==next?.id||pair!==newPair;
   project=next;pair=newPair;
   mode.hidden=!next||!slots.length;
+  openPreview.hidden=mode.hidden;
   editor.hidden=mode.hidden||next.iconMode!=='box';
   if(mode.hidden){clearPreview();return;}
   modeNotice.hidden=next.iconMode==='box';

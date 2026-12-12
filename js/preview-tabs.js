@@ -22,4 +22,5 @@ export function setupPreviewTabs(onSelect){
    tabs[target].focus();
   });
  }
+ return name=>select(tabs.find(tab=>tab.id==='tab-'+name));
 }

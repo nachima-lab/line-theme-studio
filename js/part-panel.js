@@ -10,22 +10,22 @@ import {PART_FIELDS,parseMenuPairSheet,parsePartSheet,validateDesign} from './de
 import {canUseReference,imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
 
 const characterSlot={id:'characterSheet',label:'キャラ表'};
-export function setupPartPanel({slots,activeProject,commit,openStage,nextImage}){
+export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
- const renderIcons=setupIconEditor(commit);
+ const renderIcons=setupIconEditor(commit,{openMenuPreview,selectOutput:(slot,width)=>refreshSubmission(slot,width)});
  const framing=setupBackgroundFraming(commit);
  const padding=setupTalkPadding(commit),paddingButton=get('talk-padding-open');
  paddingButton.addEventListener('click',()=>padding(activeProject()));
  const framingButton=get('talk-framing-open');
  framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
- function refreshSubmission(preferred){
+ function refreshSubmission(preferred,width){
   framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
   paddingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();renderIcons();return;}
   const id=session.slot.id,pair=menuPairId(id);
   const project=activeProject(),targets=pair?[pair+'-off',pair+'-on']:[id];
-  renderSubmission(project,targets,preferred);
+  renderSubmission(project,targets,preferred,width);
   renderIcons(project,pair?targets.map(slotId=>slots.find(item=>item.id===slotId)):[],id);
  }
  const dialog=get('dialog'),editor=get('editor'),workspace=get('workspace'),listScreen=get('list-screen');
@@ -338,7 +338,11 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage})
  function open(slot,opener,restored){
   const project=activeProject();
   if(!project||session?.saving)return;
-  if(isWorkspace()&&session.slot.id===slot.id){get('heading').focus();return;}
+  if(isWorkspace()&&session.slot.id===slot.id){
+   if(document.body.dataset.workflowStage!=='create')openStage('create');
+   get('heading').focus();
+   return;
+  }
   const previous=isWorkspace()?session:restored;
   if(isWorkspace())leaveWorkspace();
   const saved=savedPart(project,slot.id);

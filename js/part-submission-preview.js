@@ -70,7 +70,7 @@ export function setupPartSubmissionPreview(){
  }
 
  picker.addEventListener('change',refresh);
- return function render(current,slots=[],preferred){
+ return function render(current,slots=[],preferred,width){
   const next=OUTPUT_FILES.filter((spec,index)=>slots.includes(spec.slot)&&current?.images[spec.slot]?.blob&&
    (spec.kind!=='passcode'||OUTPUT_FILES.findIndex(file=>file.slot===spec.slot&&file.width===spec.width)===index));
   const previous=picker.value;
@@ -85,7 +85,8 @@ export function setupPartSubmissionPreview(){
    files=next;
   }
   const prior=files.find(file=>file.name===previous);
-  const chosen=(preferred&&prior?.slot!==preferred?files.find(file=>file.slot===preferred):prior)??files[0];
+  const matching=width&&files.find(file=>file.slot===preferred&&file.width===width);
+  const chosen=matching??(preferred&&prior?.slot!==preferred?files.find(file=>file.slot===preferred):prior)??files[0];
   picker.value=chosen?.name??'';
   label.hidden=files.length<2;
   refresh();

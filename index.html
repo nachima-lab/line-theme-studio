@@ -282,14 +282,16 @@
     <div id="menu-preview-items" class="menu-preview-items"></div>
    </div>
   </div>
-  <label class="preview-source-controls"><input type="checkbox" id="preview-menu-badges" checked> 通知バッジを表示</label>
+  <p class="notice">アイコンをタップするとON／OFFが切り替わります。</p>
+  <label class="preview-source-controls"><input type="checkbox" id="preview-menu-badges" aria-describedby="preview-menu-badge-note" checked> 通知バッジを表示</label>
+  <p id="preview-menu-badge-note" class="notice">バッジの位置・数値は参考表示です。実際のLINEでの表示とは異なる場合があります。</p>
   <p id="menu-background-state" class="notice"></p>
   <label class="preview-source-controls">メニューの表示例
    <select id="preview-menu-example">
     <option value="default">制作室の標準表示</option>
     <option value="shopping">公式例：ショッピング・ニュース</option>
     <option value="voom">公式例：VOOM・TODAY</option>
-    <option value="calls">設定例：ニュースを通話に変更</option>
+    <option value="calls">公式例：ニュースを通話に変更</option>
    </select>
   </label>
   <p class="notice">ホームの構成と配色は参考表示です。実際のメニューは利用環境で異なります。各アイコンの原画と加工後のOFF／ONは「直したい画像」から制作画面で確認できます。</p>
@@ -537,6 +539,7 @@
    <button type="button" id="icon-retry" hidden>保存を再試行</button>
    <button type="button" id="icon-discard" hidden>未保存の調整を破棄</button>
   </section>
+  <button type="button" id="icon-open-menu-preview" hidden>メニュー全体で確認する</button>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
    <h4 id="part-submission-heading">提出用PNG</h4>
    <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>

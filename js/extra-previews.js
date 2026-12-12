@@ -137,8 +137,12 @@ export function setupExtraPreviews(){
   glyph.className='preview-glyph';
   const title=document.createElement('span');
   title.className='menu-label';
+  const onLabel=document.createElement('span');
+  onLabel.className='menu-on-label';
+  onLabel.textContent='ON';
+  onLabel.setAttribute('aria-hidden','true');
   const show=sprite(glyph);
-  button.append(glyph,title);
+  button.append(glyph,title,onLabel);
   const badge=homeMenuBadges[feature]?document.createElement('span'):null;
   if(badge){
    badge.className='preview-menu-badge';
@@ -202,7 +206,7 @@ export function setupExtraPreviews(){
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
   for(const {button,show,index,title,badge} of menuButtons){
    const slot=menuSlot(index);
-   if(badge)badge.hidden=!menuBadges.checked||menuExample.value!=='default';
+   if(badge)badge.hidden=!menuBadges.checked;
    const label=slotLabels.get(slot);
    title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
    const on=slot.endsWith('-on');
@@ -318,6 +322,15 @@ export function setupExtraPreviews(){
  }
  return {renderProject,renderSkin,retryFailed,
   select(tab){panel=tab;refresh();},
+  showMenuIcon(slot,os){
+   const feature=slot.replace(/^menu-/,'').replace(/-(off|on)$/,'');
+   platform.value=normalizePreviewOS(os);
+   menuExample.value=feature==='call'?'calls'
+    :['voom','today'].includes(feature)||(feature==='wallet'&&platform.value!=='ios')?'voom'
+    :feature==='apps'&&platform.value==='ios'?'shopping':'default';
+   selectedMenu=feature;
+   refresh();
+  },
   setActive(visible){active=visible;refresh();}
  };
 }
