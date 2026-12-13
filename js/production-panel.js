@@ -2,7 +2,7 @@ import {downloadCharacterSheet} from './character-download.js';
 import {IMAGE_ACCEPT} from './store.js';
 import {makeWorkingPreview} from './image-preview.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
-import {HEX_COLOR,TEMPLATES,templateText} from './production-data.js';
+import {HEX_COLOR,TEMPLATES,referenceSheetPromptLabel,templateText} from './production-data.js';
 import {setupProductionTools} from './production-tools.js';
 
 export function setupProductionPanel({save,setImage}){
@@ -160,6 +160,7 @@ export function setupProductionPanel({save,setImage}){
   if(!next){download.hidden=remove.hidden=true;return;}
   const p=next.production,last=old?.production;
   purpose.value=p.referencePurpose??'character';
+  id('design-character-prompt').textContent=referenceSheetPromptLabel(p);
   if(old?.id!==next.id||last?.colors!==p.colors)renderColors(p.colors);
   if(style.value!==p.style)style.value=p.style;
   if(world.value!==p.world)world.value=p.world;

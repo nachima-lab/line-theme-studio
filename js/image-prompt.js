@@ -61,6 +61,19 @@ export function canUseReference(production,slotId,part){
 
 export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false,menuPair,menuSet}={}){
  const {production:p}=project;
+ if(slot.id==='characterSheet'&&p.referencePurpose==='style'){
+  const details=Object.entries(templateValues(p)).filter(([,value])=>value.trim())
+   .map(([label,value])=>label+'：'+value);
+  const {motifs,notes}=p.design??{};
+  if(motifs?.length)details.push('共通モチーフ：'+quoteMotifs(motifs));
+  if(notes?.trim())details.push('補足・禁止事項：'+notes);
+  return {reference:false,consultation:false,text:[
+   '画風・質感を統一するための参照シートを1枚作成してください。',
+   ['【共通設計】','作品：'+project.name,...details].join('\n'),
+   '作品に合った題材を例に、描線・筆づかい、塗り方・陰影、色彩・配色、素材の質感、モチーフの描写方法が見比べられるようにし、作品全体の統一感を示してください。作例は保存済みの方針に合わせて選び、特定の題材や人物を必須にしないでください。',
+   'このシートは画風・質感の基準です。本番画像では、個別設計で指定されたモチーフ・構図・配置を優先し、シートの題材や構図を無条件に複製しないでください。'
+  ].join('\n\n')};
+ }
  const type=templateForSlot(slot.id);
  const template=key=>TEMPLATES.find(([id])=>id===key);
  const [,typeLabel,initial]=template(type);

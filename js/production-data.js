@@ -8,6 +8,10 @@ export const TEMPLATES=[
  ['passcode','パスコード','小さな正方形に配置する原画。外周の白を透明化できるよう、白い余白を取り、中央の絵柄を明瞭にする。'],
  ['profile','プロフィール','正方形に収める原画。重要な絵柄を中央付近にまとめ、角は補完しやすい背景にする。']
 ];
+export function referenceSheetPromptLabel(production){
+ return production.referencePurpose==='style'?'画風参照シート作成の指示文':'キャラ表作成の指示文';
+}
+
 export const HEX_COLOR=/^#[0-9A-F]{6}$/i;
 
 export function emptyProduction(){

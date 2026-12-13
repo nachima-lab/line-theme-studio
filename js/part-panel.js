@@ -1,3 +1,4 @@
+import {referenceSheetPromptLabel} from './production-data.js';
 import {setupIconEditor} from './icon-editor.js';
 import {setupTalkPadding} from './talk-padding-panel.js';
 import {backgroundFrameField} from './export-spec.js';
@@ -348,9 +349,10 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   const saved=savedPart(project,slot.id);
   session={slot,opener,project,saved,base:baseline(project,slot.id)};
   const character=slot===characterSlot;
+  const needsCharacters=character&&project.production.referencePurpose!=='style'&&!project.production.design?.characters.length;
   const pair=menuPairId(slot.id);
   get('talk-guide').hidden=slot.id!=='talkBackground';
-  get('heading').textContent=character?'キャラ表作成の指示文':pair
+  get('heading').textContent=character?referenceSheetPromptLabel(project.production):pair
    ?slot.label.replace(/ (OFF|ON)$/,'').replace('メニューアイコン ','メニューアイコン｜')+'（OFF／ON）'
    :slot.label+'を作る'+(slot.id==='menuBackground'?'（任意）':'');
   fields.hidden=save.hidden=character;
@@ -364,10 +366,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   offReference.checked=false;
   reference.checked=previous?.project?.id===project.id&&pair&&menuPairId(previous.slot.id)===pair
    ?reference.checked:Boolean(project.production.characterSheet);
-  if(character&&!project.production.design?.characters.length){
-   status.textContent='先に準備でキャラクターを含む企画を保存してください。';
-  }
-  if(!character||project.production.design?.characters.length)status.textContent='';
+  status.textContent=needsCharacters?'先に準備でキャラクターを含む企画を保存してください。':'';
   fallback.hidden=true;
   fallback.value='';
   get('import').open=false;
@@ -504,7 +503,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   try{
    const project=activeProject();
    if(project?.id!==session.project.id)throw new Error('対象の作品を開き直してください。');
-   if(session.slot===characterSlot&&!project.production.design?.characters.length){
+   if(session.slot===characterSlot&&project.production.referencePurpose!=='style'&&!project.production.design?.characters.length){
     throw new Error('先に準備でキャラクターを含む企画を保存してください。');
    }
    const revise=mode==='revise';
