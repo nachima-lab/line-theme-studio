@@ -11,9 +11,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
  const selectedKeys=()=>new Set([...review.querySelectorAll('input:checked')].map(box=>box.value));
  const slotIds=slots.map(slot=>slot.id);
  let project,proposal,editDirty=false;
- const advice=`# LINE着せかえ企画相談文（改訂版ドラフト 2026-12-13）
-
-LINE着せかえの企画を一緒に考えてください。
+ const advice=`LINE着せかえの企画を一緒に考えてください。
 
 決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。
 
