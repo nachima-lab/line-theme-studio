@@ -45,6 +45,12 @@ test('メニュー背景の旧位置、補間拡大なしの枠、確定と復�
   assert.equal(await find('talk-framing-file-label').isVisible(),false);
   assert.equal(await find('talk-framing-os-label').isVisible(),false);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+  assert.match(await find('talk-framing-menu-legend').textContent(),/従来iOS（約43%）.*Android（約48%）/);
+  assert.equal(await find('talk-framing-menu-legend').isVisible(),true);
+  assert.deepEqual(await find('talk-framing-preview').evaluate(canvas=>{
+   const ctx=canvas.getContext('2d');
+   return [0.43,0.48].map(fraction=>Array.from(ctx.getImageData(Math.floor(canvas.width*fraction),2,1,1).data));
+  }),[[255,255,255,255],[255,219,55,255]]);
   const beforePixels=await find('talk-framing-preview').evaluate(canvas=>canvas.toDataURL());
   await find('talk-framing-native').click();
   assert.match(await find('talk-framing-quality').textContent(),/補間拡大なし/);

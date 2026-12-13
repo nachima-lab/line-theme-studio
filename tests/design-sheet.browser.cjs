@@ -24,7 +24,7 @@ test('設計取り込みの差分・競合・原文・v5復元と画像無変更
   await find('design-copy').click();
   await wait(page,'design-status','コピーしました');
   const advice=await page.evaluate(()=>navigator.clipboard.readText());
-  for(const term of ['制作室用にまとめようか？','了承した場合だけ','未決定の内容は勝手に確定せず','取り込みを何度も求めず','"sheetVersion":1']){
+  for(const term of ['制作室用にまとめようか？','了承した場合だけ','7項目それぞれの状態','私の返事を待ってください','取り込みを何度も求めない','"sheetVersion":1']){
    assert.ok(advice.includes(term),term);
   }
   assert.equal(await find('export-backup').isVisible(),false);

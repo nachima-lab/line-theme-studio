@@ -84,7 +84,7 @@ test('浦島太郎の城は保存済み設計を維持し、提出帯の中央�
  const slot=IMAGE_SLOTS.find(({id})=>id==='menuBackground');
  const {text}=imagePrompt(project,slot,{generate:true});
  assert.match(text,/ゆるかわ水彩[\s\S]*#123456|#123456[\s\S]*ゆるかわ水彩/);
- assert.match(text,/竜宮城を画面中央に大きく配置[\s\S]*上から約51〜82%[\s\S]*「画面中央」は提出帯の中央[\s\S]*主役の全体と重要な装飾/);
+ assert.match(text,/竜宮城を画面中央に大きく配置[\s\S]*上から約51〜82%[\s\S]*中央主役型では左4割ほどの中央[\s\S]*主役の全体と重要な装飾/);
  assert.match(text,/既存テンプレートでは原画の中央に配置/);
  assert.match(text,/配置・大きさ・余白.*提出用に残る構図を優先してください。.*画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。$/);
  assert.deepEqual(project,before);
@@ -169,7 +169,7 @@ test('9種類の相談は既存18枠と保存済みの個別設計を使い、�
  const menuSet=IMAGE_SLOTS.filter(({id})=>id.startsWith('menu-')&&id!=='menuBackground');
  const result=imagePrompt(project,menuSet[0],{menuSet});
  assert.equal(result.consultation,true);
- for(const word of ['ケーキ日和','ピンク基調','モンブラン','栗色の縦長シルエット','機能名は原則として画像の登録先','素材本来の自然な色','変更する枠だけ']){
+ for(const word of ['ケーキ日和','ピンク基調','モンブラン','栗色の縦長シルエット','機能名は画像の登録先','素材本来の自然な色','変更する枠だけ','どちらも前提にしない','彩度落としを前提にしない']){
   assert.ok(result.text.includes(word),word);
  }
  const output=parseDesignSheet(result.text.split('\n').at(-1),IMAGE_SLOTS.map(({id})=>id));
@@ -177,7 +177,7 @@ test('9種類の相談は既存18枠と保存済みの個別設計を使い、�
  assert.deepEqual(Object.keys(output.parts),menuSet.map(({id})=>id));
  const on=imagePrompt(project,menuSet.find(({id})=>id==='menu-news-on'),{generate:true}).text;
  assert.match(on,/この枠で使うモチーフ：モンブラン/);
- assert.match(on,/ONを基準画像として先に作り/);
+ assert.match(on,/ONを基準にOFFを派生する取り決めがある場合/);
  assert.doesNotMatch(on,/登録済みのOFF画像を添付/);
  for(const id of ['profilePersonal','passcodeOn']){
   const result=imagePrompt(project,IMAGE_SLOTS.find(slot=>slot.id===id));

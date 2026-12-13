@@ -57,6 +57,7 @@ export function setupExtraPreviews(){
  const talk=document.getElementById('talk-area');
  const menuScroll=menu.parentElement;
  const home=document.getElementById('preview-home-content');
+ const menuAutoplaceGuide=document.getElementById('menu-autoplace-guide');
  const menuState=document.getElementById('menu-background-state');
  const talkNote=document.getElementById('talk-placement-note');
  const talkColorSource=document.getElementById('talk-color-source');
@@ -191,6 +192,7 @@ export function setupExtraPreviews(){
    assets.get('talkBackground')?.error?'提出用画像を表示できません。':
     hasBackground?'提出用画像を読み込み中です。':'トーク背景画像が登録されていません。';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
+  menuAutoplaceGuide.hidden=currentProject?.iconMode!=='box';
   menuState.textContent=ios26?'iOS 26以降の白いタブバーの参考表示です。':currentProject?.images.menuBackground?.blob
    ?'登録したメニュー背景を使用します。'
    :'メニュー背景なし。端末による背景の違いは参考表示です。';

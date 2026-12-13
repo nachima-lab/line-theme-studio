@@ -80,6 +80,22 @@ export function setupBackgroundFraming(commit){
     }
     const dx=preview.width/spec.width,dy=preview.height/spec.height;
     outline(output,visible.x*dx,visible.y*dy,visible.width*dx,visible.height*dy,'#ffdb37');
+   }else if(session.slot==='menuBackground'){
+    const iosEdge=preview.width*0.43,androidEdge=preview.width*0.48;
+    output.save();
+    output.fillStyle='rgba(0,0,0,0.24)';
+    output.fillRect(iosEdge,0,preview.width-iosEdge,preview.height);
+    output.fillRect(androidEdge,0,preview.width-androidEdge,preview.height);
+    output.setLineDash([4,3]);
+    output.lineWidth=2;
+    for(const [x,color] of [[iosEdge,'#fff'],[androidEdge,'#ffdb37']]){
+     output.strokeStyle=color;
+     output.beginPath();
+     output.moveTo(x,0);
+     output.lineTo(x,preview.height);
+     output.stroke();
+    }
+    output.restore();
    }
    const usage=(part,total)=>Math.round(100*part/total);
    range.textContent='切り出し範囲：横'+usage(bounds.x,width)+'〜'+usage(bounds.x+bounds.width,width)+
@@ -213,6 +229,7 @@ export function setupBackgroundFraming(commit){
   file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
   fileLabel.hidden=file.options.length<2;
+  get('menu-legend').hidden=slot!=='menuBackground';
   get('legend').hidden=get('bottom-controls').hidden=get('direction').hidden=slot!=='talkBackground';
   both.checked=false;
   range.textContent='';

@@ -62,6 +62,7 @@ test('従来の点線円は各OSの画像幅に収まり、箱方式の調整と
   });
   await $('workflow-check').click();
   await $('tab-menu').click();
+  assert.equal(await $('menu-autoplace-guide').isVisible(),false);
   const glyph=page.locator('#menu-preview-items .preview-glyph').first();
   for(const [os,ratio] of [['ios',108/128],['android',108/128],['ios26',52/80]]){
    await $('preview-platform').selectOption(os);
@@ -179,6 +180,7 @@ test('メニュー全体への移動と提出PNGの自動選択を制作画面�
   assert.equal(await $('preview-menu-example').inputValue(),'calls');
   assert.equal(await $('preview-platform').inputValue(),'ios26');
   assert.equal(await $('preview-source-slot').inputValue(),'menu-call-on');
+  assert.equal(await $('menu-autoplace-guide').isVisible(),true);
   const menu=$('menu-preview-items');
   const call=menu.getByRole('button',{name:/通話/});
   const talk=menu.getByRole('button',{name:/トーク/});
@@ -239,7 +241,7 @@ test('自動配置の候補を比較し、やめると無変更で確定後は�
   await page.locator('[data-slot="menu-call-on"] .part-open').click();
   const dialog=$('icon-autoplace-dialog');
   const open=async()=>{
-   await $('icon-autoplace').click();
+   await $('icon-autoplace-shortcut').click();
    await page.waitForFunction(()=>!document.getElementById('icon-autoplace-apply').disabled);
    assert.equal(await dialog.locator('img').count(),8);
    assert.ok(await dialog.locator('text=下部が切れます').count());

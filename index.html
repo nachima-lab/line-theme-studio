@@ -286,6 +286,7 @@
   <label class="preview-source-controls"><input type="checkbox" id="preview-menu-badges" aria-describedby="preview-menu-badge-note" checked> 通知バッジを表示</label>
   <p id="preview-menu-badge-note" class="notice">バッジの位置・数値は参考表示です。実際のLINEでの表示とは異なる場合があります。</p>
   <p id="menu-background-state" class="notice"></p>
+  <p id="menu-autoplace-guide" hidden>アイコンの大きさ・位置は「制作」タブのペア画面で「自動配置」から調整できます。</p>
   <label class="preview-source-controls">メニューの表示例
    <select id="preview-menu-example">
     <option value="default">制作室の標準表示</option>
@@ -388,6 +389,7 @@
     <button type="button" id="talk-framing-bottom">下端に揃える</button>
     <label><input type="checkbox" id="talk-framing-both"> iOS・Android両方に適用</label>
    </div>
+   <p id="talk-framing-menu-legend" hidden>提出PNGの左側が表示されます。白線は従来iOS（約43%）、黄色線はAndroid（約48%）の右端の目安です。暗い部分は表示範囲外の目安です。端末によって異なります。</p>
    <p id="talk-framing-legend" hidden>緑枠は全OS共通の表示目安（枠の外はOSにより見える場合があります）。</p>
    <p id="talk-framing-range"></p>
    <details class="talk-framing-details">
@@ -474,6 +476,7 @@
    <p id="icon-mode-notice">この作品は従来の丸い切り取り方式です。</p>
    <button type="button" id="icon-switch"></button>
   </div>
+  <button type="button" id="icon-autoplace-shortcut" hidden>自動配置</button>
   <h3 id="part-pair-options-title">構図の相談・個別設計</h3>
   <div id="part-pair-saved"></div>
   <details id="part-pair-manual"><summary>個別設計を手入力で編集</summary></details>

@@ -11,10 +11,10 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  const slot=get('slot'),platform=get('platform'),image=get('image'),frame=get('frame'),guides=get('guides');
  const status=get('status'),retry=get('retry'),tools=get('tools');
  const comparison=get('comparison'),comparisonRows=get('comparison-rows'),apply=get('comparison-apply');
- const autoplace=setupIconAutoplace(commit),autoButton=get('autoplace');
+ const autoplace=setupIconAutoplace(commit),autoButton=get('autoplace'),autoShortcut=get('autoplace-shortcut');
  let project, pair, currentSlots=[], draft, saving=false, previewId=0, previewUrl, previewKey, previewBlob, comparisonSession;
 
- autoButton.addEventListener('click',()=>autoplace(project,currentSlots));
+ for(const button of [autoButton,autoShortcut])button.addEventListener('click',()=>autoplace(project,currentSlots));
 
  function clearPreview(){
   previewId++;
@@ -36,7 +36,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
   get('discard').hidden=!draft||saving;
   slot.disabled=Boolean(draft);
   switchButton.disabled=Boolean(draft);
-  autoButton.disabled=saving||Boolean(draft);
+  autoShortcut.disabled=autoButton.disabled=saving||Boolean(draft);
   if(!enabled){clearPreview();return;}
   const settings=draft?.settings??project.exportSettings;
   const placement=iconPlacement(spec,settings);
@@ -219,7 +219,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
   project=next;pair=newPair;currentSlots=slots;
   mode.hidden=!next||!slots.length;
   openPreview.hidden=mode.hidden;
-  editor.hidden=mode.hidden||next.iconMode!=='box';
+  autoShortcut.hidden=editor.hidden=mode.hidden||next.iconMode!=='box';
   if(mode.hidden){clearPreview();return;}
   modeNotice.hidden=next.iconMode==='box';
   switchButton.textContent=next.iconMode==='box'?'従来方式に戻す':'新方式の見え方を確認する';

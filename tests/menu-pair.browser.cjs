@@ -81,7 +81,7 @@ test('メニューアイコンの一画面でペア相談・取り込み・生�
   const onPrompt=await copy('part-copy-on');
   assert.match(onPrompt,/コーヒー入り/);
   assert.match(onPrompt,/湯気を追加/);
-  assert.match(onPrompt,/ONを基準画像として先に作り/);
+  assert.match(onPrompt,/ONを基準にOFFを派生する取り決めがある場合/);
   assert.equal(await find('part-off-reference-field').isVisible(),false);
   assert.doesNotMatch(onPrompt,/空のカップ/);
   await upload(off,'#f16622','off.png');
