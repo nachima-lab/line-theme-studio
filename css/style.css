@@ -438,3 +438,6 @@ button.profile-image:disabled {cursor:default}
 #menu-icon-sheet-dialog li {text-align:center;overflow-wrap:anywhere}
 #menu-icon-sheet-dialog .sheet-cell-preview {position:relative;display:block;aspect-ratio:1;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}
 #menu-icon-sheet-dialog .sheet-cell-preview img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+
+.app-update{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:#604a39;text-align:end}
+.app-update button{min-height:44px}

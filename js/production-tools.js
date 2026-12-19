@@ -138,5 +138,6 @@ export function setupProductionTools(setImage){
   kind.closest('details').open=true;
   return true;
  };
+ render.hasPendingEdits=()=>processing||Boolean(draft);
  return render;
 }

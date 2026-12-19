@@ -1,3 +1,4 @@
+import {prepareUpdate,setupAppUpdate} from './app-update.js';
 import {resetTalkFrames} from './talk-padding.js';
 import {backgroundFrameField,CROP_FILES} from './export-spec.js';
 import {setupStateDerivation} from './state-derivation.js';
@@ -542,3 +543,24 @@ importInput.addEventListener('change',()=>{
  });
 });
 init();
+setupAppUpdate({
+ status:document.getElementById('app-update-status'),
+ button:document.getElementById('app-update-button'),
+ prepare:()=>prepareUpdate({
+  isBusy:()=>busy||!collection||renderProduction.hasPendingEdits()||Boolean(document.querySelector(
+   'dialog[open],#icon-discard:not([hidden]),#derive-apply:not([hidden]),'+
+   '#derive-preview:disabled'
+  )),
+  waitForQueues:async()=>{
+   let images,saves;
+   do{
+    images=imageQueue;
+    await images;
+    saves=saveQueue;
+    await saves;
+   }while(images!==imageQueue||saves!==saveQueue);
+  },
+  hasSaveError:()=>dirty||Boolean(saveError),
+  keepDrafts:()=>renderDesign.prepareReload()&&partPanel.prepareReload()
+ })
+});

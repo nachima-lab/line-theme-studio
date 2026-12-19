@@ -31,7 +31,7 @@ export function setupProductionPanel({save,setImage}){
   attach:image=>{thumbnail.replaceChildren(...(image?[image]:[]));thumbnail.hidden=!image;},
   report:message=>{sheetError.textContent=message;sheetError.hidden=!message;}
  });
- let project,selection=0;
+ let project,selection=0,pendingReference;
 
  function update(changes){save({...project.production,...changes});}
 
@@ -130,6 +130,7 @@ export function setupProductionPanel({save,setImage}){
   if(!file)return;
   const request=++selection,current=project;
   if(!IMAGE_ACCEPT.split(',').includes(file.type)){feedback.textContent='対応する画像形式を選んでください。';return;}
+  pendingReference=request;
   try{
    const preview=await makeWorkingPreview(file);
    if(request===selection&&project?.id===current.id){
@@ -137,6 +138,7 @@ export function setupProductionPanel({save,setImage}){
     feedback.textContent='参照シートを登録しました。';
    }
   }catch{if(request===selection)feedback.textContent='参照シートを読み込めませんでした。';}
+  finally{if(pendingReference===request)pendingReference=undefined;}
  });
  remove.addEventListener('click',()=>{
   selection++;
@@ -174,5 +176,6 @@ export function setupProductionPanel({save,setImage}){
  }
  render.retryFailed=characterPreview.retry;
  render.selectSource=tools.selectSource;
+ render.hasPendingEdits=()=>pendingReference===selection||tools.hasPendingEdits();
  return render;
 }

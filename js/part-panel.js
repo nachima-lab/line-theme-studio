@@ -68,7 +68,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
  const baseline=(project,id)=>({part:savedPart(project,id)??null,characters:characterIds(project)});
 
  function keepDraft(){
-  if(!isWorkspace())return;
+  if(!isWorkspace())return true;
   const record={base:session.base,json:importInput.value};
   if(session.edited){
    record.fields=Object.fromEntries([...controls].map(([key,input])=>[key,input.value]));
@@ -95,6 +95,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
    }
    get('saved-values').replaceChildren(...rows);
   }
+  return success;
  }
 
  function updateWorkspace(){
@@ -160,7 +161,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
  }
 
  function rememberView(){
-  if(isWorkspace())writePartState('view',{projectId:session.project.id,slotId:session.slot.id,
+  return !isWorkspace()||writePartState('view',{projectId:session.project.id,slotId:session.slot.id,
    anchorId:session.anchorId,groupOpen:session.groupOpen,offset:session.offset});
  }
  function leaveWorkspace({restorePosition=false}={}){
@@ -611,5 +612,5 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
    framing(activeProject(),id);
   }
  }
- return {init,sync,restore,refreshSubmission,openBackgroundEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ return {init,sync,restore,refreshSubmission,prepareReload:()=>keepDraft()&&rememberView(),openBackgroundEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

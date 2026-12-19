@@ -302,7 +302,7 @@ mainImage（メイン画像）、talkBackground（トーク背景）、menuBackg
   });
  });
 
- return next=>{
+ function render(next){
   section.hidden=!next;
   const switched=next?.id!==project?.id;
   if(switched){
@@ -317,5 +317,7 @@ mainImage（メイン画像）、talkBackground（トーク背景）、menuBackg
   project=next;
   get('character-next').hidden=!next?.production.design?.characters.length;
   if(switched&&input.value.trim())reviewDraft();
- };
+ }
+ render.prepareReload=()=>!editDirty&&storeDraft();
+ return render;
 }
