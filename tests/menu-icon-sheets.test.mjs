@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {clearSheetBackground,sheetCells,sheetPrompt,sheetSlots} from '../js/menu-icon-sheets.js';
+import {centerSheetArtwork,clearSheetBackground,sheetCells,sheetPrompt,sheetSlots} from '../js/menu-icon-sheets.js';
 import {createProject} from '../js/store.js';
 
 test('ON／OFFシートは同じ機能順を使い、個別設計を状態別に出力する',()=>{
@@ -54,4 +54,36 @@ test('外からつながる白を透過し、輪郭内の白い絵柄を保持�
  assert.equal(data[(width+1)*4+3],255);
  const blank=new Uint8ClampedArray(width*height*4).fill(255);
  assert.equal(clearSheetBackground({data:blank,width,height}),false);
+});
+
+test('背景透過後に、半透明の縁や絵柄内の白を保ったまま整数ピクセルで中央へ移す',()=>{
+ const width=9,height=7,data=new Uint8ClampedArray(width*height*4).fill(255);
+ const pixels={data,width,height};
+ for(let y=1;y<=3;y++){
+  for(let x=5;x<=7;x++){
+   if(x!==6||y!==2)data.set([80,40,20,x===5?128:255],(y*width+x)*4);
+  }
+ }
+ assert.equal(clearSheetBackground(pixels),true);
+ const expected=new Uint8ClampedArray(data.length);
+ for(let y=0;y<3;y++){
+  const offset=((1+y)*width+5)*4;
+  expected.set(data.subarray(offset,offset+12),((2+y)*width+3)*4);
+ }
+ centerSheetArtwork(pixels);
+ assert.deepEqual(data,expected);
+ assert.deepEqual([...data.slice((3*width+4)*4,(3*width+5)*4)],[255,255,255,255]);
+ centerSheetArtwork(pixels);
+ assert.deepEqual(data,expected);
+});
+
+test('余白の奇数差を整数に丸め、空のセルを変更しない',()=>{
+ const width=6,height=5,data=new Uint8ClampedArray(width*height*4);
+ const pixels={data,width,height};
+ centerSheetArtwork(pixels);
+ assert.ok(data.every(byte=>byte===0));
+ for(let x=3;x<=5;x++)data.set([40,25,17,255],(4*width+x)*4);
+ centerSheetArtwork(pixels);
+ assert.deepEqual([...data.keys()].filter(index=>index%4===3&&data[index])
+  .map(index=>(index-3)/4),[13,14,15]);
 });

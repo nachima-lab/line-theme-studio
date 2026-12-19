@@ -59,6 +59,32 @@ export function clearSheetBackground(pixels){
  return visible;
 }
 
+export function centerSheetArtwork({data,width,height}){
+ let left=width,top=height,right=-1,bottom=-1;
+ for(let y=0;y<height;y++){
+  for(let x=0;x<width;x++){
+   if(!data[(y*width+x)*4+3])continue;
+   left=Math.min(left,x);
+   right=Math.max(right,x);
+   top=Math.min(top,y);
+   bottom=y;
+  }
+ }
+ if(right<0)return;
+ const artworkWidth=right-left+1,artworkHeight=bottom-top+1;
+ // 整数座標へ移し、半ピクセルの補間を避ける。
+ const targetX=Math.floor((width-artworkWidth)/2);
+ const targetY=Math.floor((height-artworkHeight)/2);
+ if(left===targetX&&top===targetY)return;
+ const centered=new Uint8ClampedArray(data.length);
+ for(let row=0;row<artworkHeight;row++){
+  const sourceStart=((top+row)*width+left)*4;
+  const targetStart=((targetY+row)*width+targetX)*4;
+  centered.set(data.subarray(sourceStart,sourceStart+artworkWidth*4),targetStart);
+ }
+ data.set(centered);
+}
+
 export async function splitIconSheet(blob,state){
  let decoded;
  try{decoded=await loadDecodedImage(blob);}
@@ -76,6 +102,7 @@ export async function splitIconSheet(blob,state){
    ctx.drawImage(image,x,y,width,height,0,0,width,height);
    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
    if(!clearSheetBackground(pixels))throw new Error(label+'のセルに絵柄が見つかりません。');
+   centerSheetArtwork(pixels);
    ctx.putImageData(pixels,0,0);
    const png=await new Promise((resolve,reject)=>canvas.toBlob(
     result=>result?resolve(result):reject(new Error('セルをPNGに変換できませんでした。')),'image/png'));
