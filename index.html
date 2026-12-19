@@ -144,6 +144,7 @@
  </div>
  <details class="menu-assets">
   <summary>メニューアイコン（9種類・各2枚）</summary>
+  <button type="button" id="menu-icon-sheet-open">9組をまとめて作る</button>
   <button type="button" id="menu-set-consult">9種類まとめて相談する文をコピー</button>
   <textarea id="menu-set-copy-text" aria-label="手動でコピーする相談文" readonly hidden></textarea>
   <p id="menu-set-status" role="status"></p>
@@ -442,6 +443,29 @@
   </div>
   <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel">キャンセル</button></div>
  </div>
+</dialog>
+<dialog id="menu-icon-sheet-dialog" aria-labelledby="menu-icon-sheet-heading">
+ <h2 id="menu-icon-sheet-heading">メニューアイコン9組をまとめて作る</h2>
+ <p>指示文をコピーし、ChatGPTで作った正方形のシートを選んでください。色味落とし方式の場合は、ONシートの登録後に既存の一括派生を使えます。</p>
+ <fieldset data-sheet-state="on">
+  <legend>ONシート</legend>
+  <label>ON用の生成指示文<textarea rows="5" readonly></textarea></label>
+  <button type="button">ON用の指示文をコピー</button>
+  <label>ONシート画像を選ぶ <input type="file"></label>
+  <output aria-live="polite"></output>
+  <ol aria-label="ONの割り当てプレビュー"></ol>
+ </fieldset>
+ <fieldset data-sheet-state="off">
+  <legend>OFFシート</legend>
+  <label>OFF用の生成指示文<textarea rows="5" readonly></textarea></label>
+  <button type="button">OFF用の指示文をコピー</button>
+  <label>OFFシート画像を選ぶ <input type="file"></label>
+  <output aria-live="polite"></output>
+  <ol aria-label="OFFの割り当てプレビュー"></ol>
+ </fieldset>
+ <p role="status"></p>
+ <button type="button" id="menu-icon-sheet-apply" disabled>確認した画像を登録</button>
+ <button type="button" id="menu-icon-sheet-cancel">キャンセル</button>
 </dialog>
 <dialog id="icon-autoplace-dialog" aria-labelledby="icon-autoplace-heading">
  <h2 id="icon-autoplace-heading">メニューアイコンの自動配置</h2>

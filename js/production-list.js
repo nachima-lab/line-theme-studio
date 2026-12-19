@@ -1,3 +1,4 @@
+import {setupMenuIconSheetPanel} from './menu-icon-sheet-panel.js';
 import {hasPartDesign,imagePrompt} from './image-prompt.js';
 import {IMAGE_SLOTS} from './store.js';
 
@@ -20,7 +21,7 @@ export function nextImage(project,exclude){
  return first;
 }
 
-export function setupProductionList({selectTool,toggleRedo,openPart}){
+export function setupProductionList({selectTool,toggleRedo,openPart,commitMenuSheets}){
  const cards=new Map();
  const recommendation=document.getElementById('production-recommendation');
  const jump=document.getElementById('production-recommendation-jump');
@@ -28,6 +29,9 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
  const previewJump=document.getElementById('preview-source-jump');
  let suggested,currentProject;
  const menuSlots=IMAGE_SLOTS.filter(slot=>menuPairId(slot.id));
+ const openSheets=setupMenuIconSheetPanel(commitMenuSheets);
+ const sheetButton=document.getElementById('menu-icon-sheet-open');
+ sheetButton.addEventListener('click',()=>openSheets(currentProject));
  const menuConsult=document.getElementById('menu-set-consult');
  const menuStatus=document.getElementById('menu-set-status');
  const menuFallback=document.getElementById('menu-set-copy-text');
@@ -99,7 +103,7 @@ export function setupProductionList({selectTool,toggleRedo,openPart}){
    menuFallback.value=menuStatus.textContent='';
   }
   currentProject=project;
-  menuConsult.disabled=!project;
+  menuConsult.disabled=sheetButton.disabled=!project;
   suggested=project?nextImage(project):undefined;
   recommendation.textContent=suggested
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')

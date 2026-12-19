@@ -79,7 +79,7 @@ const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDes
   productionList.selectPreview('menu',slot);
   openStage('check');
  }});
-const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById});
+const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
 const selectPreviewTab=setupPreviewTabs(tab=>{
  extraPreviews.select(tab);
  productionList.selectPreview(tab);
@@ -248,9 +248,7 @@ function selectTool(id,method){
  tools.scrollIntoView({block:'start'});
 }
 
-function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
- pendingImages.delete(slotId);
- const project=activeProject();
+function imageChanges(project,slotId,item,{rememberOriginal=false,replacement=false}={}){
  const images={...project.images};
  const undo={...project.production.undo};
  if(rememberOriginal&&images[slotId])undo[slotId]=images[slotId];
@@ -280,10 +278,26 @@ function setImage(slotId,item,{rememberOriginal=false,replacement=false}={}){
    for(const key of keys)delete changes.exportSettings[key];
   }
  }
- updateProject(changes);
+ return changes;
+}
+
+function setImage(slotId,item,options){
+ pendingImages.delete(slotId);
+ updateProject(imageChanges(activeProject(),slotId,item,options));
  if(item)partPanel.refreshSubmission(slotId);
  if(slotId==='talkBackground')showBackground();
  else renderAssetSlot(slotId);
+}
+
+function commitMenuSheets(original,entries,complete){
+ commitDesign(original.id,current=>{
+  if(entries.some(([id])=>current.images[id]?.blob!==original.images[id]?.blob)){
+   throw new Error('対象の画像が更新されました。画面を開き直してください。');
+  }
+  return entries.reduce((project,[id,image])=>({
+   ...project,...imageChanges(project,id,image,{replacement:true})
+  }),current);
+ },complete);
 }
 
 function selectImage(slotId,fileInput){
