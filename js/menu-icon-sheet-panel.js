@@ -63,10 +63,12 @@ export function setupMenuIconSheetPanel(commit){
     const images=await splitIconSheet(file,state);
     if(session!==current||current.pending.get(state)!==request)return;
     for(const [id,image] of images){
-     const item=document.createElement('li'),img=document.createElement('img');
+     const item=document.createElement('li'),frame=document.createElement('span'),img=document.createElement('img');
+     frame.className='sheet-cell-preview';
      img.src=URL.createObjectURL(image.preview??image.blob);
      img.alt='';
-     item.append(img,labels.get(id));
+     frame.append(img);
+     item.append(frame,labels.get(id));
      preview.append(item);
     }
     current.staged.set(state,images);
