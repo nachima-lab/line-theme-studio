@@ -87,3 +87,26 @@ test('余白の奇数差を整数に丸め、空のセルを変更しない',()=
  assert.deepEqual([...data.keys()].filter(index=>index%4===3&&data[index])
   .map(index=>(index-3)/4),[13,14,15]);
 });
+
+test('1179pxシートの列・段ごとのずれを393pxセル9枠で補正する',()=>{
+ const offsetsX=[20,0,-21],offsetsY=[22,0,-20];
+ const artworkSize=315,centeredStart=(393-artworkSize)/2;
+ for(const [index,cell] of sheetCells(1179).entries()){
+  const {width,height}=cell;
+  assert.equal(width,393);
+  assert.equal(height,393);
+  const pixels={width,height,data:new Uint8ClampedArray(width*height*4)};
+  const left=centeredStart+offsetsX[index%3];
+  const top=centeredStart+offsetsY[Math.floor(index/3)];
+  for(let y=top;y<top+artworkSize;y++){
+   for(let x=left;x<left+artworkSize;x++)pixels.data[(y*width+x)*4+3]=255;
+  }
+  centerSheetArtwork(pixels);
+  for(let y=0;y<height;y++){
+   for(let x=0;x<width;x++){
+    const inside=x>=centeredStart&&x<centeredStart+artworkSize&&y>=centeredStart&&y<centeredStart+artworkSize;
+    assert.equal(pixels.data[(y*width+x)*4+3],inside?255:0);
+   }
+  }
+ }
+});
