@@ -1,3 +1,5 @@
+import {setupThemeSheetPanel} from './theme-sheet-panel.js';
+import {themeProject} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
@@ -92,6 +94,13 @@ const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign
   document.querySelector('.menu-assets').open=true;
   document.getElementById('menu-icon-sheet-open').click();
  }});
+const themeSheet=setupThemeSheetPanel({
+ commit:registerThemeSheet,
+ async checkProject(id){
+  if(collection?.activeId!==id)await changeCollection(()=>defineCollection(collection.projects,id));
+  if(collection?.activeId===id)openStage('check');
+ }
+});
 const selectPreviewTab=setupPreviewTabs(tab=>{
  extraPreviews.select(tab);
  productionList.selectPreview(tab);
@@ -320,6 +329,36 @@ function commitMenuSheets(original,entries,complete){
  },complete);
 }
 
+async function registerThemeSheet(draft,before){
+ let failure,success=false;
+ await runOperation('着せかえシートを登録中…',async()=>{
+  try{
+   if(saveError)throw saveError;
+   const existing=collection.projects.find(project=>project.id===draft.id);
+   if(existing!==before||draft.existing&&!existing)throw new Error('登録先の作品が変わりました。開き直してください。');
+   let updated=themeProject(draft,existing);
+   if(existing)updated=resetVariantPalette(existing,updated);
+   const entries=Object.entries(draft.items);
+   entries.sort(([a],[b])=>Number(a.endsWith('-on'))-Number(b.endsWith('-on')));
+   for(const [id,image] of entries)updated={...updated,...imageChanges(updated,id,image,{replacement:true,imported:true})};
+   if(updated.colorVariant&&updated.production.design?.menuIconMode==='derived'){
+    const imported=new Set(entries.map(([id])=>id));
+    for(const [id,image] of entries){
+     const on=id.replace(/-off$/,'-on');
+     if(id.startsWith('menu-')&&on!==id&&imported.has(on)){
+      updated={...updated,...variantImageProgress(updated,[[id,image]],{derivedFrom:on})};
+     }
+    }
+   }
+   const projects=existing?collection.projects.map(project=>project===existing?updated:project):[...collection.projects,updated];
+   await commitCollection(defineCollection(projects,updated.id));
+   success=true;
+   return '着せかえシートを登録しました';
+  }catch(error){failure=error;throw error;}
+ });
+ if(!success)throw failure??new Error('作品の保存が終わってから再度お試しください。');
+}
+
 function selectImage(slotId,fileInput){
  const file=fileInput.files?.[0];
  fileInput.value='';
@@ -457,6 +496,7 @@ function renderCollection(){
  renderSales(project,skins.find(s=>s.id===project?.skinId)?.displayName);
  showBackground();
  for(const slotId of assetViews.keys())renderAssetSlot(slotId);
+ themeSheet.render(collection.projects);
 }
 
 async function init(){
@@ -485,6 +525,7 @@ async function init(){
   openStage.restore(()=>partPanel.restore(activeProject()));
   newButton.disabled=exportButton.disabled=chooseBackup.disabled=false;
   status('自動保存が有効です');
+  void themeSheet.init(collection.projects);
  }catch(error){
   const message=document.getElementById('load-error');
   message.hidden=false;
@@ -584,7 +625,7 @@ setupAppUpdate({
  status:document.getElementById('app-update-status'),
  button:document.getElementById('app-update-button'),
  prepare:()=>prepareUpdate({
-  isBusy:()=>busy||!collection||renderProduction.hasPendingEdits()||Boolean(document.querySelector(
+  isBusy:()=>busy||!collection||themeSheet.hasPendingWork()||renderProduction.hasPendingEdits()||Boolean(document.querySelector(
    'dialog[open],#icon-discard:not([hidden]),#derive-apply:not([hidden]),'+
    '#derive-preview:disabled'
   )),

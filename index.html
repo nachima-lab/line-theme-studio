@@ -24,6 +24,7 @@
 <div class="workflow-bar"><div class="workflow-tabs" role="tablist" aria-label="制作工程">
  <button type="button" role="tab" id="workflow-prepare" aria-controls="workflow-panel-prepare" aria-selected="true" tabindex="0">準備</button>
  <button type="button" role="tab" id="workflow-create" aria-controls="workflow-panel-create" aria-selected="false" tabindex="-1">制作</button>
+ <button type="button" role="tab" id="workflow-sheet" aria-controls="workflow-panel-sheet" aria-selected="false" tabindex="-1">着せかえシート</button>
  <button type="button" role="tab" id="workflow-check" aria-controls="workflow-panel-check" aria-selected="false" tabindex="-1">確認</button>
  <button type="button" role="tab" id="workflow-apply" aria-controls="workflow-panel-apply" aria-selected="false" tabindex="-1">申請</button>
 </div></div>
@@ -215,6 +216,25 @@
   <img id="production-draft" alt="加工後の下書き" hidden>
  </details>
 </section></div>
+<div class="workflow-panel" id="workflow-panel-sheet" role="tabpanel" aria-labelledby="workflow-sheet" hidden>
+ <section id="theme-sheet-section">
+  <h2>着せかえシート</h2>
+  <button id="theme-sheet-consult" type="button">相談文をコピー</button>
+  <details id="theme-sheet-planning">
+   <summary>設計JSONを取り込む</summary>
+   <label>ChatGPTの回答 <textarea id="theme-sheet-json" rows="5"></textarea></label>
+   <button id="theme-sheet-import" type="button">設計JSONを取り込む</button>
+  </details>
+  <p id="theme-sheet-target"></p>
+  <div id="theme-sheet-groups"></div>
+  <button id="theme-sheet-register" type="button" hidden>作品へ一括登録</button>
+  <button id="theme-sheet-cancel" type="button" hidden>シート作業を取り消す</button>
+  <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
+  <p id="theme-sheet-status" role="status"></p>
+  <h3>過去作品</h3>
+  <ul id="theme-sheet-history"></ul>
+ </section>
+</div>
 <div class="workflow-panel" id="workflow-panel-check" role="tabpanel" aria-labelledby="workflow-check" hidden>
 <section class="preview-section" hidden aria-label="画面プレビュー">
  <h2>着せかえの見た目</h2>

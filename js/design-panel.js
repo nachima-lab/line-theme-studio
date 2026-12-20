@@ -1,17 +1,7 @@
 import {readPartState,writePartState} from './part-workspace-state.js';
 import {MENU_ICON_MODE_GUIDANCE, MENU_ICON_MODES, parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
 
-export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
- const get=id=>document.getElementById('design-'+id);
- const section=get('panel'),input=get('input'),review=get('review'),status=get('status');
- const apply=get('apply'),list=get('differences'),original=get('original');
- const additions=get('addition-list'),overview=get('overview');
- const check=get('preview');
- const draftKey=id=>'planning:'+id;
- const selectedKeys=()=>new Set([...review.querySelectorAll('input:checked')].map(box=>box.value));
- const slotIds=slots.map(slot=>slot.id);
- let project,proposal,editDirty=false;
- const advice=`LINE着せかえの企画を一緒に考えてください。
+export const DESIGN_CONSULTATION=`LINE着せかえの企画を一緒に考えてください。
 
 決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。
 
@@ -89,6 +79,18 @@ mainImage（メイン画像）、talkBackground（トーク背景）、menuBackg
 
 保存後に、必要に応じてキャラクター参照表や各画像の個別設計・生成へ進んでください。
 `;
+
+export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
+ const get=id=>document.getElementById('design-'+id);
+ const section=get('panel'),input=get('input'),review=get('review'),status=get('status');
+ const apply=get('apply'),list=get('differences'),original=get('original');
+ const additions=get('addition-list'),overview=get('overview');
+ const check=get('preview');
+ const draftKey=id=>'planning:'+id;
+ const selectedKeys=()=>new Set([...review.querySelectorAll('input:checked')].map(box=>box.value));
+ const slotIds=slots.map(slot=>slot.id);
+ let project,proposal,editDirty=false;
+
  get('character-next').addEventListener('click',()=>{
   document.getElementById('character-reference').open=true;
  });
@@ -127,7 +129,7 @@ mainImage（メイン画像）、talkBackground（トーク背景）、menuBackg
    status.textContent='選択した'+label+'を手動でコピーしてください。';
   }
  }
- get('copy').addEventListener('click',()=>copyText(advice,'相談開始文'));
+ get('copy').addEventListener('click',()=>copyText(DESIGN_CONSULTATION,'相談開始文'));
  get('copy-current').addEventListener('click',()=>{
   get('copy-text').hidden=true;
   if(!project)return;
