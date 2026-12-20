@@ -68,7 +68,7 @@ export async function exportZip(collection,skinIds,{omitted=[]}={}){
    else throw new Error('余白付きのトーク背景をバックアップできません。');
   }
   projects.push({id,name,skinId,iconMode,exportSettings,
-   ...(colorVariant?{colorVariant:{replaced:colorVariant.replaced.filter(id=>verifiedSlots.has(id))}}:{}),sales,talkBackgroundColor,talkPadding:padding,images:packed,production:{...production,undo,
+   ...(colorVariant?{colorVariant:{...colorVariant,replaced:colorVariant.replaced.filter(id=>verifiedSlots.has(id))}}:{}),sales,talkBackgroundColor,talkPadding:padding,images:packed,production:{...production,undo,
    characterSheet:sheetBlob?pack(sheetBlob,sheet.name,'references/'+index+'/character-sheet'):null}});
  }
  const meta={...clean,version:BACKUP_VERSION,format:FORMAT,exportedAt:new Date().toISOString(),projects};

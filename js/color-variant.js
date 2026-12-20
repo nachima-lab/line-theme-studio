@@ -4,12 +4,21 @@ export function validateColorVariant(value,slotIds,images){
  if(!value||!Array.isArray(value.replaced)||value.replaced.some(id=>!slotIds.includes(id))){
   throw new Error('色違いの進捗データが正しくありません。');
  }
- return {replaced:[...new Set(value.replaced)].filter(id=>images[id]?.blob)};
+ const {paletteMap}=value;
+ if(paletteMap!==undefined&&(!Array.isArray(paletteMap)||paletteMap.length>8||
+   paletteMap.some(pair=>!Array.isArray(pair)||pair.length!==2||pair.some(hex=>typeof hex!=='string'||!HEX_COLOR.test(hex))))){
+  throw new Error('色違いの固定色対応が正しくありません。');
+ }
+ return {replaced:[...new Set(value.replaced)].filter(id=>images[id]?.blob),
+  ...(paletteMap===undefined?{}:{paletteMap})};
 }
 
 export function resetVariantPalette(previous,next){
  if(!next.colorVariant||JSON.stringify(previous.production.colors)===JSON.stringify(next.production.colors))return next;
- return {...next,colorVariant:{replaced:[]}};
+ const {paletteMap,...progress}=next.colorVariant;
+ // 設定画面以外で固定色が変わったときは、古い対応表を再利用しない。
+ return {...next,colorVariant:{...progress,replaced:[],
+  ...(paletteMap!==previous.colorVariant?.paletteMap&&paletteMap!==undefined?{paletteMap}:{})}};
 }
 
 export function variantImageProgress(project,entries,{imported=false,derivedFrom}={}){
@@ -24,7 +33,7 @@ export function variantImageProgress(project,entries,{imported=false,derivedFrom
    replaced.delete(id.replace(/-on$/,'-off'));
   }
  }
- return {colorVariant:{replaced:[...replaced]}};
+ return {colorVariant:{...project.colorVariant,replaced:[...replaced]}};
 }
 
 export function variantMissing(project,slots){
@@ -83,5 +92,7 @@ export function configureColorVariant(project,{name,colors,edits=new Map(),final
   target[path.at(-1)]=finalEdits.has(JSON.stringify(path))?text:text.replace(/(?<![A-Za-z0-9_])#[0-9a-f]{6}(?![A-Za-z0-9_])/gi,
    hex=>replacements.get(hex.toUpperCase())??hex);
  }
- return resetVariantPalette(project,{...project,name:name.trim(),production});
+ const changed=JSON.stringify(original.colors)!==JSON.stringify(production.colors);
+ const colorVariant=changed?{...project.colorVariant,paletteMap:[...replacements]}:project.colorVariant;
+ return resetVariantPalette(project,{...project,name:name.trim(),production,colorVariant});
 }

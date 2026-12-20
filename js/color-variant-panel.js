@@ -1,3 +1,5 @@
+import {setupVariantRecolorPanel} from './variant-recolor-panel.js';
+import {HEX_COLOR} from './production-data.js';
 import {applyColorVariantConsultation,colorVariantConsultation,parseColorVariantConsultation} from './color-variant-consultation.js';
 import {configureColorVariant,variantDesignFields,variantMissing} from './color-variant.js';
 import {PART_LABELS} from './image-prompt.js';
@@ -9,7 +11,9 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
  const status=get('status'),save=get('save'),cancel=get('cancel');
  const slotLabels=new Map(slots.map(({id,label})=>[id,label]));
  const answer=get('answer'),copy=get('copy-consultation'),importAnswer=get('import-answer');
- const fallback=get('consultation-fallback');
+ const fallback=get('consultation-fallback'),manual=get('manual'),summary=get('import-summary');
+ const openRecolor=setupVariantRecolorPanel({slots,commit});
+ get('recolor-open').addEventListener('click',()=>openRecolor(project));
  let project,editing,colorInputs=[],textInputs=[],fields=[],importedEdits=new Map();
  function configured(current,settings){
   const next=configureColorVariant(current,settings);
@@ -50,6 +54,7 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
     input.value=incoming.edits.get(key);
     importedEdits.set(key,input.value);
    }
+   showVariantImportSummary(summary,incoming,editing.production.colors);
    status.textContent='設定画面に反映しました。内容を確認して保存してください。';
   }catch(error){status.textContent='取り込めませんでした。'+error.message;}
  });
@@ -61,6 +66,7 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
  function edit(current){
   if(!current?.colorVariant||dialog.open)return;
   editing=current;
+  resetVariantManual(manual,summary);
   get('name').value=current.name;
   const colors=current.production.colors;
   const paletteFields=Array.from({length:Math.min(8,colors.length+1)},(_,index)=>{
@@ -98,6 +104,16 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   if(save.disabled||!editing)return;
   const before=editing;
   const settings=draft();
+  try{configured(before,settings);}
+  catch(error){
+   const problem=error.message;
+   const badColor=colorInputs.find(input=>input.value.trim()&&!HEX_COLOR.test(input.value.trim()));
+   const designInput=textInputs.find(({key})=>problem.startsWith(JSON.parse(key).slice(1).join('.')))?.input;
+   const target=!settings.name.trim()?get('name'):badColor??designInput??
+    (problem.includes('旧色')?colorInputs[0]:textInputs[0]?.input)??get('name');
+   showVariantInputError(manual,status,target,problem);
+   return;
+  }
   save.disabled=cancel.disabled=true;
   status.textContent='保存中…';
   commit(before.id,current=>{
@@ -119,6 +135,7 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   const previous=project;
   project=next;
   panel.hidden=!next?.colorVariant;
+  if(previous?.id!==next?.id||previous?.colorVariant!==next?.colorVariant)get('recolor-notice').textContent='';
   const replaced=new Set(next?.colorVariant?.replaced);
   for(const {id} of slots){
    document.querySelector('[data-slot="'+id+'"]')?.toggleAttribute(
@@ -138,4 +155,23 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   get('menu-sheets').hidden=!missing.some(({id})=>id.startsWith('menu-'));
  }
  return {render,edit};
+}
+
+export function resetVariantManual(manual,summary){
+ manual.open=false;
+ summary.hidden=true;
+ summary.textContent='';
+}
+
+export function showVariantImportSummary(summary,incoming,oldColors){
+ const colors=[...incoming.colors].map(([index,value])=>(oldColors[index]??'追加色')+' → '+value);
+ summary.hidden=false;
+ summary.textContent=incoming.name+' ／ '+(colors.join('、')||'固定色の取り込みなし')+' ／ 設計の書き換え '+incoming.edits.size+'件';
+}
+
+export function showVariantInputError(manual,status,target,message){
+ manual.open=true;
+ status.textContent='保存できませんでした。'+message;
+ target.focus();
+ target.scrollIntoView({block:'center'});
 }

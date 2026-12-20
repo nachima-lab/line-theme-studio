@@ -14,6 +14,8 @@
  <p>未差し替え枠の登録画像は参考用です。引き継いだ販売情報も申請前に確認してください。</p>
  <button type="button" id="variant-edit">色違いの作品名・配色を編集</button>
  <button type="button" id="variant-menu-sheets">メニューアイコンを9組まとめて作る</button>
+ <button type="button" id="variant-recolor-open">旧画像の色だけ変える</button>
+ <p id="variant-recolor-notice" role="status"></p>
  <details open>
   <summary>差し替えが必要な画像</summary>
   <ul id="variant-list"></ul>
@@ -457,13 +459,16 @@
  </div>
 </dialog>
 <dialog id="variant-dialog" aria-labelledby="variant-heading">
- <form id="variant-form">
+ <form id="variant-form" novalidate>
   <h2 id="variant-heading">色違いの作品名と配色</h2>
   <button type="button" id="variant-copy-consultation">色違いの相談文をコピー</button>
   <textarea id="variant-consultation-fallback" aria-label="手動でコピーする色違いの相談文" rows="4" readonly hidden></textarea>
   <label>ChatGPTの回答を貼り付け <textarea id="variant-answer" rows="4"></textarea></label>
   <button type="button" id="variant-import-answer">取り込む</button>
-  <label>新しい作品名 <input id="variant-name" required></label>
+  <p id="variant-import-summary" hidden></p>
+  <details id="variant-manual">
+   <summary>手で直す場合（作品名・固定色・色の言葉）</summary>
+   <label>新しい作品名 <input id="variant-name" required></label>
   <fieldset id="variant-colors"><legend>固定色の対応</legend></fieldset>
   <p>保存時に設計中の一致するHEXコードを置換します。固定色を変えると差し替え進捗がリセットされます。</p>
   <section id="variant-words-section" hidden>
@@ -471,10 +476,18 @@
    <p>色の言葉は自動置換されません。必要な箇所を修正してください。</p>
    <div id="variant-words"></div>
   </section>
+  </details>
   <p role="status" id="variant-status"></p>
   <button id="variant-save" type="submit">保存</button>
   <button id="variant-cancel" type="button">閉じる</button>
  </form>
+</dialog>
+<dialog id="variant-recolor-dialog" aria-labelledby="variant-recolor-heading">
+ <h2 id="variant-recolor-heading">旧画像の色だけ変える</h2>
+ <p id="variant-recolor-status" role="status"></p>
+ <ul id="variant-recolor-list"></ul>
+ <button type="button" id="variant-recolor-save" disabled>この色替えで保存</button>
+ <button type="button" id="variant-recolor-cancel">やめる</button>
 </dialog>
 <dialog id="menu-icon-sheet-dialog" aria-labelledby="menu-icon-sheet-heading">
  <h2 id="menu-icon-sheet-heading">メニューアイコン9組をまとめて作る</h2>
