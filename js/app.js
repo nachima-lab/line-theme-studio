@@ -64,7 +64,27 @@ const duplicateButton=document.getElementById('duplicate-project');
 const variantButton=document.getElementById('variant-create');
 const deleteButton=document.getElementById('delete-project');
 const extraPreviews=setupExtraPreviews();
+let checkingHistory=false;
+function refreshCheck(){
+ const checking=document.body.dataset.workflowStage==='check';
+ const pending=checking&&!checkingHistory&&document.body.dataset.method==='sheet'?themeSheet.preview():null;
+ let project=activeProject();
+ if(pending){
+  project=withSheetImages(pending.project,pending.items);
+  palette.hidden=true;
+  updatePaletteToggle();
+ }
+ document.getElementById('sheet-preview-note').hidden=!pending;
+ document.querySelector('.preview-section').hidden=!project;
+ paletteToggle.hidden=Boolean(pending);
+ document.getElementById('talk-color-settings').inert=Boolean(pending);
+ renderTalkColor(project);
+ if(project)chooseSkin(project.skinId,false);
+ extraPreviews.renderProject(project);
+}
 const openStage=setupWorkflowTabs(stage=>{
+ if(stage!=='check')checkingHistory=false;
+ refreshCheck();
  extraPreviews.setActive(stage==='check');
  partPanel.refreshSubmission();
 });
@@ -96,9 +116,15 @@ const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign
  }});
 const themeSheet=setupThemeSheetPanel({
  commit:registerThemeSheet,
+ onDraftChange(){
+  if(document.body.dataset.workflowStage==='check')refreshCheck();
+ },
  async checkProject(id){
   if(collection?.activeId!==id)await changeCollection(()=>defineCollection(collection.projects,id));
-  if(collection?.activeId===id)openStage('check');
+  if(collection?.activeId===id){
+   checkingHistory=true;
+   openStage('check');
+  }
  }
 });
 const selectPreviewTab=setupPreviewTabs(tab=>{
@@ -329,6 +355,22 @@ function commitMenuSheets(original,entries,complete){
  },complete);
 }
 
+function withSheetImages(updated,items){
+ const entries=Object.entries(items);
+ entries.sort(([a],[b])=>Number(a.endsWith('-on'))-Number(b.endsWith('-on')));
+ for(const [id,image] of entries)updated={...updated,...imageChanges(updated,id,image,{replacement:true,imported:true})};
+ if(updated.colorVariant&&updated.production.design?.menuIconMode==='derived'){
+  const imported=new Set(entries.map(([id])=>id));
+  for(const [id,image] of entries){
+   const on=id.replace(/-off$/,'-on');
+   if(id.startsWith('menu-')&&on!==id&&imported.has(on)){
+    updated={...updated,...variantImageProgress(updated,[[id,image]],{derivedFrom:on})};
+   }
+  }
+ }
+ return updated;
+}
+
 async function registerThemeSheet(draft,before){
  let failure,success=false;
  await runOperation('着せかえシートを登録中…',async()=>{
@@ -338,18 +380,7 @@ async function registerThemeSheet(draft,before){
    if(existing!==before||draft.existing&&!existing)throw new Error('登録先の作品が変わりました。開き直してください。');
    let updated=themeProject(draft,existing);
    if(existing)updated=resetVariantPalette(existing,updated);
-   const entries=Object.entries(draft.items);
-   entries.sort(([a],[b])=>Number(a.endsWith('-on'))-Number(b.endsWith('-on')));
-   for(const [id,image] of entries)updated={...updated,...imageChanges(updated,id,image,{replacement:true,imported:true})};
-   if(updated.colorVariant&&updated.production.design?.menuIconMode==='derived'){
-    const imported=new Set(entries.map(([id])=>id));
-    for(const [id,image] of entries){
-     const on=id.replace(/-off$/,'-on');
-     if(id.startsWith('menu-')&&on!==id&&imported.has(on)){
-      updated={...updated,...variantImageProgress(updated,[[id,image]],{derivedFrom:on})};
-     }
-    }
-   }
+   updated=withSheetImages(updated,draft.items);
    const projects=existing?collection.projects.map(project=>project===existing?updated:project):[...collection.projects,updated];
    await commitCollection(defineCollection(projects,updated.id));
    success=true;

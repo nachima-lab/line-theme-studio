@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
-import {detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {clearSheetBackground} from '../js/menu-icon-sheets.js';
+import {menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -30,6 +31,7 @@ test('4往復の指示文に原画とメニューの設計を反映する',()=>{
  assert.match(prompts.on,/リボン/);
  assert.match(prompts.off,/添付したONシート/);
  assert.match(prompts.details,/3列×2行[\s\S]*右下は白一色[\s\S]*右に青い花/);
+ assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*メイン画像とプロフィール個人・グループには背景を描いて構いません/);
  assert.match(prompts.talkBackground,/下部に花束/);
  assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
  project.production.design.menuIconMode='derived';
@@ -73,4 +75,40 @@ test('登録プレビューの対象はプロフィールと背景を含む25枠
  assert.equal(displayed.get('profilePersonal'),before);
  assert.deepEqual(removed,['talkBackground']);
  assert.equal(displayed.get('talkBackground').blob,items.talkBackground.blob);
+});
+
+test('下段のプロフィールは上段が10%はみ出しても混ざらない',()=>{
+ const profiles=detailCells(1500,1000).slice(3);
+ for(const cell of profiles){
+  assert.ok(cell.y>550);
+  assert.equal(cell.width,cell.height);
+ }
+});
+
+test('パスコードは外周の白を消して内部の白とベージュを残す',()=>{
+ const width=9,height=9,data=new Uint8ClampedArray(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const distance=Math.max(Math.abs(x-4),Math.abs(y-4));
+  const color=distance===2?[60,35,25,255]:[255,255,255,255];
+  data.set(distance===0?[231,213,180,255]:color,4*(y*width+x));
+ }
+ assert.ok(clearSheetBackground({width,height,data}));
+ assert.deepEqual([...data.slice(156,160)],[255,255,255,255]);
+ assert.equal(data[3],0);
+ assert.deepEqual([...data.slice(160,164)],[231,213,180,255]);
+});
+
+test('トーク背景の配置を相談し、合意した配置と薄めの色を生成指示に含める',()=>{
+ assert.match(SHEET_CONSULTATION,/必ず私と相談[\s\S]*必ず確認[\s\S]*parts\.talkBackground\.placement/);
+ const raw=JSON.stringify({sheetVersion:1,workName:'喫茶',parts:{talkBackground:{placement:'左下にコーヒー'}}});
+ const prompt=themePrompts(themeProject({id:'cafe',raw})).talkBackground;
+ assert.match(prompt,/左下にコーヒー/);
+ assert.match(prompt,/薄めの色.*既読表示.*時刻.*吹き出し/);
+});
+
+test('メニュー背景は左43%に収め、下部の文字領域を空ける',()=>{
+ const menu=menuPlacement({width:1000,height:100});
+ assert.deepEqual([menu.width,menu.height],[1472,150]);
+ assert.ok(menu.x>=0&&menu.x+menu.w<=1472*.43);
+ assert.ok(menu.y+menu.h<=100);
 });
