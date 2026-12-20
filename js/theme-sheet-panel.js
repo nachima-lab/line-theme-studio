@@ -1,0 +1,243 @@
+import {DESIGN_CONSULTATION} from './design-panel.js';
+import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
+import {DETAIL_SLOTS,THEME_GROUPS,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
+import {sheetSlots} from './menu-icon-sheets.js';
+import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
+
+export function setupThemeSheetPanel({commit,checkProject}){
+ const get=id=>document.getElementById('theme-sheet-'+id);
+ const input=get('json'),status=get('status'),apply=get('register');
+ const fields=get('groups'),history=get('history'),fallback=get('fallback');
+ const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
+ let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),previewUrls=[],historyUrls=[];
+ let projectCache,cacheDraft,cacheBase,pendingDraftSaves=0;
+
+ function save(){
+  const snapshot=draft;
+  pendingDraftSaves++;
+  saveQueue=saveQueue.catch(()=>{}).then(()=>writeThemeDraft(snapshot));
+  saveQueue.then(()=>{pendingDraftSaves--;},()=>{pendingDraftSaves--;status.textContent='下書きを保存できませんでした。この画面を離れる前に内容をご確認ください。';});
+  return saveQueue;
+ }
+
+ const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
+ function planned(){
+  if(!draft?.id||draft.existing&&!baseProject())return;
+  const base=baseProject();
+  if(cacheDraft!==draft||cacheBase!==base){
+   projectCache=themeProject(draft,base);
+   cacheDraft=draft;cacheBase=base;
+  }
+  return projectCache;
+ }
+
+ const unimported=()=>Boolean(draft&&String(draft.input??'').trim()!==(draft.raw??''));
+
+ function resetInput(){
+  input.value=draft?.input??draft?.raw??'';
+  get('planning').open=Boolean(draft?.planning||draft?.id||input.value);
+  fallback.hidden=true;
+ }
+
+ async function copyText(text,next){
+  next();
+  fallback.hidden=true;
+  try{
+   await navigator.clipboard.writeText(text);
+   status.textContent='指示文をコピーしました。';
+  }catch{
+   fallback.value=text;
+   fallback.hidden=false;
+   fallback.focus();
+   fallback.select();
+   status.textContent='選択した指示文を手動でコピーしてください。';
+  }
+ }
+
+ get('consult').addEventListener('click',()=>ready&&copyText(DESIGN_CONSULTATION+'\n\n着せかえシート用です。全体の設計で決まった要素をJSONに記録し、画像の生成は制作室の個別のシート指示が届いてから進めてください。',()=>{
+  get('planning').open=true;
+  draft={...draft,planning:true};
+  void save();
+ }));
+ input.addEventListener('input',()=>{
+  if(!ready)return;
+  draft={...draft,input:input.value,planning:true};
+  apply.disabled=working||unimported()||!Object.keys(draft?.items??{}).length;
+  if(unimported()&&draft.id)status.textContent='編集したJSONを取り込んでから登録してください。';
+  void save();
+ });
+ get('import').addEventListener('click',()=>{
+  if(!ready||working)return;
+  try{
+   const raw=input.value.trim();
+   if(!raw)throw new Error('設計JSONを貼り付けてください。');
+   const next={...draft,id:draft?.id??crypto.randomUUID(),raw,input:input.value,planning:true};
+   themeProject(next,baseProject());
+   if(draft?.raw!==raw&&Object.keys(draft?.items??{}).length&&
+    !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？'))return;
+   if(draft?.raw!==raw){next.items={};next.opened={};}
+   draft=next;
+   void save();
+   renderDraft();
+   status.textContent='設計を取り込みました。対象作品：'+planned().name;
+  }catch(error){status.textContent=error.message;}
+ });
+
+ get('cancel').addEventListener('click',()=>{
+  if(!draft||working||!confirm('着せかえシートの下書きと確認中の画像を破棄しますか？'))return;
+  draft=undefined;
+  resetInput();
+  void save();
+  renderDraft();
+  status.textContent='着せかえシートの作業を取り消しました。';
+ });
+
+ function imageNode(image){
+  const img=document.createElement('img');
+  img.alt='';
+  img.loading='lazy';
+  img.src=URL.createObjectURL(image.preview??image.blob);
+  previewUrls.push(img.src);
+  return img;
+ }
+
+ function setWorking(value){
+  working=value;
+  for(const control of [input,get('import'),get('cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
+  apply.disabled=value||unimported()||!Object.keys(draft?.items??{}).length;
+ }
+
+ async function selectImage(id,file){
+  if(!file||working)return;
+  if(!IMAGE_ACCEPT.split(',').includes(file.type)){
+   status.textContent='PNG・JPEG・WebP・HEIC画像を選んでください。';
+   return;
+  }
+  setWorking(true);
+  status.textContent='画像を確認しています…';
+  try{
+   const entries=await themeSheetImages(id,file,planned());
+   draft={...draft,items:{...draft.items,...Object.fromEntries(entries)}};
+   await save();
+   status.textContent=entries.length+'枠を確認できます。';
+  }catch(error){status.textContent=error.message;}
+  finally{setWorking(false);renderDraft();}
+ }
+
+ function renderDraft(){
+  for(const url of previewUrls)URL.revokeObjectURL(url);
+  previewUrls=[];
+  fields.replaceChildren();
+  let project;
+  try{project=planned();}
+  catch(error){status.textContent=error.message;}
+  get('target').textContent=project?'登録先：'+project.name+(draft.existing?'':'（新規作品）'):'';
+  get('cancel').hidden=!draft;
+  apply.hidden=!project;
+  apply.disabled=working||unimported()||!Object.keys(draft?.items??{}).length;
+  if(!project)return;
+  const prompts=themePrompts(project);
+  for(const {label,inputs} of THEME_GROUPS){
+   const section=document.createElement('section'),title=document.createElement('h3');
+   title.textContent=label;
+   section.append(title);
+   for(const [id,caption] of inputs){
+    if(!prompts[id])continue;
+    const copy=document.createElement('button'),upload=document.createElement('label'),file=document.createElement('input');
+    copy.type='button';copy.textContent=caption+'の指示文をコピー';
+    file.type='file';file.accept=IMAGE_ACCEPT;
+    upload.append(caption+'を取り込む ',file);
+    upload.hidden=!draft.opened?.[id];
+    copy.addEventListener('click',()=>copyText(prompts[id],()=>{
+     draft={...draft,opened:{...draft.opened,[id]:true}};
+     upload.hidden=false;
+     void save();
+    }));
+    file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
+    section.append(copy,upload);
+   }
+   const ids=inputs.flatMap(([id])=>id==='details'?DETAIL_SLOTS:
+    id==='on'||id==='off'?sheetSlots(id).map(slot=>slot.id):[id]);
+   const items=ids.filter(id=>draft.items?.[id]);
+   if(items.length){
+    const grid=document.createElement('ul');
+    grid.className='theme-sheet-previews';
+    grid.setAttribute('aria-label',label+'の登録前プレビュー');
+    for(const id of items){
+     const row=document.createElement('li');
+     row.append(imageNode(draft.items[id]),labels.get(id));
+     grid.append(row);
+    }
+    section.append(grid);
+   }
+   fields.append(section);
+  }
+  setWorking(working);
+ }
+
+ apply.addEventListener('click',async()=>{
+  if(apply.disabled||working)return;
+  const pending=draft,current=baseProject();
+  const ids=Object.keys(pending.items);
+  if(current&&ids.some(id=>current.images[id])&&!confirm('登録済みの原画を差し替えますか？'))return;
+  setWorking(true);
+  try{
+   // 登録は作品保存のコミットを先に完了させる。
+   await commit(pending,current);
+   draft=undefined;
+   resetInput();
+   renderDraft();
+   await save();
+   status.textContent='作品へ登録しました。';
+   await checkProject(pending.id);
+  }catch(error){status.textContent=error.message;}
+  finally{setWorking(false);}
+ });
+
+ function listProjects(next){
+  if(projects===next)return;
+  projects=next;
+  for(const url of historyUrls)URL.revokeObjectURL(url);
+  historyUrls=[];
+  history.replaceChildren(...next.map(project=>{
+   const row=document.createElement('li'),open=document.createElement('button'),check=document.createElement('button');
+   open.type=check.type='button';
+   open.textContent=project.name;
+   const item=project.images.mainImage??Object.values(project.images)[0];
+   if(item){
+    const img=document.createElement('img');
+    img.alt='';img.loading='lazy';
+    img.src=URL.createObjectURL(item.preview??item.blob);
+    historyUrls.push(img.src);
+    open.prepend(img);
+   }
+   check.textContent='確認タブへ';
+   check.setAttribute('aria-label',project.name+'の確認タブへ');
+   check.addEventListener('click',()=>{if(!working)void checkProject(project.id);});
+   open.addEventListener('click',()=>{
+    if(working||!ready||draft?.id===project.id)return;
+    if((draft?.raw||draft?.input)&&!confirm('現在のシート下書きを破棄して、別の作品を開きますか？'))return;
+    draft={id:project.id,existing:true,planning:true};
+    resetInput();void save();renderDraft();
+   });
+   row.append(open,check);
+   return row;
+  }));
+  if(ready)renderDraft();
+ }
+
+ async function init(next){
+  listProjects(next);
+  setWorking(false);
+  try{
+   draft=await readThemeDraft();
+   if(draft?.id&&!draft.existing&&projects.some(project=>project.id===draft.id)){
+    draft=undefined;
+    await save();
+   }
+  }catch{status.textContent='シートの下書きを読み込めませんでした。';}
+  finally{ready=true;resetInput();renderDraft();setWorking(false);}
+ }
+
+ return {init,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
+}

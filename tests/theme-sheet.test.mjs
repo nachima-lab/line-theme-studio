@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createProject} from '../js/store.js';
+import {detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS} from '../js/theme-sheet.js';
+
+test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
+ const base=createProject('過去作品');
+ base.production.world='喫茶店';
+ const raw=JSON.stringify({sheetVersion:1,workName:'花の庭',style:'淡い水彩',menuIconMode:'separate',
+  parts:{mainImage:{composition:'右に青い花'},'menu-talk-on':{motifs:['リボン']}}});
+ const next=themeProject({id:base.id,raw},base);
+ assert.equal(next.id,base.id);
+ assert.equal(next.name,'花の庭');
+ assert.equal(next.production.world,'喫茶店');
+ assert.equal(next.production.style,'淡い水彩');
+ assert.equal(base.name,'過去作品');
+ assert.deepEqual(base.images,{});
+ assert.equal(base.production.design,undefined);
+ assert.throws(()=>themeProject({id:'new',raw:'{"sheetVersion":1}'}),/workName/);
+ assert.equal(themeProject({id:'new',raw}).id,'new');
+});
+
+test('4往復の指示文に原画とメニューの設計を反映する',()=>{
+ const project=themeProject({id:'new',raw:JSON.stringify({sheetVersion:1,workName:'花',menuIconMode:'separate',
+  parts:{mainImage:{composition:'右に青い花'},'menu-talk-on':{motifs:['リボン']},
+   talkBackground:{composition:'下部に花束'}}})});
+ const prompts=themePrompts(project);
+ assert.equal(THEME_GROUPS.length,4);
+ assert.equal(Object.keys(prompts).length,5);
+ assert.match(prompts.on,/リボン/);
+ assert.match(prompts.off,/添付したONシート/);
+ assert.match(prompts.details,/3列×2行[\s\S]*右下は白一色[\s\S]*右に青い花/);
+ assert.match(prompts.talkBackground,/下部に花束/);
+ assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
+ project.production.design.menuIconMode='derived';
+ assert.equal(themePrompts(project).off,undefined);
+});
+
+test('3列×2行の右下を除いて画像枠を割り当てる',()=>{
+ const cells=detailCells(13,9);
+ assert.deepEqual(cells.map(({id,x,y,width,height})=>[id,x,y,width,height]),[
+  ['mainImage',0,0,4,5],['passcodeOff',4,0,5,5],['passcodeOn',9,0,4,5],
+  ['profilePersonal',0,5,4,4],['profileGroup',4,5,5,4]
+ ]);
+ assert.throws(()=>detailCells(2,9),/3列×2行/);
+});
+
+test('メイン画像の外周の白余白を除き、絵柄内の白を含む縦長範囲を選ぶ',()=>{
+ const width=9,height=9,data=new Uint8ClampedArray(width*height*4).fill(255);
+ assert.throws(()=>mainArtworkBounds({width,height,data}),/メイン画像/);
+ for(let y=1;y<8;y++)for(let x=2;x<7;x++){
+  if(x===2||x===6||y===1||y===7)data.set([30,44,150,255],(y*width+x)*4);
+ }
+ assert.deepEqual(mainArtworkBounds({width,height,data}),{x:2,y:1,width:5,height:7});
+});
