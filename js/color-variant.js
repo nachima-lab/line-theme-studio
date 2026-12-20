@@ -72,7 +72,7 @@ export function variantDesignFields(production){
  return fields;
 }
 
-export function configureColorVariant(project,{name,colors,edits=new Map(),finalEdits=new Set()}){
+export function configureColorVariant(project,{name,colors,edits=new Map(),finalEdits=new Set(),recovery=[]}){
  const original=project.production;
  const palette=colors.map(color=>color.trim().toUpperCase());
  if(!name.trim()||palette.length>8||palette.some(color=>color&&!HEX_COLOR.test(color)))throw new Error('作品名と #RRGGBB 形式の固定色を確認してください。');
@@ -84,15 +84,29 @@ export function configureColorVariant(project,{name,colors,edits=new Map(),final
   if(replacements.has(key)&&replacements.get(key)!==next)throw new Error('同じ旧色には、同じ新色を指定してください。');
   replacements.set(key,next);
  }
- const production={...original,colors:palette.filter(Boolean),templates:{...original.templates},
+ const nextColors=palette.filter(Boolean);
+ const changed=JSON.stringify(original.colors)!==JSON.stringify(nextColors);
+ const paletteMap=new Map(changed?replacements:project.colorVariant?.paletteMap);
+ for(const [fromValue,toValue] of recovery){
+  const from=fromValue.trim().toUpperCase(),to=toValue.trim().toUpperCase();
+  if(!from)continue;
+  if(!HEX_COLOR.test(from)||!HEX_COLOR.test(to))throw new Error('画像の色替え対応は旧色・新色ともに #RRGGBB 形式で指定してください。');
+  paletteMap.set(from,to);
+ }
+ if(paletteMap.size>8)throw new Error('画像の色替え対応は8組まで指定できます。');
+ const colorVariant=changed||recovery.some(([from])=>from.trim())
+  ?{...project.colorVariant,paletteMap:[...paletteMap]}:project.colorVariant;
+ const fields=variantDesignFields(original);
+ if(!changed&&fields.every(({path,value})=>(edits.get(JSON.stringify(path))??value)===value)){
+  return {...project,name:name.trim(),colorVariant};
+ }
+ const production={...original,colors:nextColors,templates:{...original.templates},
   design:original.design?structuredClone(original.design):undefined};
- for(const {path,value} of variantDesignFields(original)){
-  const text=edits.get(JSON.stringify(path))??value;
+ for(const {path,value} of fields){
+  const key=JSON.stringify(path),text=edits.get(key)??value;
   const target=path.slice(0,-1).reduce((parent,key)=>parent[key],production);
-  target[path.at(-1)]=finalEdits.has(JSON.stringify(path))?text:text.replace(/(?<![A-Za-z0-9_])#[0-9a-f]{6}(?![A-Za-z0-9_])/gi,
+  target[path.at(-1)]=!changed||finalEdits.has(key)?text:text.replace(/(?<![A-Za-z0-9_])#[0-9a-f]{6}(?![A-Za-z0-9_])/gi,
    hex=>replacements.get(hex.toUpperCase())??hex);
  }
- const changed=JSON.stringify(original.colors)!==JSON.stringify(production.colors);
- const colorVariant=changed?{...project.colorVariant,paletteMap:[...replacements]}:project.colorVariant;
  return resetVariantPalette(project,{...project,name:name.trim(),production,colorVariant});
 }

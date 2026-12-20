@@ -94,3 +94,27 @@ test('別画像方式ではOFFもその原画から変換し、未設定・同�
   await assert.rejects(prepareVariantRecolor({...copy,colorVariant:{replaced:[],paletteMap}},IMAGE_SLOTS,adapters),/旧色と異なる新色/);
  }
 });
+
+test('未記録の作品で手入力した色替え対応を保存すると既存の画像と進捗のまま開始できる',async()=>{
+ const {copy}=fixture('separate');
+ const legacy={...copy,colorVariant:{replaced:['mainImage']}};
+ const restored=configureColorVariant(legacy,{
+  name:legacy.name,colors:legacy.production.colors,recovery:[['#5060a0','#a05060']]
+ });
+ assert.equal(restored.production,legacy.production);
+ assert.equal(restored.images,legacy.images);
+ assert.equal(restored.colorVariant.replaced,legacy.colorVariant.replaced);
+ assert.deepEqual(restored.colorVariant.paletteMap,[['#5060A0','#A05060']]);
+ const rows=await prepareVariantRecolor(restored,IMAGE_SLOTS,adapters);
+ assert.ok(rows.find(row=>row.id==='menu-talk-on').image);
+ assert.equal(rows.find(row=>row.id==='mainImage').reason,'差し替え済み');
+});
+
+test('色違いパネルは進捗と既存の操作だけを表示し、差し替え一覧を持たない',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const panel=html.match(/<section id="variant-panel"[\s\S]*?<\/section>/)[0];
+ assert.match(panel,/variant-progress/);
+ assert.equal([...panel.matchAll(/<button /g)].length,3);
+ assert.doesNotMatch(panel,/<ul|<details|差し替えが必要な画像/);
+ assert.match(readFileSync(new URL('../css/style.css',import.meta.url),'utf8'),/参考用・未差し替え/);
+});

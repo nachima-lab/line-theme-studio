@@ -444,7 +444,6 @@ button.profile-image:disabled {cursor:default}
 
 #variant-panel{padding:12px;margin-block:8px;background:#fff;border:1px solid #e7e3dd;border-radius:10px}
 #variant-panel button,#variant-dialog button{min-height:44px}
-#variant-list li{margin-block:4px}
 #variant-dialog{width:min(94vw,680px);max-height:90dvh;overflow:auto}
 #variant-dialog label,#variant-dialog textarea{display:block}
 #variant-dialog label{margin-block:8px}

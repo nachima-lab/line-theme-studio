@@ -5,24 +5,25 @@ import {configureColorVariant,variantDesignFields,variantMissing} from './color-
 import {PART_LABELS} from './image-prompt.js';
 import {validateDesign} from './design-sheet.js';
 
-export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
+export function setupColorVariantPanel({slots,commit,openMenuSheets}){
  const get=id=>document.getElementById('variant-'+id);
- const panel=get('panel'),dialog=get('dialog'),form=get('form'),list=get('list');
+ const panel=get('panel'),dialog=get('dialog'),form=get('form');
  const status=get('status'),save=get('save'),cancel=get('cancel');
  const slotLabels=new Map(slots.map(({id,label})=>[id,label]));
  const answer=get('answer'),copy=get('copy-consultation'),importAnswer=get('import-answer');
  const fallback=get('consultation-fallback'),manual=get('manual'),summary=get('import-summary');
  const openRecolor=setupVariantRecolorPanel({slots,commit});
  get('recolor-open').addEventListener('click',()=>openRecolor(project));
- let project,editing,colorInputs=[],textInputs=[],fields=[],importedEdits=new Map();
+ let project,editing,colorInputs=[],textInputs=[],recoveryInputs=[],fields=[],importedEdits=new Map();
  function configured(current,settings){
   const next=configureColorVariant(current,settings);
-  if(next.production.design)next.production.design=validateDesign(next.production.design,[...slotLabels.keys()]);
+  if(next.production!==current.production&&next.production.design)next.production.design=validateDesign(next.production.design,[...slotLabels.keys()]);
   return next;
  }
  function draft(){
   const edits=new Map(textInputs.map(({key,input})=>[key,input.value]));
   return {name:get('name').value,colors:colorInputs.map(input=>input.value),edits,
+   recovery:recoveryInputs.map(([from,to])=>[from.value,to.value]),
    finalEdits:new Set([...edits].filter(([key,value])=>importedEdits.get(key)===value).map(([key])=>key))};
  }
  copy.addEventListener('click',async()=>{
@@ -48,6 +49,7 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
    const incoming=parseColorVariantConsultation(answer.value,editing.production.colors,fields);
    const settings=applyColorVariantConsultation(draft(),incoming);
    configured(editing,settings);
+   if(incoming.recovery.size)showRecovery(editing.production.colors,settings.recovery);
    get('name').value=incoming.name;
    for(const [index,color] of incoming.colors)colorInputs[index].value=color;
    for(const {key,input} of textInputs)if(incoming.edits.has(key)){
@@ -59,9 +61,30 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   }catch(error){status.textContent='取り込めませんでした。'+error.message;}
  });
  get('edit').addEventListener('click',()=>edit(project));
- get('menu-sheets').addEventListener('click',()=>{list.parentElement.open=false;openMenuSheets();});
+ get('menu-sheets').addEventListener('click',openMenuSheets);
  cancel.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('cancel',event=>{if(save.disabled)event.preventDefault();});
+
+ function showRecovery(colors,entries=[]){
+  get('recovery').hidden=false;
+  const rows=Array.from({length:8},(_,index)=>{
+   const row=document.createElement('div');
+   const values=entries[index]??['',colors[index]??''];
+   const inputs=['旧色','新色'].map((text,position)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.value=values[position];
+    input.placeholder='#RRGGBB';
+    input.maxLength=7;
+    input.autocapitalize='off';
+    label.append(text+' '+(index+1),input);
+    row.append(label);
+    return input;
+   });
+   return {row,inputs};
+  });
+  recoveryInputs=rows.map(({inputs})=>inputs);
+  get('recovery-fields').replaceChildren(...rows.map(({row})=>row));
+ }
 
  function edit(current){
   if(!current?.colorVariant||dialog.open)return;
@@ -69,6 +92,9 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   resetVariantManual(manual,summary);
   get('name').value=current.name;
   const colors=current.production.colors;
+  get('recovery').hidden=true;
+  recoveryInputs=[];
+  if(!current.colorVariant.paletteMap?.length)showRecovery(colors);
   const paletteFields=Array.from({length:Math.min(8,colors.length+1)},(_,index)=>{
    const label=document.createElement('label'),input=document.createElement('input');
    input.value=colors[index]??'';
@@ -107,7 +133,7 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   try{configured(before,settings);}
   catch(error){
    const problem=error.message;
-   const badColor=colorInputs.find(input=>input.value.trim()&&!HEX_COLOR.test(input.value.trim()));
+   const badColor=[...colorInputs,...recoveryInputs.flat()].find(input=>input.value.trim()&&!HEX_COLOR.test(input.value.trim()));
    const designInput=textInputs.find(({key})=>problem.startsWith(JSON.parse(key).slice(1).join('.')))?.input;
    const target=!settings.name.trim()?get('name'):badColor??designInput??
     (problem.includes('旧色')?colorInputs[0]:textInputs[0]?.input)??get('name');
@@ -125,7 +151,6 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
    save.disabled=cancel.disabled=false;
    if(ok){
     dialog.close();
-    list.parentElement.open=true;
     panel.scrollIntoView({block:'start'});
    }else status.textContent=error?.message??'保存できませんでした。';
   });
@@ -144,14 +169,6 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   if(panel.hidden||previous?.id===next.id&&previous.colorVariant===next.colorVariant&&previous.images===next.images)return;
   const missing=variantMissing(next,slots);
   get('progress').textContent='色違い制作中：差し替え '+(slots.length-missing.length)+'/'+slots.length;
-  list.replaceChildren(...missing.map(({id,label,reason})=>{
-   const item=document.createElement('li'),button=document.createElement('button');
-   button.type='button';
-   button.textContent=label;
-   button.addEventListener('click',()=>{list.parentElement.open=false;openPart(id);});
-   item.append(button,document.createTextNode(' '+reason));
-   return item;
-  }));
   get('menu-sheets').hidden=!missing.some(({id})=>id.startsWith('menu-'));
  }
  return {render,edit};
@@ -165,6 +182,7 @@ export function resetVariantManual(manual,summary){
 
 export function showVariantImportSummary(summary,incoming,oldColors){
  const colors=[...incoming.colors].map(([index,value])=>(oldColors[index]??'追加色')+' → '+value);
+ for(const [from,to] of incoming.recovery??[])colors.push(from+' → '+to+'（画像）');
  summary.hidden=false;
  summary.textContent=incoming.name+' ／ '+(colors.join('、')||'固定色の取り込みなし')+' ／ 設計の書き換え '+incoming.edits.size+'件';
 }

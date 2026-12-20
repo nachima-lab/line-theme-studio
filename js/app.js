@@ -85,7 +85,7 @@ const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDes
   openStage('check');
  }});
 const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
-const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign,openPart:partPanel.openById,
+const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign,
  openMenuSheets(){
   partPanel.showList();
   openStage('create');

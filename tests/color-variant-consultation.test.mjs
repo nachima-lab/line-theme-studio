@@ -41,16 +41,27 @@ test('JSONを設定画面の下書きへ反映し、保存時だけ配色と進�
  assert.equal(saved.production.design.parts.mainImage.composition,project.production.design.parts.mainImage.composition);
 });
 
-test('不正なJSON・色コード・未登録の旧色・対象外の設計・重複を拒否する',()=>{
+test('不正なJSON・色コード・対象外の設計・重複を拒否する',()=>{
  const parse=raw=>parseColorVariantConsultation(raw,project.production.colors,fields);
  assert.throws(()=>parse('壊れたJSON'),/読み取れません/);
  const cases=[
   [{name,colors:[]},/rewrites/],
   [{...response,colors:[{from:'#112233',to:'#abc'}]},/#RRGGBB/],
-  [{...response,colors:[{from:'#FFFFFF',to:'#123456'}]},/固定色にない/],
   [{...response,colors:[...response.colors,response.colors[0]]},/複数/],
   [{...response,rewrites:[{path:['design','parts','mainImage','characterIds'],text:'別の人物'}]},/この画面にない/],
   [{...response,rewrites:[...response.rewrites,...response.rewrites]},/複数/]
  ];
  for(const [value,message] of cases)assert.throws(()=>parse(JSON.stringify(value)),message);
+});
+
+test('現在の固定色にない旧色は画像の色替え対応として取り込み、設計・配色・進捗を保持する',()=>{
+ const raw=JSON.stringify({name:project.name,colors:[{from:'#FFFFFF',to:'#AA0044'}],rewrites:[]});
+ const parsed=parseColorVariantConsultation(raw,project.production.colors,fields);
+ assert.equal(parsed.colors.size,0);
+ const draft={name:project.name,colors:project.production.colors,edits:new Map(),finalEdits:new Set()};
+ const saved=configureColorVariant(project,applyColorVariantConsultation(draft,parsed));
+ assert.deepEqual(saved.colorVariant.paletteMap,[['#FFFFFF','#AA0044']]);
+ assert.equal(saved.production,project.production);
+ assert.equal(saved.images,project.images);
+ assert.equal(saved.colorVariant.replaced,project.colorVariant.replaced);
 });

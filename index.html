@@ -11,15 +11,11 @@
 </div>
 <section id="variant-panel" hidden aria-labelledby="variant-progress">
  <h2 id="variant-progress"></h2>
- <p>未差し替え枠の登録画像は参考用です。引き継いだ販売情報も申請前に確認してください。</p>
+ <p>未差し替え画像は参考用です。販売情報は申請前にご確認ください。</p>
  <button type="button" id="variant-edit">色違いの作品名・配色を編集</button>
  <button type="button" id="variant-menu-sheets">メニューアイコンを9組まとめて作る</button>
  <button type="button" id="variant-recolor-open">旧画像の色だけ変える</button>
  <p id="variant-recolor-notice" role="status"></p>
- <details open>
-  <summary>差し替えが必要な画像</summary>
-  <ul id="variant-list"></ul>
- </details>
 </section>
 <div id="workflow-progress" class="workflow-progress" hidden>
  <ul aria-label="制作の進捗"><li id="progress-sheet"></li><li id="progress-images"></li><li id="progress-sales"></li><li id="progress-zip"></li></ul>
@@ -470,6 +466,11 @@
    <summary>手で直す場合（作品名・固定色・色の言葉）</summary>
    <label>新しい作品名 <input id="variant-name" required></label>
   <fieldset id="variant-colors"><legend>固定色の対応</legend></fieldset>
+  <fieldset id="variant-recovery" hidden>
+   <legend>旧画像の色替え対応</legend>
+   <p>旧画像の色を入力すると、現在の設計と進捗を保ったまま色替えの対応を補えます。</p>
+   <div id="variant-recovery-fields"></div>
+  </fieldset>
   <p>保存時に設計中の一致するHEXコードを置換します。固定色を変えると差し替え進捗がリセットされます。</p>
   <section id="variant-words-section" hidden>
    <h3>色の言葉が含まれる設計</h3>

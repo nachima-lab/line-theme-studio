@@ -11,6 +11,7 @@ export function colorVariantConsultation(project,fields){
   '以下のLINE着せかえについて、色違いの配色を一緒に決めてください。最初に配色の第一候補とその理由を示してください。技術的な方式やJSONの仕様を利用者に選ばせず、配色の希望を聞いてください。',
   '構図・モチーフ・配置や作品の世界観、画風、禁止事項は維持してください。変更するのは配色と色を表す言葉だけです。',
   '配色が決まったら、下記の形式でJSONを1つ出力してください。nameは新しい作品名、colorsは旧色から新色への対応、rewritesは変更対象のpathと書き換え後の全文です。pathは入力データからそのまま転記し、変更しない項目は書き換えに含めないでください。色は #RRGGBB で指定してください。固定色に空きがあり新しく1色追加する場合は from を null にしてください。',
+  '旧画像の色替え対応を補う場合は、現在の固定色にない旧画像の色を from に書けます。この対応だけでは現在の固定色は変わりません。',
   '書き換え後の全文には新しい配色で使うHEXコードを記載してください。対象の設計文が空の場合は rewrites を空配列にしてください。',
   '【入力データ】\n'+JSON.stringify({
    name:project.name,fixedColors,design:fields.map(({path,label,value})=>({path,label,text:value}))
@@ -38,7 +39,7 @@ export function parseColorVariantConsultation(raw,fixedColors,fields){
   throw new Error('作品名は1〜120文字で指定してください。');
  }
  const palette=fixedColors.map(hex=>hex.toUpperCase());
- const colors=new Map(),mapped=new Set();
+ const colors=new Map(),mapped=new Set(),recovery=new Map();
  for(const pair of response.colors){
   if(!hasFields(pair,['from','to'])||typeof pair.to!=='string'||!HEX_COLOR.test(pair.to)||
     pair.from!==null&&(typeof pair.from!=='string'||!HEX_COLOR.test(pair.from))){
@@ -47,10 +48,10 @@ export function parseColorVariantConsultation(raw,fixedColors,fields){
   const from=pair.from?.toUpperCase()??null;
   if(mapped.has(from))throw new Error('同じ旧色の対応が複数あります。');
   if(from===null&&palette.length>=8)throw new Error('固定色が8色あるため追加できません。');
-  if(from!==null&&!palette.includes(from))throw new Error('固定色にない旧色です。'+from);
   mapped.add(from);
   const to=pair.to.toUpperCase();
   if(from===null)colors.set(palette.length,to);
+  else if(!palette.includes(from))recovery.set(from,to);
   else palette.forEach((color,index)=>{if(color===from)colors.set(index,to);});
  }
  const allowed=new Set(fields.map(({path})=>JSON.stringify(path)));
@@ -64,14 +65,17 @@ export function parseColorVariantConsultation(raw,fixedColors,fields){
   if(edits.has(key))throw new Error('同じ設計項目の書き換えが複数あります。');
   edits.set(key,item.text);
  }
- return {name:response.name.trim(),colors,edits};
+ return {name:response.name.trim(),colors,edits,recovery};
 }
 
 export function applyColorVariantConsultation(draft,response){
  const colors=[...draft.colors];
  for(const [index,color] of response.colors)colors[index]=color;
  return {
-  name:response.name,colors,edits:new Map([...draft.edits,...response.edits]),
+  name:response.name,colors,recovery:[...new Map([
+   ...(draft.recovery??[]).filter(([from])=>from.trim()).map(([from,to])=>[from.trim().toUpperCase(),to]),
+   ...response.recovery
+  ])],edits:new Map([...draft.edits,...response.edits]),
   finalEdits:new Set([...draft.finalEdits,...response.edits.keys()])
  };
 }
