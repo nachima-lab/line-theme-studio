@@ -1,3 +1,5 @@
+import {sheetArtwork,backgroundPlacement} from '../js/theme-sheet.js';
+import {talkDisplayLayout} from '../js/talk-display.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
@@ -73,4 +75,36 @@ test('登録プレビューの対象はプロフィールと背景を含む25枠
  assert.equal(displayed.get('profilePersonal'),before);
  assert.deepEqual(removed,['talkBackground']);
  assert.equal(displayed.get('talkBackground').blob,items.talkBackground.blob);
+});
+
+test('下段のプロフィールは上段が4%はみ出しても混ざらない',()=>{
+ const profiles=detailCells(1500,1000).slice(3);
+ for(const cell of profiles){
+  assert.ok(cell.y>520);
+  assert.equal(cell.width,cell.height);
+ }
+});
+
+test('パスコードは背景につながったベージュだけを消す',()=>{
+ const width=9,height=9,data=new Uint8ClampedArray(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const distance=Math.max(Math.abs(x-4),Math.abs(y-4));
+  data.set(distance===2?[60,35,25,255]:[231,213,180,255],4*(y*width+x));
+ }
+ const {bounds}=sheetArtwork({width,height,data});
+ assert.deepEqual(bounds,{x:2,y:2,width:5,height:5});
+ assert.equal(data[3],0);
+ assert.deepEqual([...data.slice(160,164)],[231,213,180,255]);
+});
+
+test('背景のモチーフはトークの共通範囲下部とメニューの左43%に収まる',()=>{
+ const talk=backgroundPlacement('talkBackground',{width:200,height:160});
+ const area=talkDisplayLayout(talk.width,talk.height,{}).visible;
+ assert.equal(talk.x+talk.w/2,talk.width/2);
+ assert.equal(talk.w,area.width*.2);
+ assert.equal(talk.y+talk.h,area.y+area.height-20);
+ const menu=backgroundPlacement('menuBackground',{width:1000,height:100});
+ assert.deepEqual([menu.width,menu.height],[1472,150]);
+ assert.ok(menu.x>=0&&menu.x+menu.w<=1472*.43);
+ assert.ok(menu.y+menu.h<=100);
 });
