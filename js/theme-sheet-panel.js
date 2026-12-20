@@ -64,14 +64,14 @@ export function setupThemeSheetPanel({commit,checkProject}){
   if(!ready)return;
   draft={...draft,input:input.value,planning:true};
   apply.disabled=working||unimported()||!Object.keys(draft?.items??{}).length;
-  if(unimported()&&draft.id)status.textContent='編集したJSONを取り込んでから登録してください。';
+  if(unimported()&&draft.id)status.textContent='編集した回答を取り込んでから登録してください。';
   void save();
  });
  get('import').addEventListener('click',()=>{
   if(!ready||working)return;
   try{
    const raw=input.value.trim();
-   if(!raw)throw new Error('設計JSONを貼り付けてください。');
+   if(!raw)throw new Error('ChatGPTの回答を貼り付けてください。');
    const next={...draft,id:draft?.id??crypto.randomUUID(),raw,input:input.value,planning:true};
    themeProject(next,baseProject());
    if(draft?.raw!==raw&&Object.keys(draft?.items??{}).length&&
@@ -208,7 +208,7 @@ export function setupThemeSheetPanel({commit,checkProject}){
   history.replaceChildren(...next.map(project=>{
    const row=document.createElement('li'),open=document.createElement('button'),check=document.createElement('button');
    open.type=check.type='button';
-   open.textContent=project.name;
+   open.textContent=project.name+'をシートで開く';
    const item=project.images.mainImage??Object.values(project.images)[0];
    if(item){
     const img=document.createElement('img');
@@ -217,8 +217,8 @@ export function setupThemeSheetPanel({commit,checkProject}){
     historyUrls.push(img.src);
     open.prepend(img);
    }
-   check.textContent='確認タブへ';
-   check.setAttribute('aria-label',project.name+'の確認タブへ');
+   check.textContent='仕上がりを見る';
+   check.setAttribute('aria-label',project.name+'の仕上がりを見る');
    check.addEventListener('click',()=>{if(!working)void checkProject(project.id);});
    open.addEventListener('click',()=>{
     if(working||!ready||draft?.id===project.id)return;

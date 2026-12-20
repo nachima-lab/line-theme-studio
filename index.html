@@ -2,12 +2,22 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f5f1"><title>LINE着せかえ制作室</title><link rel="stylesheet" href="./css/style.css"></head>
 <body><header class="app-header"><div><h1>LINE着せかえ制作室</h1></div><div class="app-update"><small id="app-update-status" role="status" hidden></small><button type="button" id="app-update-button" hidden>新しい版があります</button></div></header>
 <main>
-<div class="workflow-context">
-  <label for="project-list">作業する作品</label>
-  <select id="project-list" disabled></select>
+<section id="method-picker" aria-labelledby="method-heading">
+ <h2 id="method-heading">作り方を選ぶ</h2>
+ <button type="button" id="start-sheet" disabled>シートでまとめて作る</button>
+ <button type="button" id="start-single" disabled>1枚ずつ作る</button>
+</section>
   <p id="save-status" class="save-status" role="status">保存状態を確認中…</p>
  <p id="load-error" class="error" role="alert" hidden></p>
  <a id="image-diagnostic-link" href="./diagnostic.html" target="_blank" rel="noopener" hidden>読み込みエラーを診断する</a>
+<div id="studio" hidden>
+<div class="studio-controls">
+ <button type="button" id="choose-method">作り方を選び直す</button>
+ <details id="projects">
+  <summary>作品一覧・管理 <span id="current-project"></span></summary>
+<div class="workflow-context">
+  <label for="project-list">作業する作品</label>
+  <select id="project-list" disabled></select>
 </div>
 <section id="variant-panel" hidden aria-labelledby="variant-progress">
  <h2 id="variant-progress"></h2>
@@ -17,18 +27,6 @@
  <button type="button" id="variant-recolor-open">旧画像の色だけ変える</button>
  <p id="variant-recolor-notice" role="status"></p>
 </section>
-<div id="workflow-progress" class="workflow-progress" hidden>
- <ul aria-label="制作の進捗"><li id="progress-sheet"></li><li id="progress-images"></li><li id="progress-sales"></li><li id="progress-zip"></li></ul>
- <p id="workflow-next" role="status"></p>
-</div>
-<div class="workflow-bar"><div class="workflow-tabs" role="tablist" aria-label="制作工程">
- <button type="button" role="tab" id="workflow-prepare" aria-controls="workflow-panel-prepare" aria-selected="true" tabindex="0">準備</button>
- <button type="button" role="tab" id="workflow-create" aria-controls="workflow-panel-create" aria-selected="false" tabindex="-1">制作</button>
- <button type="button" role="tab" id="workflow-sheet" aria-controls="workflow-panel-sheet" aria-selected="false" tabindex="-1">着せかえシート</button>
- <button type="button" role="tab" id="workflow-check" aria-controls="workflow-panel-check" aria-selected="false" tabindex="-1">確認</button>
- <button type="button" role="tab" id="workflow-apply" aria-controls="workflow-panel-apply" aria-selected="false" tabindex="-1">申請</button>
-</div></div>
-<div class="workflow-panel" id="workflow-panel-prepare" role="tabpanel" aria-labelledby="workflow-prepare">
 <section class="project-section" aria-labelledby="project-heading">
  <h2 id="project-heading">作品管理</h2>
  <div class="project-controls">
@@ -51,6 +49,20 @@
   <div id="backup-omissions" hidden><p>ZIPに収録できなかった画像があります。</p><ul></ul></div><p class="backup-help">バックアップは作品を復元するためのファイルです。全作品の復元では現在の作品一覧が置き換わります。旧形式では1作品として追加します。</p>
  </div>
 </section>
+ </details>
+</div>
+<div id="workflow-progress" class="workflow-progress" hidden>
+ <ul aria-label="制作の進捗"><li id="progress-sheet"></li><li id="progress-images"></li><li id="progress-sales"></li><li id="progress-zip"></li></ul>
+ <p id="workflow-next" role="status"></p>
+</div>
+<div class="workflow-bar"><div class="workflow-tabs" role="tablist" aria-label="制作工程">
+ <button type="button" role="tab" id="workflow-prepare" aria-controls="workflow-panel-prepare" aria-selected="true" tabindex="0">準備</button>
+ <button type="button" role="tab" id="workflow-create" aria-controls="workflow-panel-create" aria-selected="false" tabindex="-1">制作</button>
+ <button type="button" role="tab" id="workflow-sheet" aria-controls="workflow-panel-sheet" aria-selected="false" tabindex="-1">シート</button>
+ <button type="button" role="tab" id="workflow-check" aria-controls="workflow-panel-check" aria-selected="false" tabindex="-1">確認</button>
+ <button type="button" role="tab" id="workflow-apply" aria-controls="workflow-panel-apply" aria-selected="false" tabindex="-1">申請</button>
+</div></div>
+<div class="workflow-panel" id="workflow-panel-prepare" role="tabpanel" aria-labelledby="workflow-prepare">
 <section id="design-panel" class="production-section" aria-labelledby="design-heading" hidden>
  <h2 id="design-heading">企画を相談する</h2>
  <p>相談文をコピーしてChatGPTに貼り付けます。企画が決まったら、回答をここに貼り付けます。</p>
@@ -166,7 +178,7 @@
 <section id="part-workspace" aria-label="画像枠の制作" hidden></section>
 <section class="production-section" id="state-derivation" hidden>
  <details>
-  <summary>OFF／ON画像を一括で派生する</summary>
+  <summary>ON画像からOFF画像をまとめて作る</summary>
   <label>対象 <select id="derive-group">
    <option value="menu">メニューアイコン9組</option><option value="passcode">パスコード</option><option value="all">すべてのペア</option>
   </select></label>
@@ -175,7 +187,7 @@
    <option value="silhouette">シルエット（カラー原画からOFFへ）</option>
    <option value="marker">マーカー重ね（OFFからONへ）</option>
   </select></label>
-  <p>OFFしか登録していないペアでは、その画像をONにも採用してOFFを派生できます。シルエットやマーカーには透過背景の原画が適しています。</p>
+  <p>OFFしか登録していないペアでは、その画像をONにも採用してOFFを作れます。シルエットやマーカーには透過背景の原画が適しています。</p>
   <div id="derive-muted">
    <label>彩度 <input id="derive-saturation" type="range" min="0" max="100" value="25"> <output>25%</output></label>
    <label>明度 <input id="derive-lightness" type="range" min="-50" max="50" value="12"> <output>+12%</output></label>
@@ -183,10 +195,10 @@
   </div>
   <div id="derive-tint" hidden><label>色 <select id="derive-color"></select></label></div>
   <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option></select></label>
-  <button id="derive-preview" type="button">派生の下書きを表示</button>
+  <button id="derive-preview" type="button">OFF画像の仕上がりを見る</button>
   <p id="derive-status" role="status"></p>
   <div id="derive-grid"></div>
-  <button id="derive-apply" type="button" hidden>選んだペアを一括採用</button>
+  <button id="derive-apply" type="button" hidden>選んだ画像をまとめて登録</button>
  </details>
 </section>
 <section class="production-section" id="production-tools" hidden> <details>
@@ -221,18 +233,18 @@
   <h2>着せかえシート</h2>
   <button id="theme-sheet-consult" type="button">相談文をコピー</button>
   <details id="theme-sheet-planning">
-   <summary>設計JSONを取り込む</summary>
+   <summary>ChatGPTの回答を取り込む</summary>
    <label>ChatGPTの回答 <textarea id="theme-sheet-json" rows="5"></textarea></label>
-   <button id="theme-sheet-import" type="button">設計JSONを取り込む</button>
+   <button id="theme-sheet-import" type="button">ChatGPTの回答を取り込む</button>
   </details>
   <p id="theme-sheet-target"></p>
   <div id="theme-sheet-groups"></div>
-  <button id="theme-sheet-register" type="button" hidden>作品へ一括登録</button>
+  <button id="theme-sheet-register" type="button" hidden>画像をまとめて登録して確認へ進む</button>
   <button id="theme-sheet-cancel" type="button" hidden>シート作業を取り消す</button>
   <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
   <p id="theme-sheet-status" role="status"></p>
-  <h3>過去作品</h3>
-  <ul id="theme-sheet-history"></ul>
+  <details><summary>過去の作品をシートで開く</summary>
+  <ul id="theme-sheet-history"></ul></details>
  </section>
 </div>
 <div class="workflow-panel" id="workflow-panel-check" role="tabpanel" aria-labelledby="workflow-check" hidden>
@@ -326,7 +338,7 @@
     <option value="calls">公式例：ニュースを通話に変更</option>
    </select>
   </label>
-  <p class="notice">ホームの構成と配色は参考表示です。実際のメニューは利用環境で異なります。各アイコンの原画と加工後のOFF／ONは「直したい画像」から制作画面で確認できます。</p>
+  <p class="notice">ホームの構成と配色は参考表示です。実際のメニューは利用環境で異なります。</p>
   <p id="menu-preview-error" class="notice" role="status" hidden></p>
  </div>
  <div id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
@@ -393,6 +405,7 @@
  <p id="sales-price-help"></p>
  <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
 </section>
+</div>
 </div>
 <dialog id="talk-framing" aria-labelledby="talk-framing-title">
  <fieldset>

@@ -110,7 +110,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
    :importInput.value?['import-preview','貼り付けた回答の変更内容を確認']
    :session.consulted?['import','ChatGPTで相談し、回答を貼り付け']
    :nextMissing?[nextMissing.endsWith('-on')?'copy-on':'copy',
-    nextMissing.endsWith('-on')?'カラー完成形のONを作成・登録':'「OFF／ON画像を一括で派生する」でOFFを作るか、別画像を登録']
+    nextMissing.endsWith('-on')?'カラー完成形のONを作成・登録':'「ON画像からOFF画像をまとめて作る」でOFFを作るか、別画像を登録']
    :!project.images[id]&&session.generatedPrompt?['image-card','ChatGPTで作った画像を選んで登録']
    :!project.images[id]?['copy','画像作成の指示をコピーして、ChatGPTで画像を作る']
    :['next-slot','画像は登録済みです。必要なら差し替え、次の画像へ'];
