@@ -479,6 +479,8 @@ function renderCollection(){
  list.replaceChildren(...collection.projects.map(project=>new Option(project.name,project.id)));
  const project=activeProject();
  list.value=project?.id??'';
+ document.getElementById('current-project').textContent=project?.name??'';
+ if(!project&&document.body.dataset.method==='single')document.getElementById('projects').open=true;
  list.disabled=renameButton.disabled=duplicateButton.disabled=deleteButton.disabled=variantButton.disabled=!project;
  document.getElementById('empty-projects').hidden=Boolean(project);
  for(const section of editors)section.hidden=!project;
@@ -522,7 +524,7 @@ async function init(){
   partPanel.init();
   productionList.init();
   renderCollection();
-  openStage.restore(()=>partPanel.restore(activeProject()));
+  openStage.init(()=>partPanel.restore(activeProject()));
   newButton.disabled=exportButton.disabled=chooseBackup.disabled=false;
   status('自動保存が有効です');
   void themeSheet.init(collection.projects);

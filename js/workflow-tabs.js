@@ -1,58 +1,83 @@
-import {markPartNavigation,readPartState,writePartState} from './part-workspace-state.js';
+import {markPartNavigation} from './part-workspace-state.js';
+
+const stages={
+ sheet:['sheet','check','apply'],
+ single:['prepare','create','check','apply']
+};
 
 export function setupWorkflowTabs(onSelect){
- let initialized=false,scrollTimer;
- const nav=readPartState('workflow');
+ const get=id=>document.getElementById(id);
+ const picker=get('method-picker');
+ const studio=get('studio');
+ const projects=get('projects');
  const tabs=[...document.querySelectorAll('.workflow-tabs [role="tab"]')];
- function select(selected,scroll=true){
-  document.body.dataset.workflowStage=selected.id.slice(9);
+ const state=document.body.dataset;
+ let restorePart;
+
+ function open(stage,scroll=true){
+  if(!stages[state.method]?.includes(stage))return;
+  markPartNavigation();
+  state.workflowStage=stage;
+  const selected=get('workflow-'+stage);
   for(const tab of tabs){
    const active=tab===selected;
    tab.setAttribute('aria-selected',String(active));
    tab.tabIndex=active?0:-1;
-   document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
+   get(tab.getAttribute('aria-controls')).hidden=!active;
   }
+  onSelect(stage);
   if(scroll){
    selected.focus({preventScroll:true});
-   document.getElementById(selected.getAttribute('aria-controls')).scrollIntoView({block:'start'});
+   get(selected.getAttribute('aria-controls')).scrollIntoView({block:'start'});
   }
-  onSelect(document.body.dataset.workflowStage);
-  remember();
  }
- for(const [index,tab] of tabs.entries()){
-  tab.addEventListener('click',()=>select(tab));
+
+ function start(method){
+  state.method=method;
+  const route=stages[method];
+  for(const tab of tabs)tab.hidden=!route.includes(tab.id.slice(9));
+  picker.hidden=true;
+  studio.hidden=false;
+  projects.open=method==='single'&&!get('project-list').value;
+  if(method==='single'&&restorePart){
+   const restore=restorePart;
+   restorePart=null;
+   restore();
+  }
+  open(route[0],false);
+  const target=projects.open?get('new-project'):get('workflow-'+route[0]);
+  target.focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+
+ get('choose-method').addEventListener('click',()=>{
+  studio.hidden=true;
+  picker.hidden=false;
+  delete state.workflowStage;
+  onSelect(null);
+  get('start-'+state.method).focus();
+  delete state.method;
+  window.scrollTo(0,0);
+ });
+ for(const tab of tabs){
+  tab.addEventListener('click',()=>open(tab.id.slice(9)));
   tab.addEventListener('keydown',event=>{
-   const target={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,
-    Home:0,End:tabs.length-1}[event.key];
+   const route=stages[state.method];
+   const index=route.indexOf(state.workflowStage);
+   const target={ArrowLeft:(index+route.length-1)%route.length,ArrowRight:(index+1)%route.length,
+    Home:0,End:route.length-1}[event.key];
    if(target===undefined)return;
    event.preventDefault();
-   select(tabs[target]);
+   open(route[target]);
   });
  }
- function remember(){
-  if(!initialized)return;
-  markPartNavigation();
-  writePartState('workflow',{stage:document.body.dataset.workflowStage,top:window.scrollY});
- }
- addEventListener('scroll',()=>{
-  clearTimeout(scrollTimer);
-  scrollTimer=setTimeout(remember,120);
- },{passive:true});
- addEventListener('pagehide',remember);
- document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden')remember();
- });
- const open=(stage,scroll)=>select(document.getElementById('workflow-'+stage),scroll);
- open.restore=restorePart=>{
-  const restored=restorePart();
-  const target=tabs.find(tab=>tab.id==='workflow-'+nav?.stage);
-  if(target)select(target,false);
-  else if(!restored)open('prepare',false);
-  if(target&&Number.isFinite(nav.top)){
-   window.scrollTo(0,nav.top);
+ open.init=restore=>{
+  restorePart=restore;
+  for(const method of Object.keys(stages)){
+   const button=get('start-'+method);
+   button.addEventListener('click',()=>start(method));
+   button.disabled=false;
   }
-  initialized=true;
-  remember();
  };
  return open;
 }
