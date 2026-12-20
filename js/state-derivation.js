@@ -1,3 +1,4 @@
+import {variantImageProgress} from './color-variant.js';
 import {offToneSliderValues} from './off-tone.js';
 import {deriveStateImage} from './production-images.js';
 import {makeWorkingPreview} from './image-preview.js';
@@ -62,11 +63,14 @@ export function setupStateDerivation(slots,commit){
   status.textContent='採用中…';
   updateApply();
   commit(id,latest=>{
-   if(selected.some(row=>!current(row,latest.images)))throw new Error('画像が変更されました。下書きを作り直してください。');
+   if(selected.some(row=>!current(row,latest.images)||row.variant!==latest.colorVariant))throw new Error('画像が変更されました。下書きを作り直してください。');
    const images={...latest.images},undo={...latest.production.undo};
    const redo=new Set(latest.production.design?.redo??[]);
+   let updated=latest;
    for(const row of selected){
-    for(const [slot,item] of Object.entries(row.items)){
+    const entries=Object.entries(row.items);
+    updated={...updated,...variantImageProgress(updated,entries,{derivedFrom:row.derivedFrom})};
+    for(const [slot,item] of entries){
      images[slot]=item;
      delete undo[slot];
      redo.delete(slot);
@@ -74,7 +78,7 @@ export function setupStateDerivation(slots,commit){
    }
    const production={...latest.production,undo};
    if(production.design)production.design={...production.design,redo:[...redo]};
-   return {...latest,images,production};
+   return {...updated,images,production};
   },(success,error)=>{
    saving=false;
    if(project?.id===id)status.textContent=success?selected.length+'組を採用しました。':error?.message??'採用できませんでした。';
@@ -134,7 +138,8 @@ export function setupStateDerivation(slots,commit){
      const image=items[id]??snapshot.images[id];
      return {slot:id,blob:image.preview??image.blob,changed:Boolean(items[id])};
     });
-    addRow({...pair,beforeOff,beforeOn},items,previews);
+    addRow({...pair,beforeOff,beforeOn,variant:snapshot.colorVariant,
+     derivedFrom:settings.mode==='muted'&&beforeOn?pair.on:undefined},items,previews);
    }catch(error){
     if(token!==request)return;
     errors.push(pair.label+'：'+error.message);
@@ -155,7 +160,7 @@ export function setupStateDerivation(slots,commit){
   if(previousTone!==nextTone||changedProject&&nextTone!==undefined)resetSliders(nextTone);
   const colors=next?.production.colors??[];
   const paletteChanged=changedProject||JSON.stringify(colors)!==JSON.stringify(project?.production.colors??[]);
-  if(changedProject||paletteChanged||generate.disabled&&project?.images!==next?.images)clear();
+  if(changedProject||paletteChanged||project?.colorVariant!==next?.colorVariant||generate.disabled&&project?.images!==next?.images)clear();
   else if(next&&project?.images!==next.images){
    rows=rows.filter(row=>{
     if(current(row,next.images))return true;

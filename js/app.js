@@ -1,3 +1,5 @@
+import {resetVariantPalette,variantImageProgress} from './color-variant.js';
+import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
 import {resetTalkFrames} from './talk-padding.js';
 import {backgroundFrameField,CROP_FILES} from './export-spec.js';
@@ -57,6 +59,7 @@ const list=document.getElementById('project-list');
 const newButton=document.getElementById('new-project');
 const renameButton=document.getElementById('rename-project');
 const duplicateButton=document.getElementById('duplicate-project');
+const variantButton=document.getElementById('variant-create');
 const deleteButton=document.getElementById('delete-project');
 const extraPreviews=setupExtraPreviews();
 const openStage=setupWorkflowTabs(stage=>{
@@ -82,13 +85,24 @@ const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDes
   openStage('check');
  }});
 const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
+const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign,openPart:partPanel.openById,
+ openMenuSheets(){
+  partPanel.showList();
+  openStage('create');
+  document.querySelector('.menu-assets').open=true;
+  document.getElementById('menu-icon-sheet-open').click();
+ }});
 const selectPreviewTab=setupPreviewTabs(tab=>{
  extraPreviews.select(tab);
  productionList.selectPreview(tab);
 });
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
- saveSettings:exportSettings=>updateProject({exportSettings}),runOperation,renderProgress,
+ saveSettings:exportSettings=>updateProject({exportSettings}),renderProgress,
+ runOperation:(message,operation)=>runOperation(message,()=>{
+  if(activeProject()?.colorVariant&&saveError)throw saveError;
+  return operation();
+ }),
  openBackgroundEditor:id=>partPanel.openBackgroundEditor(id)
 });
 
@@ -191,7 +205,7 @@ async function commitDesign(projectId,build,complete){
    if(saveError)throw saveError;
    const project=activeProject();
    if(project?.id!==projectId)throw new Error('対象の作品を開き直してください。');
-   const updated=build(project);
+   const updated=resetVariantPalette(project,build(project));
    const next=defineCollection(collection.projects.map(item=>item.id===projectId?updated:item),projectId);
    await commitCollection(next);
    success=true;
@@ -202,7 +216,8 @@ async function commitDesign(projectId,build,complete){
 }
 
 function updateProject(changes){
- const updated={...activeProject(),...changes};
+ const current=activeProject();
+ const updated=resetVariantPalette(current,{...current,...changes});
  collection=defineCollection(collection.projects.map(project=>project.id===updated.id?updated:project),updated.id);
  queueSave();
  renderExport(updated);
@@ -210,6 +225,7 @@ function updateProject(changes){
  renderTalkColor(updated);
  renderProduction(updated);
  renderDerivation(updated);
+ variantPanel.render(updated);
  renderDesign(updated);
  productionList.render(updated);
  partPanel.sync(updated);
@@ -250,7 +266,7 @@ function selectTool(id,method){
  tools.scrollIntoView({block:'start'});
 }
 
-function imageChanges(project,slotId,item,{rememberOriginal=false,replacement=false}={}){
+function imageChanges(project,slotId,item,{rememberOriginal=false,replacement=false,imported=false}={}){
  const images={...project.images};
  const undo={...project.production.undo};
  if(rememberOriginal&&images[slotId])undo[slotId]=images[slotId];
@@ -267,7 +283,9 @@ function imageChanges(project,slotId,item,{rememberOriginal=false,replacement=fa
   redo.add(pair+'-on');
   production.design={...production.design,redo:[...redo]};
  }
- const changes={images,production};
+ const existingProgress=project.colorVariant?.replaced.includes(slotId);
+ const editOfReplacement=existingProgress&&(rememberOriginal||project.production.undo[slotId]===item);
+ const changes={images,production,...variantImageProgress(project,[[slotId,item]],{imported:imported||editOfReplacement})};
  if(slotId==='talkBackground'&&project.talkPadding&&item?.blob!==project.images.talkBackground?.blob){
   changes.talkPadding=undefined;
   changes.exportSettings=resetTalkFrames(project.exportSettings);
@@ -297,7 +315,7 @@ function commitMenuSheets(original,entries,complete){
    throw new Error('対象の画像が更新されました。画面を開き直してください。');
   }
   return entries.reduce((project,[id,image])=>({
-   ...project,...imageChanges(project,id,image,{replacement:true})
+   ...project,...imageChanges(project,id,image,{replacement:true,imported:true})
   }),current);
  },complete);
 }
@@ -318,7 +336,7 @@ function selectImage(slotId,fileInput){
   if(!isCurrent())return;
   try{
    const preview=await makeWorkingPreview(file);
-   if(isCurrent())setImage(slotId,{name:file.name,blob:file,preview},{replacement:true});
+   if(isCurrent())setImage(slotId,{name:file.name,blob:file,preview},{replacement:true,imported:true});
   }catch{
    if(isCurrent())alert('画像を読み込めませんでした。PNGまたはJPEGをお試しください。');
   }finally{
@@ -422,7 +440,7 @@ function renderCollection(){
  list.replaceChildren(...collection.projects.map(project=>new Option(project.name,project.id)));
  const project=activeProject();
  list.value=project?.id??'';
- list.disabled=renameButton.disabled=duplicateButton.disabled=deleteButton.disabled=!project;
+ list.disabled=renameButton.disabled=duplicateButton.disabled=deleteButton.disabled=variantButton.disabled=!project;
  document.getElementById('empty-projects').hidden=Boolean(project);
  for(const section of editors)section.hidden=!project;
  for(const button of groupsEl.querySelectorAll('.skin-tile'))button.disabled=!project;
@@ -432,6 +450,7 @@ function renderCollection(){
  renderTalkColor(project);
  renderProduction(project,true);
  renderDerivation(project);
+ variantPanel.render(project);
  renderDesign(project);
  productionList.render(project);
  partPanel.sync(project);
@@ -484,6 +503,19 @@ newButton.addEventListener('click',()=>{
  if(!name)return;
  const project=createProject(name);
  changeCollection(()=>defineCollection([...collection.projects,project],project.id));
+});
+variantButton.addEventListener('click',async()=>{
+ if(!renderDesign.prepareReload()||!partPanel.prepareReload()||renderProduction.hasPendingEdits()){
+  status('編集中の内容を保存するか閉じてから、色違いを作ってください。',true);
+  return;
+ }
+ let copyId;
+ await changeCollection(()=>{
+  const copy={...duplicateProject(activeProject()),colorVariant:{replaced:[]}};
+  copyId=copy.id;
+  return defineCollection([...collection.projects,copy],copy.id);
+ });
+ if(copyId&&activeProject()?.id===copyId)variantPanel.edit(activeProject());
 });
 duplicateButton.addEventListener('click',()=>changeCollection(()=>{
  const copy=duplicateProject(activeProject());

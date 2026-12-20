@@ -1,3 +1,4 @@
+import {variantMissing} from './color-variant.js';
 import {outputImage} from './talk-padding.js';
 import {IMAGE_SLOTS} from './store.js';
 import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
@@ -40,6 +41,8 @@ async function validateOutput(files,specs){
 }
 
 export async function generateSubmission(project,onProgress=()=>{}){
+ const pending=variantMissing(project,IMAGE_SLOTS);
+ if(pending.length)throw new Error('色違いの差し替えが必要です。'+pending.map(({label,reason})=>label+'：'+reason).join('／'));
  const missing=missingImages(project);
  if(missing.length)throw new Error('未登録の原画があります');
  const files=[],expected=submissionSpecs(project);

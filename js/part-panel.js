@@ -612,5 +612,5 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
    framing(activeProject(),id);
   }
  }
- return {init,sync,restore,refreshSubmission,prepareReload:()=>keepDraft()&&rememberView(),openBackgroundEditor,openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ return {init,sync,restore,refreshSubmission,prepareReload:()=>keepDraft()&&rememberView(),openBackgroundEditor,showList:()=>leaveWorkspace(),openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

@@ -1,3 +1,4 @@
+import {validateColorVariant} from './color-variant.js';
 import {validTalkPadding} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
 import {validateDesign} from './design-sheet.js';
@@ -90,9 +91,10 @@ export function validateCollection(record,skinIds){
   if(project.talkPadding!==undefined&&(!images.talkBackground||!validTalkPadding(project.talkPadding))){
    throw new Error('トーク背景の余白データが正しくありません。');
   }
-  const {iconMode,...rest}=project;
+  const {iconMode,colorVariant,...rest}=project;
   return {...rest,...(iconMode==='box'||iconMode==='circle'?{iconMode}:{}),...(project.sales===undefined?{}:{sales:readSales(project.sales)}),exportSettings:readAdjustments(project.exportSettings),images,
    ...(project.talkBackgroundColor===undefined?{}:{talkBackgroundColor:readTalkBackgroundColor(project.talkBackgroundColor)}),
+   ...(colorVariant===undefined?{}:{colorVariant:validateColorVariant(colorVariant,slots,images)}),
    production:validateProduction(project.production,images,slots)};
  });
  if(projects.length?!ids.has(record.activeId):record.activeId!==null){

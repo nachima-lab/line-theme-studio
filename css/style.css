@@ -441,3 +441,14 @@ button.profile-image:disabled {cursor:default}
 
 .app-update{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:#604a39;text-align:end}
 .app-update button{min-height:44px}
+
+#variant-panel{padding:12px;margin-block:8px;background:#fff;border:1px solid #e7e3dd;border-radius:10px}
+#variant-panel button,#variant-dialog button{min-height:44px}
+#variant-list li{margin-block:4px}
+#variant-dialog{width:min(94vw,680px);max-height:90dvh;overflow:auto}
+#variant-dialog label,#variant-dialog textarea{display:block}
+#variant-dialog label{margin-block:8px}
+#variant-dialog input,#variant-dialog textarea{max-width:100%;font-size:16px}
+#variant-dialog textarea{width:100%}
+[data-variant-reference] .asset-preview::before{content:"参考用・未差し替え";grid-area:1/1;align-self:start;z-index:1;background:#fff;color:#40322a;padding:2px 4px}
+[data-variant-reference] .asset-preview img{grid-area:1/1}
