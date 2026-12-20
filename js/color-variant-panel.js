@@ -16,7 +16,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
  const openRecolor=setupVariantRecolorPanel({slots,commit});
  get('recolor-open').addEventListener('click',()=>openRecolor(project));
  let project,editing,colorInputs=[],textInputs=[],recoveryInputs=[],fields=[],importedEdits=new Map();
- let suggestionRequest;
+ let suggestionRequest,showingGuesses=false,explicitPairs=[];
  const suggestions=get('palette-suggestions');
  function configured(current,settings){
   const next=configureColorVariant(current,settings);
@@ -25,7 +25,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
  }
  function draft(){
   const edits=new Map(textInputs.map(({key,input})=>[key,input.value]));
-  return {name:get('name').value,colors:colorInputs.map(input=>input.value),edits,
+  return {name:get('name').value,colors:colorInputs.map(input=>input.value),edits,explicitPairs,
    recovery:recoveryInputs.map(([from,to])=>[from.value,to.value]),
    finalEdits:new Set([...edits].filter(([key,value])=>importedEdits.get(key)===value).map(([key])=>key))};
  }
@@ -49,12 +49,16 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
  importAnswer.addEventListener('click',()=>{
   if(save.disabled||!editing)return;
   try{
-   const incoming=parseColorVariantConsultation(answer.value,editing.production.colors,fields);
-   const settings=applyColorVariantConsultation(draft(),incoming);
+   const incoming=parseColorVariantConsultation(answer.value,editing.production.colors,fields,editing.colorVariant);
+   const currentDraft=draft();
+   if(showingGuesses)currentDraft.recovery=[];
+   const settings=applyColorVariantConsultation(currentDraft,incoming);
    configured(editing,settings);
+   explicitPairs=incoming.explicitPairs;
    suggestionRequest=undefined;
    suggestions.hidden=true;
-   if(incoming.recovery.size)showRecovery(editing.production.colors,settings.recovery);
+   if(incoming.recovery.size||showingGuesses)showRecovery(editing.production.colors,settings.recovery);
+   showingGuesses=false;
    get('name').value=incoming.name;
    for(const [index,color] of incoming.colors)colorInputs[index].value=color;
    for(const {key,input} of textInputs)if(incoming.edits.has(key)){
@@ -81,7 +85,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
     input.placeholder='#RRGGBB';
     input.maxLength=7;
     input.autocapitalize='off';
-    input.addEventListener('input',()=>{suggestionRequest=undefined;suggestions.hidden=true;});
+    input.addEventListener('input',()=>{suggestionRequest=undefined;showingGuesses=false;explicitPairs=[];suggestions.hidden=true;});
     label.append(text+' '+(index+1),input);
     row.append(label);
     return input;
@@ -98,7 +102,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
    suggestions.textContent='旧画像から色の対応候補を作れませんでした。必要に応じて手入力欄で設定してください。';
    return;
   }
-  suggestions.textContent='旧画像から拾った色の対応候補です。確認して保存してください。';
+  suggestions.textContent='旧画像から推測した対応候補です。色見本を確認して保存してください。';
   for(const [from,to] of entries){
    const pair=document.createElement('span');
    pair.className='variant-palette-pair';
@@ -129,13 +133,18 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
    suggestions.hidden=true;
    return;
   }
-  if(entries.length)showRecovery(current.production.colors,entries);
+  if(entries.length){
+   showRecovery(current.production.colors,entries);
+   showingGuesses=true;
+  }
   showSuggestions(entries);
  }
 
  function edit(current){
   if(!current?.colorVariant||dialog.open)return;
   editing=current;
+  explicitPairs=[];
+  showingGuesses=false;
   resetVariantManual(manual,summary);
   suggestionRequest=undefined;
   suggestions.hidden=true;
@@ -143,13 +152,14 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
   const colors=current.production.colors;
   get('recovery').hidden=true;
   recoveryInputs=[];
-  if(!current.colorVariant.paletteMap?.length)showRecovery(colors);
+  if(current.colorVariant.paletteMap===undefined)showRecovery(colors);
   const paletteFields=Array.from({length:Math.min(8,colors.length+1)},(_,index)=>{
    const label=document.createElement('label'),input=document.createElement('input');
    input.value=colors[index]??'';
    input.placeholder='#RRGGBB';
    input.maxLength=7;
    input.setAttribute('autocapitalize','off');
+   input.addEventListener('input',()=>{explicitPairs=[];});
    label.append((colors[index]??'追加色')+' → ',input);
    return label;
   });
@@ -172,7 +182,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
   status.textContent='';
   save.disabled=cancel.disabled=false;
   dialog.showModal();
-  if(!current.colorVariant.paletteMap?.length)void pickPalette(current);
+  if(current.colorVariant.paletteMap===undefined&&current.colorVariant.sourceColors===undefined)void pickPalette(current);
  }
 
  form.addEventListener('submit',event=>{

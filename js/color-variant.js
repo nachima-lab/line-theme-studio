@@ -1,24 +1,50 @@
 import {HEX_COLOR} from './production-data.js';
 
+export function initialColorVariant(project){
+ return {replaced:[],sourceColors:[...project.production.colors],paletteMap:[],protectedColors:[...new Set(project.production.colors)]};
+}
+
+function paletteEntries(variant){
+ return new Map([...(variant?.protectedColors??[]).map(color=>[color,color]),...(variant?.paletteMap??[])]);
+}
+
+function storedPalette(variant,entries){
+ const pairs=[...entries];
+ if(pairs.length>8)throw new Error('画像の色替え対応は8組まで指定できます。');
+ return {...variant,paletteMap:pairs.filter(([from,to])=>from!==to),
+  protectedColors:pairs.filter(([from,to])=>from===to).map(([color])=>color)};
+}
+
 export function validateColorVariant(value,slotIds,images){
  if(!value||!Array.isArray(value.replaced)||value.replaced.some(id=>!slotIds.includes(id))){
   throw new Error('色違いの進捗データが正しくありません。');
  }
- const {paletteMap}=value;
- if(paletteMap!==undefined&&(!Array.isArray(paletteMap)||paletteMap.length>8||
-   paletteMap.some(pair=>!Array.isArray(pair)||pair.length!==2||pair.some(hex=>typeof hex!=='string'||!HEX_COLOR.test(hex))))){
+ const {paletteMap,sourceColors,protectedColors}=value;
+ const validColors=colors=>Array.isArray(colors)&&colors.length<=8&&colors.every(hex=>typeof hex==='string'&&HEX_COLOR.test(hex));
+ if((sourceColors!==undefined&&!validColors(sourceColors))||(protectedColors!==undefined&&!validColors(protectedColors))||
+  (paletteMap!==undefined&&(!Array.isArray(paletteMap)||paletteMap.length>8||
+   paletteMap.some(pair=>!validColors(pair)||pair.length!==2)))){
   throw new Error('色違いの固定色対応が正しくありません。');
  }
- return {replaced:[...new Set(value.replaced)].filter(id=>images[id]?.blob),
-  ...(paletteMap===undefined?{}:{paletteMap})};
+ const result={replaced:[...new Set(value.replaced)].filter(id=>images[id]?.blob),
+  ...(sourceColors===undefined?{}:{sourceColors:sourceColors.map(color=>color.toUpperCase())})};
+ if(paletteMap===undefined&&protectedColors===undefined)return result;
+ return storedPalette(result,new Map([...paletteEntries(value)].map(([from,to])=>[from.toUpperCase(),to.toUpperCase()])));
+}
+
+function composePalette(variant,replacements){
+ return new Map([...paletteEntries(variant)].map(([from,to])=>[from,replacements.get(to)??to]));
 }
 
 export function resetVariantPalette(previous,next){
- if(!next.colorVariant||JSON.stringify(previous.production.colors)===JSON.stringify(next.production.colors))return next;
- const {paletteMap,...progress}=next.colorVariant;
- // 設定画面以外で固定色が変わったときは、古い対応表を再利用しない。
- return {...next,colorVariant:{...progress,replaced:[],
-  ...(paletteMap!==previous.colorVariant?.paletteMap&&paletteMap!==undefined?{paletteMap}:{})}};
+ const variant=next.colorVariant;
+ const before=previous.production.colors,after=next.production.colors;
+ if(!variant||JSON.stringify(before)===JSON.stringify(after))return next;
+ if(variant===previous.colorVariant&&before.length===after.length&&variant.paletteMap!==undefined){
+  const replacements=new Map(before.map((color,index)=>[color,after[index]]));
+  return {...next,colorVariant:storedPalette({...variant,replaced:[]},composePalette(variant,replacements))};
+ }
+ return {...next,colorVariant:{...variant,replaced:[]}};
 }
 
 export function variantImageProgress(project,entries,{imported=false,derivedFrom}={}){
@@ -72,7 +98,7 @@ export function variantDesignFields(production){
  return fields;
 }
 
-export function configureColorVariant(project,{name,colors,edits=new Map(),finalEdits=new Set(),recovery=[]}){
+export function configureColorVariant(project,{name,colors,edits=new Map(),finalEdits=new Set(),recovery=[],explicitPairs=[]}){
  const original=project.production;
  const palette=colors.map(color=>color.trim().toUpperCase());
  if(!name.trim()||palette.length>8||palette.some(color=>color&&!HEX_COLOR.test(color)))throw new Error('作品名と #RRGGBB 形式の固定色を確認してください。');
@@ -86,16 +112,15 @@ export function configureColorVariant(project,{name,colors,edits=new Map(),final
  }
  const nextColors=palette.filter(Boolean);
  const changed=JSON.stringify(original.colors)!==JSON.stringify(nextColors);
- const paletteMap=new Map(changed?replacements:project.colorVariant?.paletteMap);
- for(const [fromValue,toValue] of recovery){
+ const variant=project.colorVariant;
+ const entries=variant.paletteMap===undefined?new Map(changed?replacements:[]):composePalette(variant,replacements);
+ for(const [fromValue,toValue] of [...recovery,...explicitPairs]){
   const from=fromValue.trim().toUpperCase(),to=toValue.trim().toUpperCase();
   if(!from)continue;
   if(!HEX_COLOR.test(from)||!HEX_COLOR.test(to))throw new Error('画像の色替え対応は旧色・新色ともに #RRGGBB 形式で指定してください。');
-  paletteMap.set(from,to);
+  entries.set(from,to);
  }
- if(paletteMap.size>8)throw new Error('画像の色替え対応は8組まで指定できます。');
- const colorVariant=changed||recovery.some(([from])=>from.trim())
-  ?{...project.colorVariant,paletteMap:[...paletteMap]}:project.colorVariant;
+ const colorVariant=changed||entries.size||explicitPairs.length?storedPalette(variant,entries):variant;
  const fields=variantDesignFields(original);
  if(!changed&&fields.every(({path,value})=>(edits.get(JSON.stringify(path))??value)===value)){
   return {...project,name:name.trim(),colorVariant};

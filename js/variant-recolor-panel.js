@@ -68,7 +68,9 @@ export function setupVariantRecolorPanel({slots,commit}){
   const note=document.getElementById('variant-recolor-notice');
   const palette=project.colorVariant.paletteMap??[];
   if(!palette.some(([from,to])=>from.toUpperCase()!==to.toUpperCase())){
-   note.textContent='色替えを始めるには、固定色の対応で旧色と異なる新色を設定して保存してください。';
+   note.textContent=project.colorVariant.paletteMap===undefined
+    ?'旧色と新色の対応が未記録です。配色編集で候補を確認するか、対応を入力して保存してください。'
+    :'保存済みの対応に変更する色がありません。';
    return;
   }
   note.textContent='';

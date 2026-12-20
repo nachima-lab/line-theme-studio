@@ -31,7 +31,8 @@ test('未差し替えの画像だけを調べ、確認した候補の保存で�
  assert.deepEqual(sampled,[old]);
  assert.equal(project.colorVariant.paletteMap,undefined);
  const updated=configureColorVariant(project,{name:project.name,colors:project.production.colors,recovery});
- assert.deepEqual(updated.colorVariant.paletteMap,recovery);
+ assert.deepEqual(updated.colorVariant.paletteMap,[recovery[0]]);
+ assert.deepEqual(updated.colorVariant.protectedColors,[recovery[1][0]]);
  assert.equal(updated.colorVariant.replaced,project.colorVariant.replaced);
  assert.equal(updated.images,project.images);
  assert.equal(updated.production,project.production);

@@ -1,4 +1,4 @@
-import {resetVariantPalette,variantImageProgress} from './color-variant.js';
+import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
 import {resetTalkFrames} from './talk-padding.js';
@@ -511,7 +511,7 @@ variantButton.addEventListener('click',async()=>{
  }
  let copyId;
  await changeCollection(()=>{
-  const copy={...duplicateProject(activeProject()),colorVariant:{replaced:[]}};
+  const copy={...duplicateProject(activeProject()),colorVariant:initialColorVariant(activeProject())};
   copyId=copy.id;
   return defineCollection([...collection.projects,copy],copy.id);
  });

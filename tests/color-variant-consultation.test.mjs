@@ -1,3 +1,4 @@
+import {initialColorVariant,resetVariantPalette,validateColorVariant} from '../js/color-variant.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {applyColorVariantConsultation,colorVariantConsultation,parseColorVariantConsultation} from '../js/color-variant-consultation.js';
@@ -64,4 +65,29 @@ test('現在の固定色にない旧色は画像の色替え対応として取�
  assert.equal(saved.production,project.production);
  assert.equal(saved.images,project.images);
  assert.equal(saved.colorVariant.replaced,project.colorVariant.replaced);
+});
+
+test('元作品の固定色を控え、JSONの変更対応と同色の保護を保存・復元する',()=>{
+ const source=createProject('青い花');
+ source.production.colors=['#5060A0','#F8C61E'];
+ const colorVariant=initialColorVariant(source);
+ assert.notEqual(colorVariant.sourceColors,source.production.colors);
+ const variant={...source,colorVariant};
+ const raw=JSON.stringify({name:'桃色の花',colors:[
+  {from:'#5060A0',to:'#E882B0'},{from:'#F8C61E',to:'#F8C61E'}
+ ],rewrites:[]});
+ const parsed=parseColorVariantConsultation(raw,variant.production.colors,[],colorVariant);
+ const draft={name:variant.name,colors:variant.production.colors,edits:new Map(),finalEdits:new Set()};
+ const saved=configureColorVariant(variant,applyColorVariantConsultation(draft,parsed));
+ assert.deepEqual(source.production.colors,['#5060A0','#F8C61E']);
+ assert.deepEqual(saved.colorVariant.sourceColors,source.production.colors);
+ assert.deepEqual(saved.colorVariant.paletteMap,[['#5060A0','#E882B0']]);
+ assert.deepEqual(saved.colorVariant.protectedColors,['#F8C61E']);
+ const restored=validateColorVariant(structuredClone(saved.colorVariant),[],{});
+ assert.deepEqual(restored,saved.colorVariant);
+ const edited=resetVariantPalette(saved,{...saved,production:{...saved.production,colors:['#EA90BB','#F8C61E']}});
+ assert.deepEqual(edited.colorVariant.paletteMap,[['#5060A0','#EA90BB']]);
+ assert.deepEqual(edited.colorVariant.sourceColors,source.production.colors);
+ const noChange=configureColorVariant(variant,{name:variant.name,colors:draft.colors,explicitPairs:[[draft.colors[0],draft.colors[0]]]});
+ assert.deepEqual(noChange.colorVariant.paletteMap,[]);
 });

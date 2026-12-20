@@ -118,3 +118,11 @@ test('色違いパネルは進捗と既存の操作だけを表示し、差し�
  assert.doesNotMatch(panel,/<ul|<details|差し替えが必要な画像/);
  assert.match(readFileSync(new URL('../css/style.css',import.meta.url),'utf8'),/参考用・未差し替え/);
 });
+
+test('ピンクへの色替えで青い花びらだけを変え、黄色の花芯と近接する維持色を保つ',()=>{
+ const image={width:4,height:1,data:new Uint8ClampedArray([
+  80,96,160,255, 248,198,30,255, 90,104,168,255, 92,104,169,128
+ ])};
+ recolorPixels(image,[['#5060A0','#E882B0']],['#F8C61E','#5C68A9']);
+ assert.deepEqual([...image.data],[232,130,176,255,248,198,30,255,90,104,168,255,92,104,169,128]);
+});

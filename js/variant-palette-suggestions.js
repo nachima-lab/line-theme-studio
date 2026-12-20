@@ -28,23 +28,19 @@ function imageColors({data,width,height}){
 export function suggestVariantPalette(samples,fixedColors){
  const clusters=[];
  const colors=samples.flatMap(imageColors).sort((a,b)=>b.weight-a.weight);
+ const targets=[...new Set(fixedColors.map(color=>color.toUpperCase()))];
+ const matches=new Map();
+ // 同色候補を先に固定し、近い濃淡を別の変更候補に混ぜない。
+ const fixed=targets.map(target=>({target,rgb:asRgb(target)}))
+  .filter(({rgb})=>colors.some(color=>distance(color.rgb,rgb)<=10**2));
+ for(const {target} of fixed)matches.set(target,target);
  for(const color of colors){
+  if(fixed.some(({rgb})=>distance(color.rgb,rgb)<=40**2))continue;
   const existing=clusters.find(candidate=>distance(candidate.rgb,color.rgb)<=40**2);
   if(existing)existing.weight+=color.weight;
   else clusters.push({...color});
  }
- const targets=[...new Set(fixedColors.map(color=>color.toUpperCase()))];
- const matches=new Map();
  const available=clusters.sort((a,b)=>b.weight-a.weight);
- // 旧画像にも現れる固定色は、すでに同じ色として候補から確保する。
- for(const target of targets){
-  const rgb=asRgb(target);
-  const index=available.findIndex(color=>distance(color.rgb,rgb)<=10**2);
-  if(index>=0){
-   available.splice(index,1);
-   matches.set(target,target);
-  }
- }
  const pending=targets.filter(target=>!matches.has(target));
  const candidates=available.slice(0,pending.length);
  const pairs=pending.flatMap(target=>{

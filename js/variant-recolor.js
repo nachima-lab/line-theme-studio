@@ -7,7 +7,8 @@ import {variantImageProgress} from './color-variant.js';
 const rgb=hex=>[1,3,5].map(index=>Number.parseInt(hex.slice(index,index+2),16));
 const radiusSquared=40**2;
 
-export function recolorPixels({data},paletteMap){
+export function recolorPixels({data},paletteMap,protectedColors=[]){
+ const protections=protectedColors.map(rgb);
  const pairs=paletteMap.map(([from,to])=>[rgb(from),rgb(to)]);
  for(let i=0;i<data.length;i+=4){
   if(!data[i+3])continue;
@@ -17,7 +18,8 @@ export function recolorPixels({data},paletteMap){
    const delta=(data[i]-from[0])**2+(data[i+1]-from[1])**2+(data[i+2]-from[2])**2;
    if(delta<distance){match=pair;distance=delta;}
   }
-  if(!match)continue;
+  if(!match||protections.some(color=>
+   (data[i]-color[0])**2+(data[i+1]-color[1])**2+(data[i+2]-color[2])**2<=distance))continue;
   const [from,to]=match;
   // 色の差分を移す。旧色そのものは新色と一致し、アルファは書き換えない。
   for(let channel=0;channel<3;channel++){
@@ -38,8 +40,9 @@ export function recolorCandidates(project,slots){
 }
 
 export async function prepareVariantRecolor(project,slots,{active=()=>true,
- recolor=(blob,palette)=>editOriginal(blob,pixels=>recolorPixels(pixels,palette)),derive=deriveStateImage,preview=makeWorkingPreview}={}){
+ recolor=(blob,palette,protectedColors)=>editOriginal(blob,pixels=>recolorPixels(pixels,palette,protectedColors)),derive=deriveStateImage,preview=makeWorkingPreview}={}){
  const palette=project.colorVariant?.paletteMap??[];
+ const protectedColors=project.colorVariant?.protectedColors??[];
  if(!palette.some(([from,to])=>from.toUpperCase()!==to.toUpperCase())){
   throw new Error('色替えには、旧色と異なる新色を設定してください。');
  }
@@ -55,12 +58,12 @@ export async function prepareVariantRecolor(project,slots,{active=()=>true,
   try{
    const source=dependsOn?prepared.get(dependsOn)?.image:project.images[onId??id];
    if(!source)throw new Error('先にON画像の色替えが必要です。');
-   const image=await makeItem(project.images[id]??source,onId?await derive(source.blob,tone):await recolor(source.blob,palette));
+   const image=await makeItem(project.images[id]??source,onId?await derive(source.blob,tone):await recolor(source.blob,palette,protectedColors));
    let padding;
    if(id==='talkBackground'&&project.talkPadding){
     const original=project.talkPadding;
     const color=palette.find(([from])=>from.toUpperCase()===original.color.toUpperCase())?.[1]??original.color;
-    padding={...original,color,image:await makeItem(original.image,await recolor(original.image.blob,palette))};
+    padding={...original,color,image:await makeItem(original.image,await recolor(original.image.blob,palette,protectedColors))};
    }
    prepared.set(id,{...candidate,image,padding});
   }catch(error){prepared.set(id,{...candidate,reason:error.message});}
