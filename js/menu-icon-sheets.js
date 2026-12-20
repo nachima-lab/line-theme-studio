@@ -1,3 +1,4 @@
+import {detectIcon} from './icon-autoplace.js';
 import {exteriorMask} from './export-images.js';
 import {PART_LABELS} from './image-prompt.js';
 import {loadDecodedImage,loadImageFromCopy,makeWorkingPreview} from './image-preview.js';
@@ -59,28 +60,21 @@ export function clearSheetBackground(pixels){
  return visible;
 }
 
-export function centerSheetArtwork({data,width,height}){
- let left=width,top=height,right=-1,bottom=-1;
- for(let y=0;y<height;y++){
-  for(let x=0;x<width;x++){
-   if(!data[(y*width+x)*4+3])continue;
-   left=Math.min(left,x);
-   right=Math.max(right,x);
-   top=Math.min(top,y);
-   bottom=y;
-  }
- }
- if(right<0)return;
- const artworkWidth=right-left+1,artworkHeight=bottom-top+1;
- // 整数座標へ移し、半ピクセルの補間を避ける。
- const targetX=Math.floor((width-artworkWidth)/2);
- const targetY=Math.floor((height-artworkHeight)/2);
- if(left===targetX&&top===targetY)return;
+export function centerSheetArtwork(pixels){
+ const {data,width,height}=pixels;
+ const {x0,x1,y0,y1,reason}=detectIcon(pixels);
+ if(reason)return;
+ // 半透明の縁も本体と一緒に、補間せずに整数座標へ移す。
+ const dx=Math.floor((width-(x1-x0))/2)-x0;
+ const dy=Math.floor((height-(y1-y0))/2)-y0;
+ if(!dx&&!dy)return;
+ const left=Math.max(0,-dx),right=Math.min(width,width-dx);
+ const top=Math.max(0,-dy),bottom=Math.min(height,height-dy);
  const centered=new Uint8ClampedArray(data.length);
- for(let row=0;row<artworkHeight;row++){
-  const sourceStart=((top+row)*width+left)*4;
-  const targetStart=((targetY+row)*width+targetX)*4;
-  centered.set(data.subarray(sourceStart,sourceStart+artworkWidth*4),targetStart);
+ for(let y=top;y<bottom;y++){
+  const sourceStart=(y*width+left)*4;
+  const targetStart=((y+dy)*width+left+dx)*4;
+  centered.set(data.subarray(sourceStart,sourceStart+(right-left)*4),targetStart);
  }
  data.set(centered);
 }

@@ -65,6 +65,7 @@ test('背景透過後に、半透明の縁や絵柄内の白を保ったまま�
   }
  }
  assert.equal(clearSheetBackground(pixels),true);
+ for(let i=0;i<data.length;i+=4)if(!data[i+3])data.fill(0,i,i+4);
  const expected=new Uint8ClampedArray(data.length);
  for(let y=0;y<3;y++){
   const offset=((1+y)*width+5)*4;
@@ -108,5 +109,39 @@ test('1179pxシートの列・段ごとのずれを393pxセル9枠で補正す�
     assert.equal(pixels.data[(y*width+x)*4+3],inside?255:0);
    }
   }
+ }
+});
+
+test('JPEGの白背景に残る薄い点と半透明ノイズがあっても、3×3の絵柄を中心に移す',()=>{
+ for(const [index,{width,height}] of sheetCells(1179).entries()){
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const pixels={data,width,height};
+  const pixel=(x,y)=>4*(y*width+x);
+  const left=46+[20,0,-21][index%3],top=46+[22,0,-20][Math.floor(index/3)];
+  for(let y=top;y<top+301;y++){
+   for(let x=left;x<left+301;x++)data.set([30,70,160,255],pixel(x,y));
+  }
+  data.set([250,250,250,255],pixel(left+150,top+150));
+  // 白判定の閾値をわずかに下回るJPEG由来の点と、半透明の残り。
+  data.set([244,243,244,255],pixel(0,0));
+  data.set([244,243,244,255],pixel(width-1,height-1));
+  assert.equal(clearSheetBackground(pixels),true);
+  data.set([210,220,240,64],pixel(width-1,0));
+  data.set([30,70,160,80],pixel(left-1,top+150));
+  centerSheetArtwork(pixels);
+
+  let bluePixels=0;
+  for(let y=0;y<height;y++){
+   for(let x=0;x<width;x++){
+    const i=pixel(x,y);
+    if(data[i]===30&&data[i+3]===255){
+     assert.ok(x>=46&&x<347&&y>=46&&y<347);
+     bluePixels++;
+    }
+   }
+  }
+  assert.equal(bluePixels,301**2-1);
+  assert.deepEqual([...data.slice(pixel(196,196),pixel(196,196)+4)],[250,250,250,255]);
+  assert.deepEqual([...data.slice(pixel(45,196),pixel(45,196)+4)],[30,70,160,80]);
  }
 });
