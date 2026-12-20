@@ -1,8 +1,9 @@
-import {sheetPrompt,splitIconSheet} from './menu-icon-sheets.js';
+import {sheetInstructions,splitIconSheet} from './menu-icon-sheets.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 
 export function setupMenuIconSheetPanel(commit){
  const dialog=document.getElementById('menu-icon-sheet-dialog');
+ const guidance=dialog.querySelector('#menu-icon-sheet-mode');
  const status=dialog.querySelector('[role=status]');
  const cancel=dialog.querySelector('#menu-icon-sheet-cancel');
  const apply=dialog.querySelector('#menu-icon-sheet-apply');
@@ -19,7 +20,7 @@ export function setupMenuIconSheetPanel(commit){
   const {pending,staged,failed,saving}=session;
   apply.disabled=saving||pending.size>0||failed.size>0||staged.size===0;
   cancel.disabled=saving;
-  for(const section of sections)section.disabled=saving;
+  for(const section of sections)section.disabled=saving||section.hidden;
  }
 
  function close(){
@@ -51,7 +52,7 @@ export function setupMenuIconSheetPanel(commit){
   });
   input.addEventListener('change',async()=>{
    const file=input.files[0];
-   if(!file||!session)return;
+   if(!file||!session||section.hidden)return;
    const current=session,request={};
    current.pending.set(state,request);
    current.staged.delete(state);
@@ -112,9 +113,13 @@ export function setupMenuIconSheetPanel(commit){
   if(!project||session)return;
   session={project,staged:new Map(),pending:new Map(),failed:new Set(),saving:false};
   status.textContent='';
+  const instructions=sheetInstructions(project);
+  guidance.textContent=instructions.guidance;
   for(const section of sections){
    section.querySelector('input').value='';
-   section.querySelector('textarea').value=sheetPrompt(project,section.dataset.sheetState);
+   const prompt=instructions.prompts[section.dataset.sheetState];
+   section.hidden=prompt===undefined;
+   section.querySelector('textarea').value=prompt??'';
    section.querySelector('output').textContent='';
   }
   update();

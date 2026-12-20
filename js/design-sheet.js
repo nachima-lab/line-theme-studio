@@ -5,9 +5,15 @@ const own=Object.hasOwn;
 const encoder=new TextEncoder();
 const fields={
  workName:'作品名',worldview:'世界観',style:'画風',colors:'固定色',
- characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項'
+ characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',menuIconMode:'メニューアイコンのOFF／ON方式'
 };
 
+export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式'};
+export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFにも個別の配色・構図・状態（例：55%相当の淡色）の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）です。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
+function menuIconMode(value){
+ if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）または derived（色味落とし方式）を指定してください');
+ return value;
+}
 function fail(path,message){throw new Error(path+'：'+message);}
 function object(value,path,allowed){
  if(!value||typeof value!=='object'||Array.isArray(value))fail(path,'項目を持つ形式で入力してください');
@@ -73,6 +79,7 @@ export function parseDesignSheet(raw,slots){
   characters:value=>characters(value,'characters'),
   motifs:value=>motifs(value,'motifs'),
   notes:value=>text(value,'notes',4000),
+  menuIconMode,
   parts:value=>parts(value,'parts',slots)
  };
  return Object.fromEntries(Object.entries(readers).filter(([key])=>own(data,key)).map(([key,read])=>[key,read(data[key])]));
@@ -108,6 +115,7 @@ export function serializeDesignSheet(project,slots){
  const sheet={
   sheetVersion:1,workName:project.name,worldview:world,style,colors,
   characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',
+  ...(design?.menuIconMode===undefined?{}:{menuIconMode:design.menuIconMode}),
   parts:design?.parts??{}
  };
  const indented=JSON.stringify(sheet,null,2);
@@ -117,8 +125,9 @@ export function serializeDesignSheet(project,slots){
 }
 
 export function validateDesign(value,slots){
- object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport']);
+ object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','menuIconMode']);
  const result={
+  ...(own(value,'menuIconMode')?{menuIconMode:menuIconMode(value.menuIconMode)}:{}),
   characters:characters(own(value,'characters')?value.characters:[],'characters'),
   motifs:motifs(own(value,'motifs')?value.motifs:[],'motifs'),
   notes:text(own(value,'notes')?value.notes:'','notes',4000),
@@ -148,7 +157,7 @@ export function validateDesign(value,slots){
 export function designDiff(project,sheet,slots){
  const {world,style,colors,design}=project.production;
  const current={workName:project.name,worldview:world,style,colors,
-  characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??''};
+  characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',menuIconMode:design?.menuIconMode??null};
  const rows=[];
  function add(key,label,before,after){
   if(JSON.stringify(before)===JSON.stringify(after))return;

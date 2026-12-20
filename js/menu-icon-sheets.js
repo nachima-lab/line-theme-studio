@@ -9,6 +9,17 @@ export function sheetSlots(state){
  return IMAGE_SLOTS.filter(({id})=>id.startsWith('menu-')&&id.endsWith('-'+state));
 }
 
+export function sheetInstructions(project){
+ const mode=project.production.design?.menuIconMode;
+ const guidance=mode==='derived'
+  ?'色味落とし方式です。ONシートを1枚取り込み、登録後に既存の一括派生でOFF画像を作ります。'
+  :mode==='separate'
+  ?'別画像方式です。ONシートとOFFシートをそれぞれ作り、対応する欄に取り込みます。'
+  :'OFF／ON方式は設計に未設定です。別画像として作る場合は両方の欄を使い、色味落としで作る場合はONだけを取り込んで既存の一括派生を使います。';
+ const states=mode==='derived'?['on']:['on','off'];
+ return {guidance,prompts:Object.fromEntries(states.map(state=>[state,sheetPrompt(project,state)]))};
+}
+
 export function sheetPrompt(project,state){
  const {production}=project;
  const {design}=production;
@@ -33,7 +44,7 @@ export function sheetPrompt(project,state){
  });
  return [
   state==='on'?'メニューアイコンのONシートを1枚作成してください。':
-   '添付したONシートを基準に、OFFシートを1枚作成してください。セルの並び順・位置・大きさを合わせ、保存済み個別設計にあるOFFの状態に差し替えてください。作品で色味落とし方式を選んでいる場合は、OFFシートを生成せず、ONシート1枚を制作室に登録して既存のOFF派生を使います。',
+   '添付したONシートを基準に、OFFシートを1枚作成してください。セルの並び順・位置・大きさを合わせ、保存済み個別設計にあるOFFの状態に差し替えてください。',
   '正方形の画像を等分した3×3グリッドにしてください。下記のセル順を固定し、各モチーフをセル中央にセルの80%ほどの大きさで収め、セルをまたがないようにしてください。背景は白一色とし、文字・罫線は描かず、画風を統一してください。絵柄に含める白は輪郭や色で背景と区別してください。通知バッジに備えて右上に重要な部分を置かず、80×56pxでも判別できる太い主線と単純な形にしてください。',
   '機能名は割り当て先です。機能名とモチーフの関連づけやOFF／ONの作り方には、作品で合意した個別設計を反映してください。',
   ['作品：'+project.name,...common].join('\n'),

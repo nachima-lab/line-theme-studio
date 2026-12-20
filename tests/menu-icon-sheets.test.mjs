@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {centerSheetArtwork,clearSheetBackground,sheetCells,sheetPrompt,sheetSlots} from '../js/menu-icon-sheets.js';
+import {centerSheetArtwork,clearSheetBackground,sheetCells,sheetInstructions,sheetPrompt,sheetSlots} from '../js/menu-icon-sheets.js';
 import {createProject} from '../js/store.js';
 
 test('ON／OFFシートは同じ機能順を使い、個別設計を状態別に出力する',()=>{
@@ -24,7 +24,10 @@ test('ON／OFFシートは同じ機能順を使い、個別設計を状態別に
    previous=position;
   }
   assert.doesNotMatch(prompt,state==='on'?/OFF題材|OFF状態/:/ON題材|ON状態/);
-  if(state==='off')assert.match(prompt,/添付したONシート.*色味落とし方式.*ONシート1枚/);
+  if(state==='off'){
+   assert.match(prompt,/^添付したONシート.*OFFシートを1枚作成してください/);
+   assert.doesNotMatch(prompt,/OFFシートを生成せず|色味落とし方式/);
+  }
  }
 });
 
@@ -143,5 +146,18 @@ test('JPEGの白背景に残る薄い点と半透明ノイズがあっても、3
   assert.equal(bluePixels,301**2-1);
   assert.deepEqual([...data.slice(pixel(196,196),pixel(196,196)+4)],[250,250,250,255]);
   assert.deepEqual([...data.slice(pixel(45,196),pixel(45,196)+4)],[30,70,160,80]);
+ }
+});
+
+test('作品の方式だけで表示する指示文・取り込み欄を決める',()=>{
+ const project=createProject('既存作品');
+ for(const [mode,states,guidance] of [
+  [undefined,['on','off'],/未設定/],['separate',['on','off'],/別画像方式/],['derived',['on'],/一括派生/]
+ ]){
+  if(mode)project.production.design={menuIconMode:mode,parts:{}};
+  const instructions=sheetInstructions(project);
+  assert.deepEqual(Object.keys(instructions.prompts),states);
+  assert.match(instructions.guidance,guidance);
+  if(states.includes('off'))assert.match(instructions.prompts.off,/OFFシートを1枚作成してください/);
  }
 });

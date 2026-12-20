@@ -1,5 +1,5 @@
 import {readPartState,writePartState} from './part-workspace-state.js';
-import {parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
+import {MENU_ICON_MODE_GUIDANCE, MENU_ICON_MODES, parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
 
 export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
  const get=id=>document.getElementById('design-'+id);
@@ -61,13 +61,15 @@ OFF／ONの作り方（別々の画像にするか、片方から派生させる
 
 メイン画像、トーク背景、メニューアイコン、パスコード、プロフィールなどの個別設計は、この企画相談で必ず決める必要はありません。私が希望した場合は相談して構いませんが、個別設計が未完成であることを理由に企画の保存を遅らせないでください。
 
+${MENU_ICON_MODE_GUIDANCE}
+
 【JSON出力】
 
 私が了承した場合だけ、最新の合意内容を次の形式のJSONだけで一度に出力してください。
 
 例の値をそのまま使わず、未決定の内容は勝手に確定せず、項目を省略してください。保留した項目については、決まっている方向性だけを notes に残してください（例：固定色を保留した場合は colors を省略し、色の方向性を notes に書く）。
 
-{"sheetVersion":1,"workName":"作品名","worldview":"世界観","style":"画風","colors":["#112233"],"characters":[{"id":"hero","name":"名前","description":"造形の説明"}],"motifs":["題材"],"notes":"補足・禁止事項","parts":{"mainImage":{"composition":"構図","characterIds":["hero"],"motifs":["題材"],"placement":"配置","expression":"表情","stateNotes":"OFF／ONの違い"}}}
+{"sheetVersion":1,"menuIconMode":"separate","workName":"作品名","worldview":"世界観","style":"画風","colors":["#112233"],"characters":[{"id":"hero","name":"名前","description":"造形の説明"}],"motifs":["題材"],"notes":"補足・禁止事項","parts":{"mainImage":{"composition":"構図","characterIds":["hero"],"motifs":["題材"],"placement":"配置","expression":"表情","stateNotes":"OFF／ONの違い"}}}
 
 固定色は #112233 のような # 付き6桁の色コードの文字列だけを最大8色。色名や説明を混ぜないでください。
 
@@ -178,7 +180,8 @@ mainImage（メイン画像）、talkBackground（トーク背景）、menuBackg
     const box=document.createElement('input');
     box.type='checkbox';box.value=row.key;box.checked=row.suggested&&!removed;
     label.append(box,document.createTextNode(row.label+'を反映'));
-    item.append(label,displayValue('現在 ',row.before),displayValue('取り込み案 ',row.after));
+    const describeMode=value=>row.key==='menuIconMode'?(MENU_ICON_MODES[value]??value):value;
+    item.append(label,displayValue('現在 ',describeMode(row.before)),displayValue('取り込み案 ',describeMode(row.after)));
     if(removed)item.prepend(document.createTextNode('現在の値の一部が削除されます。'));
     (added?additions:list).append(item);
    }

@@ -1,3 +1,4 @@
+import {MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
 import {talkDisplayLayout,talkSafeAreaText} from './talk-display.js';
 import {CROP_ESTIMATES,cropLayout} from './export-spec.js';
 import {TEMPLATES,templateText,templateValues} from './production-data.js';
@@ -192,7 +193,8 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
   }
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],
    placement:'配置',expression:'表情',stateNotes:'OFF／ONの違い'};
-  const format=JSON.stringify({sheetVersion:1,parts:Object.fromEntries((menuTargets??[slot]).map(({id})=>[id,examples]))});
+  if(menuSet)texts.push(MENU_ICON_MODE_GUIDANCE);
+  const format=JSON.stringify({sheetVersion:1,...(menuSet?{menuIconMode:p.design?.menuIconMode??'separate'}:{}),parts:Object.fromEntries((menuTargets??[slot]).map(({id})=>[id,examples]))});
   texts.push('相談がまとまり、私が了承したら、次の形式のJSONだけを出力してください。枠IDは変更せず、未決定の項目は省略できます。'
    +(menuSet?' 変更する枠だけ出力し、その枠の保存済み項目は変更しないものも含めて出力してください。回答全体を64 KiB以内に収め、確定した題材は motifs、具体的な配色・シルエットは composition、状態の差は stateNotes に記録してください。準備タブの企画取り込みに貼り付け、差分を確認して保存します。'
     :menuPair?' OFF／ON両方の枠に、確定した共通点・個別のデザイン・切り替え時の違いを記録してください。':revision?' 変更が決まった項目だけを出力してください。':'')

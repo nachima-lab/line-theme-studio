@@ -175,6 +175,8 @@ test('9種類の相談は既存18枠と保存済みの個別設計を使い、�
  const output=parseDesignSheet(result.text.split('\n').at(-1),IMAGE_SLOTS.map(({id})=>id));
  assert.equal(Object.keys(output.parts).length,18);
  assert.deepEqual(Object.keys(output.parts),menuSet.map(({id})=>id));
+ assert.equal(output.menuIconMode,'separate');
+ assert.match(result.text,/技術的な方式の選択や確認をユーザーに求めず/);
  const on=imagePrompt(project,menuSet.find(({id})=>id==='menu-news-on'),{generate:true}).text;
  assert.match(on,/この枠で使うモチーフ：モンブラン/);
  assert.match(on,/ONを基準にOFFを派生する取り決めがある場合/);

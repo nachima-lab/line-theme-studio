@@ -74,3 +74,21 @@ test('1枠取り込みは開いている枠だけを許可する',()=>{
  assert.throws(()=>parsePartSheet(json({mainImage:{composition:'中央'},talkBackground:{composition:'中央'}}),'mainImage',ids),/1つだけ/);
  assert.throws(()=>parsePartSheet(json({mainImage:{composition:'中央'}},{worldview:'変更'}),'mainImage',ids),/parts だけ/);
 });
+
+test('OFF／ON方式を全体・部分の設計シートで更新し、既存画像や個別設計を保持する',()=>{
+ const first=JSON.stringify({...sample,menuIconMode:'separate'});
+ const apply=(work,source)=>{
+  const rows=designDiff(work,parseDesignSheet(source,ids),IMAGE_SLOTS);
+  return applyDesignDiff(work,rows,new Set(rows.map(row=>row.key)),source,ids);
+ };
+ const full=apply(project,first);
+ assert.equal(full.production.design.menuIconMode,'separate');
+ const next=apply(full,'{"sheetVersion":1,"menuIconMode":"derived"}');
+ assert.equal(next.production.design.menuIconMode,'derived');
+ assert.equal(next.images,project.images);
+ assert.deepEqual(next.production.design.parts,full.production.design.parts);
+ assert.equal(parseDesignSheet(serializeDesignSheet(next,ids),ids).menuIconMode,'derived');
+ const old=apply(project,raw);
+ assert.equal(Object.hasOwn(old.production.design,'menuIconMode'),false);
+ assert.throws(()=>apply(full,'{"sheetVersion":1,"menuIconMode":"other"}'),/menuIconMode/);
+});
