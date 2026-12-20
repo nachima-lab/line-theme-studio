@@ -1,7 +1,7 @@
+import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
-import {DETAIL_SLOTS,THEME_GROUPS,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
-import {sheetSlots} from './menu-icon-sheets.js';
+import {THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
 export function setupThemeSheetPanel({commit,checkProject}){
@@ -9,8 +9,9 @@ export function setupThemeSheetPanel({commit,checkProject}){
  const input=get('json'),status=get('status'),apply=get('register');
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
  const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
- let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),previewUrls=[],historyUrls=[];
+ let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),historyUrls=[];
  let projectCache,cacheDraft,cacheBase,pendingDraftSaves=0;
+ let displayedPrompts,previewGroups=[];
 
  function save(){
   const snapshot=draft;
@@ -92,13 +93,18 @@ export function setupThemeSheetPanel({commit,checkProject}){
   status.textContent='着せかえシートの作業を取り消しました。';
  });
 
- function imageNode(image){
-  const img=document.createElement('img');
-  img.alt='';
-  img.loading='lazy';
-  img.src=URL.createObjectURL(image.preview??image.blob);
-  previewUrls.push(img.src);
-  return img;
+ function previewRow(id,list,project,image){
+  const row=document.createElement('li'),frame=document.createElement('div'),error=document.createElement('p');
+  row.append(frame,labels.get(id),error);
+  error.setAttribute('role','status');
+  const display=createRecoverablePreview({
+   label:labels.get(id),eager:true,
+   attach:node=>frame.replaceChildren(...(node?[node]:[])),
+   report:message=>{error.textContent=message;error.hidden=!message;}
+  });
+  list.append(row);
+  display.show(project,image);
+  return {blob:image.blob,remove(){display.show(null,null);row.remove();}};
  }
 
  function setWorking(value){
@@ -125,9 +131,6 @@ export function setupThemeSheetPanel({commit,checkProject}){
  }
 
  function renderDraft(){
-  for(const url of previewUrls)URL.revokeObjectURL(url);
-  previewUrls=[];
-  fields.replaceChildren();
   let project;
   try{project=planned();}
   catch(error){status.textContent=error.message;}
@@ -135,42 +138,45 @@ export function setupThemeSheetPanel({commit,checkProject}){
   get('cancel').hidden=!draft;
   apply.hidden=!project;
   apply.disabled=working||unimported()||!Object.keys(draft?.items??{}).length;
-  if(!project)return;
-  const prompts=themePrompts(project);
-  for(const {label,inputs} of THEME_GROUPS){
-   const section=document.createElement('section'),title=document.createElement('h3');
-   title.textContent=label;
-   section.append(title);
-   for(const [id,caption] of inputs){
-    if(!prompts[id])continue;
-    const copy=document.createElement('button'),upload=document.createElement('label'),file=document.createElement('input');
-    copy.type='button';copy.textContent=caption+'の指示文をコピー';
-    file.type='file';file.accept=IMAGE_ACCEPT;
-    upload.append(caption+'を取り込む ',file);
-    upload.hidden=!draft.opened?.[id];
-    copy.addEventListener('click',()=>copyText(prompts[id],()=>{
-     draft={...draft,opened:{...draft.opened,[id]:true}};
-     upload.hidden=false;
-     void save();
-    }));
-    file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
-    section.append(copy,upload);
-   }
-   const ids=inputs.flatMap(([id])=>id==='details'?DETAIL_SLOTS:
-    id==='on'||id==='off'?sheetSlots(id).map(slot=>slot.id):[id]);
-   const items=ids.filter(id=>draft.items?.[id]);
-   if(items.length){
+  const prompts=project?themePrompts(project):undefined;
+  const signature=JSON.stringify([project?.id,prompts]);
+  if(signature!==displayedPrompts){
+   for(const group of previewGroups)syncThemePreviewRows(group.rows,[],{});
+   previewGroups=[];
+   fields.replaceChildren();
+   displayedPrompts=signature;
+   if(project)for(const {label,inputs} of THEME_GROUPS){
+    const section=document.createElement('section'),title=document.createElement('h3');
+    title.textContent=label;
+    section.append(title);
+    const uploadControls=new Map();
+    for(const [id,caption] of inputs){
+     if(!prompts[id])continue;
+     const copy=document.createElement('button'),upload=document.createElement('label'),file=document.createElement('input');
+     copy.type='button';copy.textContent=caption+'の指示文をコピー';
+     file.type='file';file.accept=IMAGE_ACCEPT;
+     upload.append(caption+'を取り込む ',file);
+     uploadControls.set(id,upload);
+     copy.addEventListener('click',()=>copyText(prompts[id],()=>{
+      draft={...draft,opened:{...draft.opened,[id]:true}};
+      upload.hidden=false;
+      void save();
+     }));
+     file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
+     section.append(copy,upload);
+    }
     const grid=document.createElement('ul');
     grid.className='theme-sheet-previews';
     grid.setAttribute('aria-label',label+'の登録前プレビュー');
-    for(const id of items){
-     const row=document.createElement('li');
-     row.append(imageNode(draft.items[id]),labels.get(id));
-     grid.append(row);
-    }
     section.append(grid);
+    fields.append(section);
+    previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map(),uploadControls});
    }
-   fields.append(section);
+  }
+  if(project)for(const {ids,grid,rows,uploadControls} of previewGroups){
+   for(const [id,upload] of uploadControls)upload.hidden=!draft.opened?.[id];
+   syncThemePreviewRows(rows,ids,draft.items??{},(id,image)=>previewRow(id,grid,project,image));
+   grid.hidden=!rows.size;
   }
   setWorking(working);
  }

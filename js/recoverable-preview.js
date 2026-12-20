@@ -3,7 +3,7 @@ import {makeWorkingPreview,loadImageFromCopy} from './image-preview.js';
 // 再試行と縮小画像の再生成は一枚ずつ行い、一時的なメモリ使用量を抑える。
 let repairs=Promise.resolve();
 
-export function createRecoverablePreview({label,attach,report,background=false,savePreview}){
+export function createRecoverablePreview({label,attach,report,background=false,eager=false,savePreview}){
  let frame,url;
 
  function release(){
@@ -18,7 +18,7 @@ export function createRecoverablePreview({label,attach,report,background=false,s
   const image=new Image();
   image.decoding='async';
   if(!background){
-   image.loading=original?'eager':'lazy';
+   image.loading=original||eager?'eager':'lazy';
    image.alt=label+'の登録画像';
   }
   image.addEventListener('load',()=>{

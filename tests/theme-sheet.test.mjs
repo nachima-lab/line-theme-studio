@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
-import {detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS} from '../js/theme-sheet.js';
+import {detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -52,4 +52,25 @@ test('メイン画像の外周の白余白を除き、絵柄内の白を含む�
   if(x===2||x===6||y===1||y===7)data.set([30,44,150,255],(y*width+x)*4);
  }
  assert.deepEqual(mainArtworkBounds({width,height,data}),{x:2,y:1,width:5,height:7});
+});
+
+test('登録プレビューの対象はプロフィールと背景を含む25枠で、同じ原画の表示を維持する',()=>{
+ const ids=THEME_GROUPS.flatMap(({inputs})=>themePreviewSlots(inputs));
+ assert.equal(new Set(ids).size,25);
+ const displayed=new Map(),removed=[];
+ const idsToShow=['mainImage','passcodeOff','passcodeOn','profilePersonal','profileGroup','talkBackground','menuBackground'];
+ const items=Object.fromEntries(idsToShow.map(id=>[id,{blob:new Blob([id]),preview:new Blob(['縮小用'])}]));
+ const add=(id,item)=>{
+  assert.equal(item.blob,items[id].blob);
+  assert.equal(item.preview,undefined);
+  return {blob:item.blob,remove:()=>removed.push(id)};
+ };
+ syncThemePreviewRows(displayed,ids,items,add);
+ assert.deepEqual([...displayed.keys()],idsToShow);
+ const before=displayed.get('profilePersonal');
+ items.talkBackground={blob:new Blob(['新しい背景'])};
+ syncThemePreviewRows(displayed,ids,items,add);
+ assert.equal(displayed.get('profilePersonal'),before);
+ assert.deepEqual(removed,['talkBackground']);
+ assert.equal(displayed.get('talkBackground').blob,items.talkBackground.blob);
 });

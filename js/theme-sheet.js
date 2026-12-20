@@ -1,7 +1,7 @@
 import {IMAGE_SLOTS,createProject} from './store.js';
 import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
 import {imagePrompt} from './image-prompt.js';
-import {sheetInstructions,splitIconSheet} from './menu-icon-sheets.js';
+import {sheetInstructions,sheetSlots,splitIconSheet} from './menu-icon-sheets.js';
 import {exteriorMask} from './export-images.js';
 import {loadDecodedImage,loadImageFromCopy,makeWorkingPreview} from './image-preview.js';
 import {deriveStateImage} from './production-images.js';
@@ -115,4 +115,19 @@ export async function themeSheetImages(group,file,project){
  }
  if(group!=='talkBackground'&&group!=='menuBackground')throw new Error('画像の種類が不明です。');
  return [[group,{name:file.name,blob:file,preview:await makeWorkingPreview(file)}]];
+}
+
+export function themePreviewSlots(inputs){
+ return inputs.flatMap(([id])=>id==='details'?DETAIL_SLOTS:
+  id==='on'||id==='off'?sheetSlots(id).map(slot=>slot.id):[id]);
+}
+
+export function syncThemePreviewRows(rows,ids,items,add){
+ for(const [id,row] of rows){
+  if(!ids.includes(id)||items[id]?.blob!==row.blob){
+   row.remove();
+   rows.delete(id);
+  }
+ }
+ for(const id of ids)if(items[id]&&!rows.has(id))rows.set(id,add(id,{name:items[id].name,blob:items[id].blob}));
 }
