@@ -63,7 +63,7 @@ export function variantDesignFields(production){
  return fields;
 }
 
-export function configureColorVariant(project,{name,colors,edits=new Map()}){
+export function configureColorVariant(project,{name,colors,edits=new Map(),finalEdits=new Set()}){
  const original=project.production;
  const palette=colors.map(color=>color.trim().toUpperCase());
  if(!name.trim()||palette.length>8||palette.some(color=>color&&!HEX_COLOR.test(color)))throw new Error('作品名と #RRGGBB 形式の固定色を確認してください。');
@@ -80,7 +80,7 @@ export function configureColorVariant(project,{name,colors,edits=new Map()}){
  for(const {path,value} of variantDesignFields(original)){
   const text=edits.get(JSON.stringify(path))??value;
   const target=path.slice(0,-1).reduce((parent,key)=>parent[key],production);
-  target[path.at(-1)]=text.replace(/(?<![A-Za-z0-9_])#[0-9a-f]{6}(?![A-Za-z0-9_])/gi,
+  target[path.at(-1)]=finalEdits.has(JSON.stringify(path))?text:text.replace(/(?<![A-Za-z0-9_])#[0-9a-f]{6}(?![A-Za-z0-9_])/gi,
    hex=>replacements.get(hex.toUpperCase())??hex);
  }
  return resetVariantPalette(project,{...project,name:name.trim(),production});

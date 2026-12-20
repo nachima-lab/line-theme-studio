@@ -1,3 +1,4 @@
+import {applyColorVariantConsultation,colorVariantConsultation,parseColorVariantConsultation} from './color-variant-consultation.js';
 import {configureColorVariant,variantDesignFields,variantMissing} from './color-variant.js';
 import {PART_LABELS} from './image-prompt.js';
 import {validateDesign} from './design-sheet.js';
@@ -7,7 +8,51 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
  const panel=get('panel'),dialog=get('dialog'),form=get('form'),list=get('list');
  const status=get('status'),save=get('save'),cancel=get('cancel');
  const slotLabels=new Map(slots.map(({id,label})=>[id,label]));
- let project,editing,colorInputs=[],textInputs=[];
+ const answer=get('answer'),copy=get('copy-consultation'),importAnswer=get('import-answer');
+ const fallback=get('consultation-fallback');
+ let project,editing,colorInputs=[],textInputs=[],fields=[],importedEdits=new Map();
+ function configured(current,settings){
+  const next=configureColorVariant(current,settings);
+  if(next.production.design)next.production.design=validateDesign(next.production.design,[...slotLabels.keys()]);
+  return next;
+ }
+ function draft(){
+  const edits=new Map(textInputs.map(({key,input})=>[key,input.value]));
+  return {name:get('name').value,colors:colorInputs.map(input=>input.value),edits,
+   finalEdits:new Set([...edits].filter(([key,value])=>importedEdits.get(key)===value).map(([key])=>key))};
+ }
+ copy.addEventListener('click',async()=>{
+  const current=editing;
+  if(save.disabled||!current)return;
+  const text=colorVariantConsultation(current,fields);
+  fallback.hidden=true;
+  try{
+   await navigator.clipboard.writeText(text);
+   if(dialog.open&&editing===current)status.textContent='相談文をコピーしました。';
+  }catch{
+   if(!dialog.open||editing!==current||save.disabled)return;
+   fallback.value=text;
+   fallback.hidden=false;
+   fallback.focus();
+   fallback.select();
+   status.textContent='相談文を手動でコピーしてください。';
+  }
+ });
+ importAnswer.addEventListener('click',()=>{
+  if(save.disabled||!editing)return;
+  try{
+   const incoming=parseColorVariantConsultation(answer.value,editing.production.colors,fields);
+   const settings=applyColorVariantConsultation(draft(),incoming);
+   configured(editing,settings);
+   get('name').value=incoming.name;
+   for(const [index,color] of incoming.colors)colorInputs[index].value=color;
+   for(const {key,input} of textInputs)if(incoming.edits.has(key)){
+    input.value=incoming.edits.get(key);
+    importedEdits.set(key,input.value);
+   }
+   status.textContent='設定画面に反映しました。内容を確認して保存してください。';
+  }catch(error){status.textContent='取り込めませんでした。'+error.message;}
+ });
  get('edit').addEventListener('click',()=>edit(project));
  get('menu-sheets').addEventListener('click',()=>{list.parentElement.open=false;openMenuSheets();});
  cancel.addEventListener('click',()=>dialog.close());
@@ -29,7 +74,10 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   });
   get('colors').replaceChildren(get('colors').querySelector('legend'),...paletteFields);
   colorInputs=[...get('colors').querySelectorAll('input')];
-  const fields=variantDesignFields(current.production).filter(field=>field.hasColorWord);
+  fields=variantDesignFields(current.production).filter(field=>field.hasColorWord);
+  importedEdits=new Map();
+  answer.value=fallback.value='';
+  fallback.hidden=true;
   textInputs=fields.map(field=>{
    const label=document.createElement('label'),input=document.createElement('textarea');
    const [,category,slot,key]=field.path;
@@ -49,17 +97,14 @@ export function setupColorVariantPanel({slots,commit,openPart,openMenuSheets}){
   event.preventDefault();
   if(save.disabled||!editing)return;
   const before=editing;
-  const settings={name:get('name').value,colors:colorInputs.map(input=>input.value),
-   edits:new Map(textInputs.map(({key,input})=>[key,input.value]))};
+  const settings=draft();
   save.disabled=cancel.disabled=true;
   status.textContent='保存中…';
   commit(before.id,current=>{
    if(current.name!==before.name||current.production!==before.production){
     throw new Error('作品の設計が更新されました。この画面を開き直してください。');
    }
-   const next=configureColorVariant(current,settings);
-   if(next.production.design)next.production.design=validateDesign(next.production.design,[...slotLabels.keys()]);
-   return next;
+   return configured(current,settings);
   },(ok,error)=>{
    save.disabled=cancel.disabled=false;
    if(ok){

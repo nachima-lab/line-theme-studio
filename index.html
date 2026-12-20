@@ -459,6 +459,10 @@
 <dialog id="variant-dialog" aria-labelledby="variant-heading">
  <form id="variant-form">
   <h2 id="variant-heading">色違いの作品名と配色</h2>
+  <button type="button" id="variant-copy-consultation">色違いの相談文をコピー</button>
+  <textarea id="variant-consultation-fallback" aria-label="手動でコピーする色違いの相談文" rows="4" readonly hidden></textarea>
+  <label>ChatGPTの回答を貼り付け <textarea id="variant-answer" rows="4"></textarea></label>
+  <button type="button" id="variant-import-answer">取り込む</button>
   <label>新しい作品名 <input id="variant-name" required></label>
   <fieldset id="variant-colors"><legend>固定色の対応</legend></fieldset>
   <p>保存時に設計中の一致するHEXコードを置換します。固定色を変えると差し替え進捗がリセットされます。</p>
