@@ -92,3 +92,16 @@ test('OFF／ON方式を全体・部分の設計シートで更新し、既存画
  assert.equal(Object.hasOwn(old.production.design,'menuIconMode'),false);
  assert.throws(()=>apply(full,'{"sheetVersion":1,"menuIconMode":"other"}'),/menuIconMode/);
 });
+
+test('OFFの淡さを設計差分で保存し、書き出しと再取り込みで保持する',()=>{
+ const incoming=JSON.stringify({sheetVersion:1,menuIconMode:'derived',offTonePercent:55});
+ const sheet=parseDesignSheet(incoming,ids);
+ const rows=designDiff(project,sheet,IMAGE_SLOTS);
+ const updated=applyDesignDiff(project,rows,new Set(rows.map(row=>row.key)),incoming,ids);
+ assert.equal(updated.production.design.offTonePercent,55);
+ assert.equal(parseDesignSheet(serializeDesignSheet(updated,ids),ids).offTonePercent,55);
+ assert.equal(validateDesign({parts:{}},ids).offTonePercent,undefined);
+ for(const invalid of [-1,101,55.5,'55',null]){
+  assert.throws(()=>parseDesignSheet(JSON.stringify({sheetVersion:1,offTonePercent:invalid}),ids),/offTonePercent/);
+ }
+});

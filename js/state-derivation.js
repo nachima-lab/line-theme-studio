@@ -1,3 +1,4 @@
+import {offToneSliderValues} from './off-tone.js';
 import {deriveStateImage} from './production-images.js';
 import {makeWorkingPreview} from './image-preview.js';
 import {menuPairId} from './production-list.js';
@@ -36,9 +37,18 @@ export function setupStateDerivation(slots,commit){
   get('marker').hidden=mode.value!=='marker';
   for(const input of ranges)input.nextElementSibling.value=(input.id==='derive-lightness'&&input.valueAsNumber>0?'+':'')+input.value+'%';
  }
+ function presetTone(design){
+  return group.value==='menu'&&design?.menuIconMode==='derived'?design.offTonePercent:undefined;
+ }
+ function resetSliders(percent){
+  offToneSliderValues(percent).forEach((value,index)=>{ranges[index].value=value;});
+  optionsChanged();
+ }
  group.addEventListener('change',()=>{
   mode.value=group.value==='passcode'?'silhouette':'muted';
-  optionsChanged();
+  if(project?.production.design?.menuIconMode==='derived'&&project.production.design.offTonePercent!==undefined){
+   resetSliders(presetTone(project.production.design));
+  }else optionsChanged();
  });
  for(const input of [mode,color,shape,...ranges])input.addEventListener('input',optionsChanged);
 
@@ -140,6 +150,9 @@ export function setupStateDerivation(slots,commit){
 
  return next=>{
   const changedProject=project?.id!==next?.id;
+  const previousTone=presetTone(project?.production.design);
+  const nextTone=presetTone(next?.production.design);
+  if(previousTone!==nextTone||changedProject&&nextTone!==undefined)resetSliders(nextTone);
   const colors=next?.production.colors??[];
   const paletteChanged=changedProject||JSON.stringify(colors)!==JSON.stringify(project?.production.colors??[]);
   if(changedProject||paletteChanged||generate.disabled&&project?.images!==next?.images)clear();
