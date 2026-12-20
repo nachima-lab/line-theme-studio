@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
-import {sheetArtwork,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {clearSheetBackground} from '../js/menu-icon-sheets.js';
+import {menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -30,6 +31,7 @@ test('4往復の指示文に原画とメニューの設計を反映する',()=>{
  assert.match(prompts.on,/リボン/);
  assert.match(prompts.off,/添付したONシート/);
  assert.match(prompts.details,/3列×2行[\s\S]*右下は白一色[\s\S]*右に青い花/);
+ assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*メイン画像とプロフィール個人・グループには背景を描いて構いません/);
  assert.match(prompts.talkBackground,/下部に花束/);
  assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
  project.production.design.menuIconMode='derived';
@@ -75,22 +77,23 @@ test('登録プレビューの対象はプロフィールと背景を含む25枠
  assert.equal(displayed.get('talkBackground').blob,items.talkBackground.blob);
 });
 
-test('下段のプロフィールは上段が4%はみ出しても混ざらない',()=>{
+test('下段のプロフィールは上段が10%はみ出しても混ざらない',()=>{
  const profiles=detailCells(1500,1000).slice(3);
  for(const cell of profiles){
-  assert.ok(cell.y>520);
+  assert.ok(cell.y>550);
   assert.equal(cell.width,cell.height);
  }
 });
 
-test('パスコードは背景につながったベージュだけを消す',()=>{
+test('パスコードは外周の白を消して内部の白とベージュを残す',()=>{
  const width=9,height=9,data=new Uint8ClampedArray(width*height*4);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const distance=Math.max(Math.abs(x-4),Math.abs(y-4));
-  data.set(distance===2?[60,35,25,255]:[231,213,180,255],4*(y*width+x));
+  const color=distance===2?[60,35,25,255]:[255,255,255,255];
+  data.set(distance===0?[231,213,180,255]:color,4*(y*width+x));
  }
- const {bounds}=sheetArtwork({width,height,data});
- assert.deepEqual(bounds,{x:2,y:2,width:5,height:5});
+ assert.ok(clearSheetBackground({width,height,data}));
+ assert.deepEqual([...data.slice(156,160)],[255,255,255,255]);
  assert.equal(data[3],0);
  assert.deepEqual([...data.slice(160,164)],[231,213,180,255]);
 });

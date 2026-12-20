@@ -1,7 +1,7 @@
 import {IMAGE_SLOTS,createProject} from './store.js';
 import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
 import {imagePrompt} from './image-prompt.js';
-import {sheetInstructions,sheetSlots,splitIconSheet} from './menu-icon-sheets.js';
+import {clearSheetBackground,sheetInstructions,sheetSlots,splitIconSheet} from './menu-icon-sheets.js';
 import {exteriorMask} from './export-images.js';
 import {loadDecodedImage,loadImageFromCopy,makeWorkingPreview} from './image-preview.js';
 import {deriveStateImage} from './production-images.js';
@@ -36,6 +36,7 @@ export function themePrompts(project){
   details:[
    '次の3列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
    '左上は縦長2:3のメイン画像をセル中央に配置し、画像の外側だけ白い余白にしてください。中央上はパスコードOFF、右上はパスコードON、左下はプロフィール個人、中央下はプロフィールグループです。右下は白一色の空欄にしてください。',
+   '絵柄を描く5マスのうち、パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）一色にしてください。背景にベージュ、影、模様、グラデーションを入れず、絵の中の白は輪郭で囲んでください。メイン画像とプロフィール個人・グループには背景を描いて構いません。プロフィールは上端から15%を背景だけにし、人物やモチーフを中央に収めてください。',
    ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/3)+1)+'行'+(index%3+1)+'列】\n'+text(id))
   ].join('\n\n'),
   talkBackground:text('talkBackground')+'\n\nモチーフは少し薄めの色で描き、既読表示や時刻が読みやすく、吹き出しの邪魔にならないようにしてください。',
@@ -52,6 +53,12 @@ export function detailCells(width,height){
   const x=Math.round(col*width/3),y=Math.round(row*height/2);
   const cellWidth=Math.round((col+1)*width/3)-x,cellHeight=Math.round((row+1)*height/2)-y;
   const inset=id==='mainImage'?0:Math.floor(Math.min(cellWidth,cellHeight)*.05);
+  if(row===1&&inset>0){
+   // Leave extra clearance at the shared seam while retaining the lower margin.
+   const top=Math.floor(cellHeight*.12);
+   const side=Math.min(cellWidth-2*inset,cellHeight-top-inset);
+   return {id,x:x+Math.floor((cellWidth-side)/2),y:y+top,width:side,height:side};
+  }
   return {id,x:x+inset,y:y+inset,width:cellWidth-2*inset,height:cellHeight-2*inset};
  });
 }
@@ -75,7 +82,7 @@ async function pngItem(canvas,id){
 }
 
 // Use the perimeter colour as the backdrop, keeping enclosed areas of the same colour.
-export function sheetArtwork(pixels){
+function menuArtwork(pixels){
  const {width,height,data}=pixels;
  const channels=[[],[],[]];
  function sample(x,y){
@@ -128,7 +135,7 @@ async function fitMenuBackground(blob){
   ctx.fillRect(0,0,source.width,source.height);
   ctx.drawImage(image,0,0,source.width,source.height);
   const pixels=ctx.getImageData(0,0,source.width,source.height);
-  const {color,bounds}=sheetArtwork(pixels);
+  const {color,bounds}=menuArtwork(pixels);
   const rect=bounds??{x:0,y:0,width:source.width,height:source.height};
   const {width,height,x,y,w,h}=menuPlacement(rect);
   output.width=width;output.height=height;
@@ -162,7 +169,7 @@ async function splitDetails(blob){
    ctx.drawImage(image,x,y,width,height,Math.floor((canvas.width-width)/2),Math.floor((canvas.height-height)/2),width,height);
    if(id.startsWith('passcode')){
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-    if(!sheetArtwork(pixels).bounds)throw new Error(slots.get(id).label+'の絵柄を確認してください。');
+    if(!clearSheetBackground(pixels))throw new Error(slots.get(id).label+'の絵柄を確認してください。');
     ctx.putImageData(pixels,0,0);
    }else{
     let bounds;
