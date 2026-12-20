@@ -1,3 +1,4 @@
+import {suggestPaletteFromOldImages} from './variant-palette-suggestions.js';
 import {setupVariantRecolorPanel} from './variant-recolor-panel.js';
 import {HEX_COLOR} from './production-data.js';
 import {applyColorVariantConsultation,colorVariantConsultation,parseColorVariantConsultation} from './color-variant-consultation.js';
@@ -15,6 +16,8 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
  const openRecolor=setupVariantRecolorPanel({slots,commit});
  get('recolor-open').addEventListener('click',()=>openRecolor(project));
  let project,editing,colorInputs=[],textInputs=[],recoveryInputs=[],fields=[],importedEdits=new Map();
+ let suggestionRequest;
+ const suggestions=get('palette-suggestions');
  function configured(current,settings){
   const next=configureColorVariant(current,settings);
   if(next.production!==current.production&&next.production.design)next.production.design=validateDesign(next.production.design,[...slotLabels.keys()]);
@@ -49,6 +52,8 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
    const incoming=parseColorVariantConsultation(answer.value,editing.production.colors,fields);
    const settings=applyColorVariantConsultation(draft(),incoming);
    configured(editing,settings);
+   suggestionRequest=undefined;
+   suggestions.hidden=true;
    if(incoming.recovery.size)showRecovery(editing.production.colors,settings.recovery);
    get('name').value=incoming.name;
    for(const [index,color] of incoming.colors)colorInputs[index].value=color;
@@ -76,6 +81,7 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
     input.placeholder='#RRGGBB';
     input.maxLength=7;
     input.autocapitalize='off';
+    input.addEventListener('input',()=>{suggestionRequest=undefined;suggestions.hidden=true;});
     label.append(text+' '+(index+1),input);
     row.append(label);
     return input;
@@ -86,10 +92,53 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
   get('recovery-fields').replaceChildren(...rows.map(({row})=>row));
  }
 
+ function showSuggestions(entries){
+  suggestions.hidden=false;
+  if(!entries.length){
+   suggestions.textContent='旧画像から色の対応候補を作れませんでした。必要に応じて手入力欄で設定してください。';
+   return;
+  }
+  suggestions.textContent='旧画像から拾った色の対応候補です。確認して保存してください。';
+  for(const [from,to] of entries){
+   const pair=document.createElement('span');
+   pair.className='variant-palette-pair';
+   for(const [index,color] of [from,to].entries()){
+    if(index)pair.append(' → ');
+    const swatch=document.createElement('span');
+    swatch.className='variant-palette-swatch';
+    swatch.style.backgroundColor=color;
+    swatch.setAttribute('aria-hidden','true');
+    pair.append(swatch,color);
+   }
+   suggestions.append(' ',pair);
+  }
+ }
+
+ async function pickPalette(current){
+  const request={};
+  suggestionRequest=request;
+  const active=()=>suggestionRequest===request&&dialog.open&&editing===current;
+  suggestions.hidden=false;
+  suggestions.textContent='未差し替えの旧画像から色を確認しています…';
+  let entries;
+  try{entries=await suggestPaletteFromOldImages(current,{active});}
+  catch{entries=[];}
+  if(!active())return;
+  suggestionRequest=undefined;
+  if(manual.open&&recoveryInputs.some(([from],index)=>from.value||recoveryInputs[index][1].value!==(current.production.colors[index]??''))){
+   suggestions.hidden=true;
+   return;
+  }
+  if(entries.length)showRecovery(current.production.colors,entries);
+  showSuggestions(entries);
+ }
+
  function edit(current){
   if(!current?.colorVariant||dialog.open)return;
   editing=current;
   resetVariantManual(manual,summary);
+  suggestionRequest=undefined;
+  suggestions.hidden=true;
   get('name').value=current.name;
   const colors=current.production.colors;
   get('recovery').hidden=true;
@@ -123,11 +172,16 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
   status.textContent='';
   save.disabled=cancel.disabled=false;
   dialog.showModal();
+  if(!current.colorVariant.paletteMap?.length)void pickPalette(current);
  }
 
  form.addEventListener('submit',event=>{
   event.preventDefault();
   if(save.disabled||!editing)return;
+  if(suggestionRequest){
+   status.textContent='旧画像の色の確認が終わってから保存してください。';
+   return;
+  }
   const before=editing;
   const settings=draft();
   try{configured(before,settings);}

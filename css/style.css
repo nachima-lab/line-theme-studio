@@ -459,3 +459,6 @@ button.profile-image:disabled {cursor:default}
 .variant-recolor-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .variant-recolor-images figure{margin:4px 0}
 .variant-recolor-images img{display:block;width:100%;height:96px;object-fit:contain;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/12px 12px}
+
+.variant-palette-pair{display:inline-block;margin:4px 8px 0 0;white-space:nowrap}
+.variant-palette-swatch{display:inline-block;width:.85em;height:.85em;border:1px solid #b8afa4;border-radius:2px;margin-right:4px;vertical-align:baseline}
