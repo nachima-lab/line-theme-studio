@@ -33,6 +33,11 @@ export function createProject(name,{sales=true,legacy=false}={}){
   ...(sales?{sales:{...emptySales(),coins:150,includesJapan:true}}:{})};
 }
 
+export function duplicateProject(project){
+ // 別のBlobオブジェクトを作り、分離保存で元作品と異なる画像IDを割り当てる。
+ return {...structuredClone(project),id:crypto.randomUUID(),name:project.name+' のコピー'};
+}
+
 export function defineCollection(projects,activeId){
  return {version:COLLECTION_VERSION,projects,activeId};
 }

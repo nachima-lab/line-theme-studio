@@ -11,7 +11,7 @@ import {setupWorkflowTabs} from './workflow-tabs.js';
 import {setupWorkflowProgress} from './workflow-progress.js';
 import {loadSkins,groupedSkins,color} from './skins.js';
 import {renderPreview} from './preview.js';
-import {IMAGE_ACCEPT,IMAGE_SLOTS,createProject,defineCollection,loadCollection,saveCollection,parseLegacyJson} from './store.js';
+import {IMAGE_ACCEPT,IMAGE_SLOTS,createProject,duplicateProject,defineCollection,loadCollection,saveCollection,parseLegacyJson} from './store.js';
 import {exportZip,importZip} from './backup-zip.js';
 import {makeWorkingPreview} from './image-preview.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
@@ -56,6 +56,7 @@ const chooseBackup=document.getElementById('choose-backup');
 const list=document.getElementById('project-list');
 const newButton=document.getElementById('new-project');
 const renameButton=document.getElementById('rename-project');
+const duplicateButton=document.getElementById('duplicate-project');
 const deleteButton=document.getElementById('delete-project');
 const extraPreviews=setupExtraPreviews();
 const openStage=setupWorkflowTabs(stage=>{
@@ -421,7 +422,7 @@ function renderCollection(){
  list.replaceChildren(...collection.projects.map(project=>new Option(project.name,project.id)));
  const project=activeProject();
  list.value=project?.id??'';
- list.disabled=renameButton.disabled=deleteButton.disabled=!project;
+ list.disabled=renameButton.disabled=duplicateButton.disabled=deleteButton.disabled=!project;
  document.getElementById('empty-projects').hidden=Boolean(project);
  for(const section of editors)section.hidden=!project;
  for(const button of groupsEl.querySelectorAll('.skin-tile'))button.disabled=!project;
@@ -484,6 +485,10 @@ newButton.addEventListener('click',()=>{
  const project=createProject(name);
  changeCollection(()=>defineCollection([...collection.projects,project],project.id));
 });
+duplicateButton.addEventListener('click',()=>changeCollection(()=>{
+ const copy=duplicateProject(activeProject());
+ return defineCollection([...collection.projects,copy],copy.id);
+}));
 renameButton.addEventListener('click',()=>{
  const name=prompt('作品名',activeProject().name)?.trim();
  if(!name||name===activeProject().name)return;
