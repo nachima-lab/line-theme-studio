@@ -1,10 +1,10 @@
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
-import {THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
+import {SHEET_CONSULTATION,THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
-export function setupThemeSheetPanel({commit,checkProject}){
+export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
@@ -41,7 +41,7 @@ export function setupThemeSheetPanel({commit,checkProject}){
  }
 
  async function copyText(text,next){
-  next();
+  next?.();
   fallback.hidden=true;
   try{
    await navigator.clipboard.writeText(text);
@@ -55,7 +55,7 @@ export function setupThemeSheetPanel({commit,checkProject}){
   }
  }
 
- get('consult').addEventListener('click',()=>ready&&copyText(DESIGN_CONSULTATION+'\n\n着せかえシート用です。全体の設計で決まった要素をJSONに記録し、画像の生成は制作室の個別のシート指示が届いてから進めてください。',()=>{
+ get('consult').addEventListener('click',()=>ready&&copyText(DESIGN_CONSULTATION+'\n\n' + SHEET_CONSULTATION,()=>{
   get('planning').open=true;
   draft={...draft,planning:true};
   void save();
@@ -74,9 +74,9 @@ export function setupThemeSheetPanel({commit,checkProject}){
    if(!raw)throw new Error('ChatGPTの回答を貼り付けてください。');
    const next={...draft,id:draft?.id??crypto.randomUUID(),raw,input:input.value,planning:true};
    themeProject(next,baseProject());
-   if(draft?.raw!==raw&&Object.keys(draft?.items??{}).length&&
+   if(draft?.raw&&draft.raw!==raw&&Object.keys(draft?.items??{}).length&&
     !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？'))return;
-   if(draft?.raw!==raw){next.items={};next.opened={};}
+   if(draft?.raw&&draft.raw!==raw)next.items={};
    draft=next;
    void save();
    renderDraft();
@@ -122,8 +122,10 @@ export function setupThemeSheetPanel({commit,checkProject}){
   setWorking(true);
   status.textContent='画像を確認しています…';
   try{
-   const entries=await themeSheetImages(id,file,planned());
-   draft={...draft,items:{...draft.items,...Object.fromEntries(entries)}};
+   const target=planned()??themeProject({id:crypto.randomUUID()});
+   if(draft?.existing&&!baseProject())throw new Error('登録先の作品がありません。');
+   const entries=await themeSheetImages(id,file,target);
+   draft={...draft,id:target.id,items:{...draft?.items,...Object.fromEntries(entries)}};
    await save();
    status.textContent=entries.length+'枠を確認できます。';
   }catch(error){status.textContent=error.message;}
@@ -145,40 +147,38 @@ export function setupThemeSheetPanel({commit,checkProject}){
    previewGroups=[];
    fields.replaceChildren();
    displayedPrompts=signature;
-   if(project)for(const {label,inputs} of THEME_GROUPS){
+   for(const {label,inputs} of THEME_GROUPS){
     const section=document.createElement('section'),title=document.createElement('h3');
     title.textContent=label;
     section.append(title);
-    const uploadControls=new Map();
     for(const [id,caption] of inputs){
-     if(!prompts[id])continue;
-     const copy=document.createElement('button'),upload=document.createElement('label'),file=document.createElement('input');
-     copy.type='button';copy.textContent=caption+'の指示文をコピー';
+     if(prompts?.[id]){
+      const copy=document.createElement('button');
+      copy.type='button';
+      copy.textContent=caption+'の指示文をコピー';
+      copy.addEventListener('click',()=>copyText(prompts[id]));
+      section.append(copy);
+     }
+     const upload=document.createElement('label'),file=document.createElement('input');
      file.type='file';file.accept=IMAGE_ACCEPT;
      upload.append(caption+'を取り込む ',file);
-     uploadControls.set(id,upload);
-     copy.addEventListener('click',()=>copyText(prompts[id],()=>{
-      draft={...draft,opened:{...draft.opened,[id]:true}};
-      upload.hidden=false;
-      void save();
-     }));
      file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
-     section.append(copy,upload);
+     section.append(upload);
     }
     const grid=document.createElement('ul');
     grid.className='theme-sheet-previews';
     grid.setAttribute('aria-label',label+'の登録前プレビュー');
     section.append(grid);
     fields.append(section);
-    previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map(),uploadControls});
+    previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map()});
    }
   }
-  if(project)for(const {ids,grid,rows,uploadControls} of previewGroups){
-   for(const [id,upload] of uploadControls)upload.hidden=!draft.opened?.[id];
+  if(project)for(const {ids,grid,rows} of previewGroups){
    syncThemePreviewRows(rows,ids,draft.items??{},(id,image)=>previewRow(id,grid,project,image));
    grid.hidden=!rows.size;
   }
   setWorking(working);
+  onDraftChange();
  }
 
  apply.addEventListener('click',async()=>{
@@ -222,7 +222,7 @@ export function setupThemeSheetPanel({commit,checkProject}){
    check.addEventListener('click',()=>{if(!working)void checkProject(project.id);});
    open.addEventListener('click',()=>{
     if(working||!ready||draft?.id===project.id)return;
-    if((draft?.raw||draft?.input)&&!confirm('現在のシート下書きを破棄して、別の作品を開きますか？'))return;
+    if((draft?.raw||draft?.input||draft?.items)&&!confirm('現在のシート下書きを破棄して、別の作品を開きますか？'))return;
     draft={id:project.id,existing:true,planning:true};
     resetInput();void save();renderDraft();
    });
@@ -245,5 +245,10 @@ export function setupThemeSheetPanel({commit,checkProject}){
   finally{ready=true;resetInput();renderDraft();setWorking(false);}
  }
 
- return {init,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
+ function preview(){
+  if(!Object.keys(draft?.items??{}).length)return;
+  const project=planned();
+  if(project)return {project,items:draft.items};
+ }
+ return {init,preview,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
 }
