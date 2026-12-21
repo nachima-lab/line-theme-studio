@@ -165,7 +165,7 @@ export function setupExtraPreviews(editors){
  function updateView(){
   const url=displayUrl;
   const os=previewOS();
-  renderEdits(active&&!pendingSheet?currentProject:null,assets,os);
+  renderEdits(active?currentProject:null,assets,os);
   const ios26=os==='ios26';
   if(platform.value!==os)platform.value=os;
   document.querySelector('.preview-section').dataset.previewOs=os;
@@ -193,11 +193,11 @@ export function setupExtraPreviews(editors){
   else if(fullImage.getAttribute('src')!==source)fullImage.src=source;
   fullNote.textContent=source?rect.file.width+'×'+rect.file.height+'px（提出PNG全体）':
    assets.get('talkBackground')?.error?'提出用画像を表示できません。':
-    hasBackground?'提出用画像を読み込み中です。':'トーク背景画像が登録されていません。';
+    hasBackground?'提出用画像を読み込み中です。':'トーク背景の画像がありません。';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';
   menuAutoplaceGuide.hidden=currentProject?.iconMode!=='box';
   menuState.textContent=ios26?'iOS 26以降の白いタブバーの参考表示です。':currentProject?.images.menuBackground?.blob
-   ?'登録したメニュー背景を使用します。'
+   ?'メニュー背景を表示しています。'
    :'メニュー背景なし。端末による背景の違いは参考表示です。';
   talkNote.hidden=showFull;
   const percent=(value,total)=>(100*value/total).toFixed(1).replace(/\.0$/,'');
@@ -216,7 +216,7 @@ export function setupExtraPreviews(editors){
    title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
    const on=slot.endsWith('-on');
    button.setAttribute('aria-pressed',String(on));
-   const state=currentProject?.images[slot]?.blob?'登録済み':'未登録・仮画像';
+   const state=currentProject?.images[slot]?.blob?'取り込み画像':'仮画像';
    button.setAttribute('aria-label',label+'（'+state+'）');
    show(url(slot));
   }
@@ -292,9 +292,7 @@ export function setupExtraPreviews(editors){
   updateView();
  }
 
- let pendingSheet=false;
- function renderProject(project,pending=false){
-  pendingSheet=pending;
+ function renderProject(project){
   currentProject=project;
   if(projectId!==project?.id){
    projectId=project?.id;

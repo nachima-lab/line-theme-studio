@@ -212,6 +212,8 @@ export function setupBackgroundFraming(commit){
  save.addEventListener('click',()=>{
   const editing=session,name=file.value;
   const names=editing.applyBoth?editing.specs.map(spec=>spec.name):[name];
+  if([...editing.drafts.keys()].some(key=>!names.includes(key))&&
+   !confirm('もう一方の端末の未確定の変更を破棄して、表示中の設定だけを確定しますか？'))return;
   let next=editing.settings;
   for(const filename of names){
    const {needsFrame,zoom}=state(editing.specs.find(spec=>spec.name===filename));
@@ -227,11 +229,12 @@ export function setupBackgroundFraming(commit){
   },(success,error)=>{
    editing.saving=false;controls.disabled=false;
    if(success){
-    editing.settings=next;
-    for(const filename of names)editing.drafts.delete(filename);
-    editing.applyBoth=false;
+    editing.drafts.clear();
+    leave();
+    editing.result.textContent=(editing.slot==='talkBackground'?'トーク背景':'メニュー背景')+'の調整を反映しました。';
+    return;
    }
-   status.textContent=success?'設定を確定しました。':error?.message??'設定を保存できませんでした。';
+   status.textContent=error?.message??'設定を保存できませんでした。';
    render();
   });
  });
@@ -241,6 +244,8 @@ export function setupBackgroundFraming(commit){
   if(!blob||session)return;
   const specs=CROP_FILES.filter(spec=>spec.slot===slot);
   const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener};
+  editing.result=document.getElementById(device?'theme-sheet-check-status':'part-frame-result');
+  editing.result.textContent='';
   session=editing;
   file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));

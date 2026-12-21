@@ -1,3 +1,4 @@
+import {backgroundFrameField} from './export-spec.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
@@ -7,6 +8,7 @@ import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 export function setupThemeSheetPanel({commit,checkProject,activateProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
+ const checkApply=get('check-apply'),checkStatus=get('check-status');
  const registerNote=get('register-note');
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
  const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
@@ -28,7 +30,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
  const targetGuidance=()=>baseProject()
   ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
-  :'下書きの登録先の作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
+  :'下書きの作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
 
  function syncTarget(){
   const current=activeProject();
@@ -52,12 +54,13 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   let reason='';
   if(!ready)reason='下書きを読み込んでいます…';
   else if(working)reason='処理が終わるまでお待ちください。';
-  else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込むと登録できます。';
+  else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込んでください。';
   else if(targetConflict())reason=targetGuidance();
-  else if(draft?.existing&&!baseProject())reason='下書きの登録先の作品が見つかりません。下書きを取り消してから続けてください。';
+  else if(draft?.existing&&!baseProject())reason='下書きの作品が見つかりません。下書きを取り消してから続けてください。';
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
-  apply.disabled=Boolean(reason);
-  registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'');
+  checkApply.disabled=apply.disabled=Boolean(reason);
+  apply.hidden=!Object.keys(draft?.items??{}).length;
+  registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'取り込んだ画像はまだ作品に入っていません。内容を確認したらボタンを押してください。');
   registerNote.hidden=!registerNote.textContent;
  }
 
@@ -103,7 +106,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
    themeProject(next,baseProject());
    if(draft?.raw&&draft.raw!==raw&&Object.keys(draft?.items??{}).length&&
     !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？'))return;
-   if(draft?.raw&&draft.raw!==raw)next.items={};
+   if(draft?.raw&&draft.raw!==raw){next.items={};delete next.adjustments;}
    draft=next;
    void save();
    renderDraft();
@@ -112,12 +115,12 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  });
 
  get('cancel').addEventListener('click',()=>{
-  if(!hasDraftContent()||working||!confirm('下書きの回答と未登録画像を取り消しますか？ 登録済みの画像と作品は残ります。'))return;
+  if(!hasDraftContent()||working||!confirm('下書きの回答とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
   draft=undefined;
   resetInput();
   void save();
   renderDraft();
-  status.textContent='シートの下書きを取り消しました。登録済みの画像と作品は残っています。';
+  status.textContent='シートの下書きを取り消しました。作品とその中の画像は残っています。';
  });
 
  function previewRow(id,list,project,image){
@@ -153,9 +156,14 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   status.textContent='画像を確認しています…';
   try{
    const target=planned()??themeProject({id:crypto.randomUUID()});
-   if(draft?.existing&&!baseProject())throw new Error('登録先の作品がありません。');
+   if(draft?.existing&&!baseProject())throw new Error('画像を入れる作品がありません。');
    const entries=await themeSheetImages(id,file,target);
    draft={...importingDraft,id:target.id,items:{...importingDraft?.items,...Object.fromEntries(entries)}};
+   const field=backgroundFrameField(id);
+   if(field&&draft.adjustments){
+    draft.adjustments={...draft.adjustments};
+    delete draft.adjustments[field];
+   }
    void save();
    status.textContent=entries.length+'枠を確認できます。';
   }catch(error){status.textContent=error.message;}
@@ -168,7 +176,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   try{project=planned();}
   catch(error){status.textContent=error.message;}
   registrationTarget=project;
-  get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'登録先：'+project.name+(draft.existing?'':'（新規作品）'):'';
+  get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
   get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
 
   const prompts=themePrompts(project);
@@ -198,7 +206,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
     }
     const grid=document.createElement('ul');
     grid.className='theme-sheet-previews';
-    grid.setAttribute('aria-label',label+'の登録前プレビュー');
+    grid.setAttribute('aria-label',label+'の仕上がり');
     section.append(grid);
     fields.append(section);
     previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map()});
@@ -213,13 +221,15 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   onDraftChange(baseProject()?.id);
  }
 
- apply.addEventListener('click',async()=>{
+ apply.addEventListener('click',applySheet);
+ checkApply.addEventListener('click',applySheet);
+ async function applySheet(){
   if(apply.disabled||working||targetConflict())return;
   const keepInput=unimported();
-  if(keepInput&&!confirm('未反映の回答は下書きに残し、現在の設計で画像を登録しますか？'))return;
+  if(keepInput&&!confirm('未反映の回答は下書きに残し、現在の設計で画像を作品に入れますか？'))return;
   const pending=draft,current=baseProject();
   const ids=Object.keys(pending.items);
-  if(current&&ids.some(id=>current.images[id])&&!confirm('登録済みの原画を差し替えますか？'))return;
+  if(current&&ids.some(id=>current.images[id])&&!confirm('作品にある原画を差し替えますか？'))return;
   setWorking(true);
   try{
    // 登録は作品保存のコミットを先に完了させる。
@@ -228,11 +238,11 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
    resetInput();
    renderDraft();
    void save();
-   status.textContent='作品へ登録しました。';
    await checkProject(pending.id);
-  }catch(error){status.textContent=error.message;}
+   checkStatus.textContent=status.textContent='画像と調整内容を作品に入れました。';
+  }catch(error){checkStatus.textContent=status.textContent=error.message;}
   finally{setWorking(false);}
- });
+ }
 
  function listProjects(next){
   if(projects===next){
@@ -290,7 +300,22 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  function preview(){
   if(targetConflict()||!Object.keys(draft?.items??{}).length)return;
   const project=planned();
-  if(project)return {project,items:draft.items};
+  if(project)return {project,items:draft.items,adjustments:draft.adjustments};
  }
- return {init,preview,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
+ async function adjust(before,after){
+  if(working||!preview()||before.id!==draft.id)throw new Error('シートを開き直してください。');
+  const adjustments={...draft.adjustments};
+  const old=before.exportSettings??{},next=after.exportSettings??{};
+  for(const key of new Set([...Object.keys(old),...Object.keys(next)])){
+   if(old[key]!==next[key])adjustments[key]=next[key]??null;
+  }
+  const previous=draft;
+  draft={...draft,adjustments};
+  setWorking(true);
+  try{await save();}
+  catch(error){draft=previous;throw error;}
+  finally{setWorking(false);}
+  onDraftChange(baseProject()?.id);
+ }
+ return {init,preview,adjust,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
 }

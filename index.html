@@ -239,10 +239,10 @@
   </details>
   <p id="theme-sheet-target"></p>
   <div id="theme-sheet-groups"></div>
-  <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>登録して確認へ</button>
+  <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>この内容で作品に入れる</button>
   <p id="theme-sheet-register-note" role="status">下書きを読み込んでいます…</p>
   <button id="theme-sheet-cancel" type="button" hidden>シート作業を取り消す</button>
-  <p id="theme-sheet-cancel-note" hidden>取り消すのは下書きの回答と未登録画像です。登録済みの画像と作品は残ります。</p>
+  <p id="theme-sheet-cancel-note" hidden>取り消すのは下書きの回答とまだ作品に入れていない画像です。作品とその中の画像は残ります。</p>
   <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
   <p id="theme-sheet-status" role="status"></p>
   <details><summary>過去の作品をシートで開く</summary>
@@ -252,7 +252,9 @@
 <div class="workflow-panel" id="workflow-panel-check" role="tabpanel" aria-labelledby="workflow-check" hidden>
 <section class="preview-section" hidden aria-label="画面プレビュー">
  <h2>着せかえの見た目</h2>
- <p id="sheet-preview-note" role="status" hidden>登録前のプレビューです。「シート」に戻ると作業を続けられます。</p>
+ <p id="sheet-preview-note" role="status" hidden>取り込んだ画像はまだ作品に入っていません。調整が済んだら下のボタンを押してください。</p>
+ <button type="button" id="theme-sheet-check-apply" hidden>この内容で作品に入れる</button>
+ <p id="theme-sheet-check-status" role="status"></p>
  <p>現在の配色：<span id="selected-name"></span></p>
  <button type="button" id="palette-toggle" aria-controls="palette-picker" aria-expanded="false">配色を変更</button>
  <div id="palette-picker" class="picker-section" hidden><div class="picker-title" id="picker-title"><p>全50種類。左のTは相手、右のTは自分の吹き出しと文字色です。上下の色面は配色の見本です。</p></div><label class="skin-filter-label" for="skin-filter">色のグループ</label> <select id="skin-filter"><option value="">すべての系統</option></select><div id="skin-groups" class="skin-groups"></div></div>
@@ -670,6 +672,7 @@
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">
    <h4 id="part-submission-heading">提出用PNG</h4>
    <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>
+   <span id="part-frame-result" aria-live="polite"></span>
    <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
    <label>出力画像 <select aria-label="出力画像"></select></label>
    <p role="status"></p>

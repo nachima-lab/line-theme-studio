@@ -1,3 +1,5 @@
+import {adjustment} from './export-spec.js';
+
 // assets contains only the outputs requested for the current preview and device.
 export function previewEdits(project,assets){
  const edits=[];
@@ -17,7 +19,7 @@ export function previewEdits(project,assets){
  return edits;
 }
 
-export function setupPreviewEdits({activeProject,openFrame,openIcons}){
+export function setupPreviewEdits({activeProject,savedProject=activeProject,openFrame,openIcons}){
  const controls=new Map();
  const bar=document.getElementById('preview-edits');
  const dialog=document.getElementById('preview-adjust');
@@ -29,7 +31,7 @@ export function setupPreviewEdits({activeProject,openFrame,openIcons}){
    return;
   }
   dialog.querySelector('h2').textContent=edit.label+'を直す';
-  const restore=edit.icons?openIcons(body,edit.icons,os):moveSettings(body,edit.keys);
+  const restore=edit.icons?openIcons(body,edit.icons,os):moveSettings(body,edit.keys,activeProject().exportSettings,savedProject);
   dialog.onclose=()=>{
    restore();
    button.focus();
@@ -53,13 +55,18 @@ export function setupPreviewEdits({activeProject,openFrame,openIcons}){
  };
 }
 
-function moveSettings(body,keys){
+function moveSettings(body,keys,settings,savedProject){
  const restores=keys.map(key=>{
-  const label=document.getElementById('setting-'+key).parentNode;
+  const input=document.getElementById('setting-'+key);
+  const label=input.parentNode;
+  input.value=adjustment(settings,key);
   const marker=document.createComment(key);
   label.replaceWith(marker);
   body.append(label);
-  return ()=>marker.replaceWith(label);
+  return ()=>{
+   marker.replaceWith(label);
+   input.value=adjustment(savedProject()?.exportSettings,key);
+  };
  });
  return ()=>restores.forEach(restore=>restore());
 }
