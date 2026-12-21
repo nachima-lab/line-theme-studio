@@ -1,3 +1,4 @@
+import {drawReducedTalk} from './talk-zoom.js';
 import {adjustment,cropBounds,iconPlacement,ICON_BOXES,PNG_LIMIT} from './export-spec.js';
 import {indexedPng} from './indexed-png.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
@@ -248,6 +249,10 @@ export async function renderSlot(blob,specs,settings,iconMode){
     switch(kind){
      case 'crop': {
       const bounds=cropBounds(source.width,source.height,spec,settings);
+      if(bounds.reduced){
+       await withImage(blob,image=>drawReducedTalk(context,image,bounds));
+       break;
+      }
       context.putImageData(resize(source,bounds,spec.width,spec.height),0,0);
       break;
      }
@@ -276,7 +281,8 @@ export async function drawCropPreview(context,blob,spec,settings,isCurrent){
   const width=Math.min(480,spec.width),height=Math.max(1,Math.round(width*spec.height/spec.width));
   context.canvas.width=width;context.canvas.height=height;
   context.imageSmoothingQuality='high';
-  context.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,width,height);
+  if(bounds.reduced)drawReducedTalk(context,image,bounds);
+  else context.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,width,height);
   return bounds;
  });
 }

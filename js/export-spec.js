@@ -70,7 +70,7 @@ export function readAdjustments(value){
    const frame=value?.[field]?.[name];
    return frame&&Number.isFinite(frame.x)&&frame.x>=0&&frame.x<=1
     &&Number.isFinite(frame.y)&&frame.y>=0&&frame.y<=1
-    &&Number.isSafeInteger(frame.zoom)&&frame.zoom>=100&&frame.zoom<=200
+    &&Number.isSafeInteger(frame.zoom)&&frame.zoom>=(slot==='talkBackground'?25:100)&&frame.zoom<=200
     ?[[name,{x:frame.x,y:frame.y,zoom:frame.zoom}]]:[];
   }));
   if(Object.keys(frames).length)clean[field]=frames;
@@ -99,7 +99,7 @@ export function backgroundFrame(file,settings){
 
 export function backgroundZoomLimits(width,height,file){
  return {
-  min:Math.max(100,Math.ceil(100*(width*file.height/file.width)/height)),
+  min:file.slot==='talkBackground'?25:Math.max(100,Math.ceil(100*(width*file.height/file.width)/height)),
   // 通常の原画でも調整できるよう、補間の拡大率は約1.75倍まで許容する。
   max:Math.min(200,Math.max(100,Math.floor(175*width/file.width)))
  };
@@ -108,7 +108,15 @@ export function backgroundZoomLimits(width,height,file){
 function backgroundCropBounds(width,height,file,frame){
  const {min,max}=backgroundZoomLimits(width,height,file);
  if(min>max)throw new Error(file.label+'の原画の高さが不足しています');
- const zoom=Math.min(max,Math.max(min,frame.zoom));
+ if(file.slot==='talkBackground'&&frame.zoom<100){
+  // 縮小時は余白の配分を保存する。y=1 で原画と提出画像の下端が一致。
+  const w=width*100/Math.max(min,frame.zoom),h=w*file.height/file.width;
+  return {x:(width-w)*frame.x,y:(height-h)*frame.y,width:w,height:h,maxY:height-h,reduced:true};
+ }
+ // 既存の100%以上の枠は横長原画でも従来の下限を使う。
+ const fit=Math.ceil(100*(width*file.height/file.width)/height);
+ if(fit>max)throw new Error(file.label+'の原画の高さが不足しています');
+ const zoom=Math.min(max,Math.max(min,fit,frame.zoom));
  const cropWidth=width*100/zoom;
  const cropHeight=Math.min(height,cropWidth*file.height/file.width);
  const maxX=width-cropWidth,maxY=Math.max(0,height-cropHeight);

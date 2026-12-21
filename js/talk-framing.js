@@ -1,3 +1,4 @@
+import {drawReducedTalk} from './talk-zoom.js';
 import {backgroundFrame,backgroundFrameField,backgroundZoomLimits,cropBounds,CROP_FILES} from './export-spec.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
 import {outputImage} from './talk-padding.js';
@@ -32,7 +33,11 @@ export function setupBackgroundFraming(commit){
   const frame=changed?session.drafts.get(spec.name):backgroundFrame(spec,session.settings);
   const settings=changed?draftSettings(session.settings,spec.name,frame):session.settings;
   const limits=backgroundZoomLimits(width,height,spec);
-  const zoom=Math.max(limits.min,Math.min(limits.max,frame?.zoom??100));
+  const fit=Math.ceil(100*width*spec.height/spec.width/height);
+  // 原画内に収まる倍率がないときも、縮小側で調整を続けられるようにする。
+  if(spec.slot==='talkBackground'&&fit>limits.max)limits.max=99;
+  const initial=Math.max(100,fit);
+  const zoom=Math.max(limits.min,Math.min(limits.max,frame?.zoom??initial));
   // 横長原画に旧全幅枠が収まらない場合は、原画内の最小倍率を編集用の目安にする。
   const needsFrame=!frame&&width*spec.height/spec.width>height;
   const previewSettings=needsFrame?draftSettings(settings,spec.name,{x:.5,y:.5,zoom}):settings;
@@ -44,9 +49,9 @@ export function setupBackgroundFraming(commit){
   context.save();
   context.shadowColor='#222';context.shadowBlur=3;
   context.strokeStyle=color;context.lineWidth=2;
-  context.strokeRect(Math.max(1,x),Math.max(1,y),
-   Math.min(width,context.canvas.width-1-Math.max(1,x)),
-   Math.min(height,context.canvas.height-1-Math.max(1,y)));
+  const left=Math.max(1,x),top=Math.max(1,y);
+  const right=Math.min(context.canvas.width-1,x+width),bottom=Math.min(context.canvas.height-1,y+height);
+  if(right>left&&bottom>top)context.strokeRect(left,top,right-left,bottom-top);
   context.restore();
  }
 
@@ -64,7 +69,8 @@ export function setupBackgroundFraming(commit){
    preview.width=320;preview.height=Math.round(320*spec.height/spec.width);
    const output=preview.getContext('2d');
    output.imageSmoothingQuality='high';
-   output.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,preview.width,preview.height);
+   if(bounds.reduced)drawReducedTalk(output,image,bounds);
+   else output.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,0,0,preview.width,preview.height);
    if(session.slot==='talkBackground'){
     const selectedOS=spec.name==='a_22.png'?'android':os.value;
     const visible=talkPngRectangle(selectedOS);
@@ -109,14 +115,18 @@ export function setupBackgroundFraming(commit){
    get('percent').value=zoom+'%';
    get('minus').disabled=zoom<=limits.min;
    get('plus').disabled=zoom>=limits.max;
-   const edges={up:bounds.y<=1e-7,down:bounds.y+bounds.height>=height-1e-7,
+   const edges=bounds.reduced?{
+    up:bounds.y<=Math.min(0,bounds.maxY),down:bounds.y>=Math.max(0,bounds.maxY),
+    left:bounds.x<=width-bounds.width,right:bounds.x>=0
+   }:{up:bounds.y<=1e-7,down:bounds.y+bounds.height>=height-1e-7,
     left:bounds.x<=1e-7,right:bounds.x+bounds.width>=width-1e-7};
    for(const button of buttons)button.disabled=edges[button.dataset.move];
-   get('limits').textContent='倍率 '+limits.min+'〜'+limits.max+'%。原画の端を越える移動・縮小と、画質を保てる範囲を超える拡大はできません。';
+   get('limits').textContent='倍率 '+limits.min+'〜'+limits.max+'%。'+
+    (session.slot==='talkBackground'?'100%未満では原画の端の背景を折り返して余白を埋めます。':'原画の端を越える移動・縮小と、画質を保てる範囲を超える拡大はできません。');
    bottom.disabled=false;
    save.disabled=!session.applyBoth&&!session.drafts.has(spec.name)&&!needsFrame;
    save.textContent=session.applyBoth?'両方の設定を確定':'この設定で確定';
-   if(needsFrame)get('limits').textContent+=' 旧設定は原画に収まらないため、原画内の枠を仮表示しています。';
+   if(needsFrame)get('limits').textContent+=' 旧設定は原画に収まらないため、調整用の枠を仮表示しています。';
   }catch(error){
    source.width=preview.width=1;
    get('quality').textContent=range.textContent='';
@@ -129,11 +139,17 @@ export function setupBackgroundFraming(commit){
  }
 
  function adjust(horizontal,vertical,newZoom){
-  const {width,height,spec,limits,zoom,bounds}=state();
+  const {width,height,spec,limits,zoom,bounds,frame:current}=state();
   const step=get('step').value==='fine'?1:Math.max(1,Math.round(Math.min(width,height)*.02));
   const nextZoom=Math.min(limits.max,Math.max(limits.min,newZoom??zoom));
   const frame={x:Math.min(1,Math.max(0,(bounds.x+bounds.width/2+horizontal*step)/width)),
    y:Math.min(1,Math.max(0,(bounds.y+bounds.height/2+vertical*step)/height)),zoom:nextZoom};
+  if(spec.slot==='talkBackground'&&nextZoom<100){
+   const clamp=value=>Math.max(0,Math.min(1,value));
+   const dx=width-bounds.width,dy=height-bounds.height;
+   frame.x=dx?clamp((bounds.x+horizontal*step)/dx):.5;
+   frame.y=dy?clamp((bounds.y+vertical*step)/dy):(current?.y??1);
+  }
   session.drafts.set(spec.name,frame);
   status.textContent='';
   render();
@@ -150,7 +166,7 @@ export function setupBackgroundFraming(commit){
   const selected=state();
   const targets=both.checked?session.specs:[selected.spec];
   for(const spec of targets){
-   const {min,max}=backgroundZoomLimits(selected.width,selected.height,spec);
+   const {min,max}=state(spec).limits;
    if(selected.zoom<min||selected.zoom>max){
     const platform=spec.name==='i_22.png'?'iOS':'Android';
     const reason=min>max?'原画に収まる倍率がありません。':
