@@ -264,6 +264,7 @@
   <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">ホーム</button>
   <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">プロフィール</button>
  </div>
+ <div class="production-controls" id="preview-edits" hidden></div>
  <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
   <div class="talk-view-controls" role="group" aria-label="トークの表示方法">
    <button type="button" id="talk-view-line" aria-pressed="true" aria-controls="talk-line-frame">LINE画面</button>
@@ -410,6 +411,11 @@
 </section>
 </div>
 </div>
+<dialog id="preview-adjust" aria-labelledby="preview-adjust-title">
+ <h2 id="preview-adjust-title"></h2>
+ <div></div>
+ <button type="button">確認に戻る</button>
+</dialog>
 <dialog id="talk-framing" aria-labelledby="talk-framing-title">
  <fieldset>
   <div class="talk-framing-scroll">

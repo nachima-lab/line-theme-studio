@@ -63,7 +63,11 @@ const renameButton=document.getElementById('rename-project');
 const duplicateButton=document.getElementById('duplicate-project');
 const variantButton=document.getElementById('variant-create');
 const deleteButton=document.getElementById('delete-project');
-const extraPreviews=setupExtraPreviews();
+const extraPreviews=setupExtraPreviews({
+ activeProject,
+ openFrame:(...args)=>partPanel.openFrame(...args),
+ openIcons:(...args)=>partPanel.openIcons(...args)
+});
 let checkingHistory=false;
 function refreshCheck(){
  const checking=document.body.dataset.workflowStage==='check';
@@ -80,7 +84,7 @@ function refreshCheck(){
  document.getElementById('talk-color-settings').inert=Boolean(pending);
  renderTalkColor(project);
  if(project)chooseSkin(project.skinId,false);
- extraPreviews.renderProject(project);
+ extraPreviews.renderProject(project,Boolean(pending));
 }
 const openStage=setupWorkflowTabs(stage=>{
  if(stage!=='check')checkingHistory=false;

@@ -1,3 +1,4 @@
+import {setupPreviewEdits} from './preview-edit.js';
 import {outputImage} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
 import {normalizePreviewOS,talkPngRectangle} from './talk-display.js';
@@ -41,7 +42,8 @@ function control(label){
  return button;
 }
 
-export function setupExtraPreviews(){
+export function setupExtraPreviews(editors){
+ const renderEdits=setupPreviewEdits(editors);
  const upper=document.getElementById('passcode-upper');
  const keypad=document.getElementById('passcode-keypad');
  const positions=document.getElementById('passcode-positions');
@@ -163,6 +165,7 @@ export function setupExtraPreviews(){
  function updateView(){
   const url=displayUrl;
   const os=previewOS();
+  renderEdits(active&&!pendingSheet?currentProject:null,assets,os);
   const ios26=os==='ios26';
   if(platform.value!==os)platform.value=os;
   document.querySelector('.preview-section').dataset.previewOs=os;
@@ -289,7 +292,9 @@ export function setupExtraPreviews(){
   updateView();
  }
 
- function renderProject(project){
+ let pendingSheet=false;
+ function renderProject(project,pending=false){
+  pendingSheet=pending;
   currentProject=project;
   if(projectId!==project?.id){
    projectId=project?.id;

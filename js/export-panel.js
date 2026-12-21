@@ -33,6 +33,7 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress,openB
    if(input.checkValidity())saveSettings({...project.exportSettings,[setting.key]:input.valueAsNumber});
    else input.value=adjustment(project.exportSettings,setting.key);
   });
+  input.id='setting-'+setting.key;
   extraInputs.set(setting.key,input);
   label.append(input);
   extra.append(label);
