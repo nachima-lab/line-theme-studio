@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
 import {clearSheetBackground} from '../js/menu-icon-sheets.js';
-import {menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -32,6 +32,7 @@ test('4往復の指示文に原画とメニューの設計を反映する',()=>{
  assert.match(prompts.off,/添付したONシート/);
  assert.match(prompts.details,/3列×2行[\s\S]*右下は白一色[\s\S]*右に青い花/);
  assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*メイン画像とプロフィール個人・グループには背景を描いて構いません/);
+ assert.match(prompts.details,/プロフィール個人・グループ.*小さめ.*中央.*丸い表示.*四隅.*背景だけ/);
  assert.match(prompts.talkBackground,/下部に花束/);
  assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
  project.production.design.menuIconMode='derived';
@@ -111,4 +112,71 @@ test('メニュー背景は左43%に収め、下部の文字領域を空ける',
  assert.deepEqual([menu.width,menu.height],[1472,150]);
  assert.ok(menu.x>=0&&menu.x+menu.w<=1472*.43);
  assert.ok(menu.y+menu.h<=100);
+});
+
+test('位置と大きさが違うパスコードを同じ長辺で中央に配置する',()=>{
+ for(const [x,y,size] of [[6,49,40],[30,10,64]]){
+  const data=new Uint8ClampedArray(100*100*4);
+  for(let row=y;row<y+size;row++){
+   for(let col=x;col<x+size;col++)data[(row*100+col)*4+3]=255;
+  }
+  const draw=detailPlacement({width:100,height:100,data},false);
+  const scale=draw.size/100;
+  assert.ok(Math.abs(size*scale-78)<1);
+  assert.ok(Math.abs(draw.x+(x+size/2)*scale-50)<=.5);
+  assert.ok(Math.abs(draw.y+(y+size/2)*scale-50)<=.5);
+ }
+});
+
+test('下寄りのプロフィールを下端の飾りまで円内に収める',()=>{
+ const data=new Uint8ClampedArray(100*100*4);
+ for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+  const motif=(x>=32&&x<68&&y>=18&&y<94)||(y===94&&x>=8&&x<92);
+  data.set(motif?[50,25,20,255]:[231,210,185,255],(y*100+x)*4);
+ }
+ const draw=detailPlacement({width:100,height:100,data},true);
+ const scale=draw.size/100;
+ assert.ok(Math.abs(draw.x+50*scale-50)<=.5);
+ assert.ok(Math.abs(draw.y+56.5*scale-50)<=.5);
+ for(const x of [8,92])assert.ok(Math.hypot(draw.x+x*scale-50,draw.y+95*scale-50)<50);
+});
+
+test('プロフィールの紙目を余白になじませ、外周の白帯とモチーフの反射を防ぐ',()=>{
+ const side=120;
+ const data=new Uint8ClampedArray(side*side*4);
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const grain=(x*3+y*5)%9-4;
+  const color=[230+grain,203+grain,167+grain,255];
+  if(y>=114)color.fill(255);
+  if(x>=12&&x<108&&y>=14&&y<112)color.splice(0,3,60,35,20);
+  data.set(color,(y*side+x)*4);
+ }
+ const surface=profileSurface({width:side,height:side,data});
+ assert.ok(surface.size<side);
+ const texture=new Set();
+ let painted=0;
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const i=(y*side+x)*4;
+  assert.equal(surface.background[i+3],255);
+  const red=surface.background[i];
+  assert.ok(red>=225&&red<=235);
+  if(x<5)texture.add(red);
+  if(data[i+3]){
+   painted++;
+   const dx=surface.x+(x+.5)*surface.size/side-side/2;
+   const dy=surface.y+(y+.5)*surface.size/side-side/2;
+   assert.ok(Math.hypot(dx,dy)<side/2);
+  }
+ }
+ assert.equal(painted,96*98);
+ assert.ok(texture.size>1);
+});
+
+test('円内に収まるモチーフは中心からずれていても再配置しない',()=>{
+ const side=100,data=new Uint8ClampedArray(side*side*4);
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const motif=Math.hypot(x-45,y-54)<37;
+  data.set(motif?[32,64,50,255]:[231,210,185,255],(y*side+x)*4);
+ }
+ assert.equal(profileSurface({width:side,height:side,data}),null);
 });

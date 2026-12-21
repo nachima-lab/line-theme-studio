@@ -12,10 +12,25 @@ export function setupWorkflowTabs(onSelect){
  const projects=get('projects');
  const tabs=[...document.querySelectorAll('.workflow-tabs [role="tab"]')];
  const state=document.body.dataset;
- let restorePart;
+ let restorePart,linked=false;
+ function routeFor(method){
+  if(linked&&method==='sheet')return ['sheet','create','check','apply'];
+  return stages[method];
+ }
+
+ function showTabs(route){
+  for(const tab of tabs)tab.hidden=!route.includes(tab.id.slice(9));
+ }
+
+ open.setLinked=value=>{
+  linked=value;
+  if(state.method!=='sheet')return;
+  showTabs(routeFor(state.method));
+  if(!linked&&state.workflowStage==='create')open('sheet',false);
+ };
 
  function open(stage,scroll=true){
-  if(!stages[state.method]?.includes(stage))return;
+  if(!routeFor(state.method)?.includes(stage))return;
   markPartNavigation();
   state.workflowStage=stage;
   const selected=get('workflow-'+stage);
@@ -34,8 +49,8 @@ export function setupWorkflowTabs(onSelect){
 
  function start(method){
   state.method=method;
-  const route=stages[method];
-  for(const tab of tabs)tab.hidden=!route.includes(tab.id.slice(9));
+  const route=routeFor(method);
+  showTabs(route);
   picker.hidden=true;
   studio.hidden=false;
   projects.open=method==='single'&&!get('project-list').value;
@@ -62,7 +77,7 @@ export function setupWorkflowTabs(onSelect){
  for(const tab of tabs){
   tab.addEventListener('click',()=>open(tab.id.slice(9)));
   tab.addEventListener('keydown',event=>{
-   const route=stages[state.method];
+   const route=routeFor(state.method);
    const index=route.indexOf(state.workflowStage);
    const target={ArrowLeft:(index+route.length-1)%route.length,ArrowRight:(index+1)%route.length,
     Home:0,End:route.length-1}[event.key];

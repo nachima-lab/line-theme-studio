@@ -4,7 +4,7 @@ import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 import {SHEET_CONSULTATION,THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
-export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
+export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
@@ -173,12 +173,13 @@ export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
     previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map()});
    }
   }
+  const images={...project?.images,...draft?.items};
   if(project)for(const {ids,grid,rows} of previewGroups){
-   syncThemePreviewRows(rows,ids,draft.items??{},(id,image)=>previewRow(id,grid,project,image));
+   syncThemePreviewRows(rows,ids,images,(id,image)=>previewRow(id,grid,project,image));
    grid.hidden=!rows.size;
   }
   setWorking(working);
-  onDraftChange();
+  onDraftChange(baseProject()?.id);
  }
 
  apply.addEventListener('click',async()=>{
@@ -190,7 +191,7 @@ export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
   try{
    // 登録は作品保存のコミットを先に完了させる。
    await commit(pending,current);
-   draft=undefined;
+   draft={id:pending.id,existing:true};
    resetInput();
    renderDraft();
    await save();
@@ -201,7 +202,10 @@ export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
  });
 
  function listProjects(next){
-  if(projects===next)return;
+  if(projects===next){
+   if(ready)onDraftChange(baseProject()?.id);
+   return;
+  }
   projects=next;
   for(const url of historyUrls)URL.revokeObjectURL(url);
   historyUrls=[];
@@ -220,9 +224,14 @@ export function setupThemeSheetPanel({commit,checkProject,onDraftChange}){
    check.textContent='仕上がりを見る';
    check.setAttribute('aria-label',project.name+'の仕上がりを見る');
    check.addEventListener('click',()=>{if(!working)void checkProject(project.id);});
-   open.addEventListener('click',()=>{
-    if(working||!ready||draft?.id===project.id)return;
+   open.addEventListener('click',async()=>{
+    if(working||!ready)return;
+    if(draft?.id===project.id){
+     await activateProject(project.id);
+     return;
+    }
     if((draft?.raw||draft?.input||draft?.items)&&!confirm('現在のシート下書きを破棄して、別の作品を開きますか？'))return;
+    if(!await activateProject(project.id))return;
     draft={id:project.id,existing:true,planning:true};
     resetInput();void save();renderDraft();
    });
