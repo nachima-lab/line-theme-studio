@@ -1,5 +1,5 @@
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
-import {themeProject,hasSheetWorkspace} from './theme-sheet.js';
+import {applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
@@ -63,8 +63,20 @@ const renameButton=document.getElementById('rename-project');
 const duplicateButton=document.getElementById('duplicate-project');
 const variantButton=document.getElementById('variant-create');
 const deleteButton=document.getElementById('delete-project');
+let draftPreview;
+const editingProject=()=>draftPreview??activeProject();
+async function commitAdjustment(id,build,complete){
+ if(!draftPreview)return commitDesign(id,build,complete);
+ try{
+  if(draftPreview.id!==id)throw new Error('シートを開き直してください。');
+  await themeSheet.adjust(draftPreview,build(draftPreview));
+  partPanel.refreshSubmission();
+ }catch(error){complete(false,error);return;}
+ complete(true);
+}
 const extraPreviews=setupExtraPreviews({
- activeProject,
+ activeProject:editingProject,
+ savedProject:activeProject,
  openFrame:(...args)=>partPanel.openFrame(...args),
  openIcons:(...args)=>partPanel.openIcons(...args)
 });
@@ -72,21 +84,25 @@ let checkingHistory=false;
 function refreshCheck(){
  const checking=document.body.dataset.workflowStage==='check';
  const pending=checking&&!checkingHistory&&document.body.dataset.method==='sheet'?themeSheet.preview():null;
+ draftPreview=undefined;
  let project=activeProject();
  if(pending){
-  project=withSheetImages(pending.project,pending.items);
+  project=withSheetImages(pending.project,pending);
+  draftPreview=project;
   palette.hidden=true;
   updatePaletteToggle();
  }
+ document.getElementById('theme-sheet-check-apply').hidden=!pending;
  document.getElementById('sheet-preview-note').hidden=!pending;
  document.querySelector('.preview-section').hidden=!project;
  paletteToggle.hidden=Boolean(pending);
  document.getElementById('talk-color-settings').inert=Boolean(pending);
  renderTalkColor(project);
  if(project)chooseSkin(project.skinId,false);
- extraPreviews.renderProject(project,Boolean(pending));
+ extraPreviews.renderProject(project);
 }
 const openStage=setupWorkflowTabs(stage=>{
+ document.getElementById('theme-sheet-check-status').textContent='';
  if(stage!=='check')checkingHistory=false;
  if(stage==='sheet')themeSheet.render(collection.projects);
  refreshCheck();
@@ -104,7 +120,7 @@ const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
 const renderDerivation=setupStateDerivation(IMAGE_SLOTS,commitDesign);
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
-const partPanel=setupPartPanel({slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
+const partPanel=setupPartPanel({editingProject,commitAdjustment,slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
  openMenuPreview(slot,os){
   selectPreviewTab('menu');
   extraPreviews.showMenuIcon(slot,os);
@@ -146,6 +162,13 @@ const selectPreviewTab=setupPreviewTabs(tab=>{
 });
 const renderProgress=setupWorkflowProgress();
 const renderExport=setupExportPanel({
+ previewSettings:()=>draftPreview?.exportSettings,
+ adjustPreview(key,value){
+  if(!draftPreview)return false;
+  commitAdjustment(draftPreview.id,current=>({...current,exportSettings:{...current.exportSettings,[key]:value}}),
+   (success,error)=>{document.getElementById('theme-sheet-check-status').textContent=success?'調整を反映しました。':error.message;});
+  return true;
+ },
  saveSettings:exportSettings=>updateProject({exportSettings}),renderProgress,
  runOperation:(message,operation)=>runOperation(message,()=>{
   if(activeProject()?.colorVariant&&saveError)throw saveError;
@@ -368,7 +391,7 @@ function commitMenuSheets(original,entries,complete){
  },complete);
 }
 
-function withSheetImages(updated,items){
+function withSheetImages(updated,{items,adjustments}){
  const entries=Object.entries(items);
  entries.sort(([a],[b])=>Number(a.endsWith('-on'))-Number(b.endsWith('-on')));
  for(const [id,image] of entries)updated={...updated,...imageChanges(updated,id,image,{replacement:true,imported:true})};
@@ -381,24 +404,24 @@ function withSheetImages(updated,items){
    }
   }
  }
- return updated;
+ return applySheetAdjustments(updated,adjustments);
 }
 
 async function registerThemeSheet(draft,before){
  let failure,success=false;
- await runOperation('着せかえシートを登録中…',async()=>{
+ await runOperation('作品に画像を入れています…',async()=>{
   try{
    if(saveError)throw saveError;
    const existing=collection.projects.find(project=>project.id===draft.id);
-   if(collection.activeId&&collection.activeId!==draft.id)throw new Error('開いている作品が変わりました。シート画面で登録先を確認してください。');
-   if(existing!==before||draft.existing&&!existing)throw new Error('登録先の作品が変わりました。開き直してください。');
+   if(collection.activeId&&collection.activeId!==draft.id)throw new Error('開いている作品が変わりました。シート画面で作品を確認してください。');
+   if(existing!==before||draft.existing&&!existing)throw new Error('画像を入れる作品が変わりました。開き直してください。');
    let updated=themeProject(draft,existing);
    if(existing)updated=resetVariantPalette(existing,updated);
-   updated=withSheetImages(updated,draft.items);
+   updated=withSheetImages(updated,draft);
    const projects=existing?collection.projects.map(project=>project===existing?updated:project):[...collection.projects,updated];
    await commitCollection(defineCollection(projects,updated.id));
    success=true;
-   return '着せかえシートを登録しました';
+   return '作品に画像を入れました';
   }catch(error){failure=error;throw error;}
  });
  if(!success)throw failure??new Error('作品の保存が終わってから再度お試しください。');

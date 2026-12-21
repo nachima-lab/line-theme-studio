@@ -52,8 +52,8 @@ const note=()=>get('theme-sheet-register-note').textContent;
 stored={id:'deleted',existing:true};
 let panel=setup();
 await panel.init(projects);
-assert.equal(note(),'シート画像を取り込むと登録できます。');
-assert.equal(get('theme-sheet-target').textContent,'登録先：作品B');
+assert.equal(note(),'シート画像を取り込んでください。');
+assert.equal(get('theme-sheet-target').textContent,'画像を入れる作品：作品B');
 
 stored={id:first.id,existing:true,items:{talkBackground:{name:'draft.png',blob:new Blob(['draft'])}}};
 panel=setup();
@@ -74,5 +74,86 @@ assert.equal(stored,undefined);
 assert.equal(commits,0);
 assert.deepEqual(second,original);
 assert.equal(await second.images.mainImage.blob.text(),'registered');
-assert.match(get('theme-sheet-status').textContent,/登録済みの画像と作品は残っています/);
-assert.equal(note(),'シート画像を取り込むと登録できます。');
+assert.match(get('theme-sheet-status').textContent,/作品とその中の画像は残っています/);
+assert.equal(note(),'シート画像を取り込んでください。');
+
+const {applySheetAdjustments}=await import('../js/theme-sheet.js');
+const {setupBackgroundFraming}=await import('../js/talk-framing.js');
+const {setupPreviewEdits}=await import('../js/preview-edit.js');
+const {cropBounds,CROP_FILES}=await import('../js/export-spec.js');
+const {readFile}=await import('node:fs/promises');
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+assert.equal(html.match(/>この内容で作品に入れる<\/button>/g).length,2);
+assert.match(html,/取り込んだ画像はまだ作品に入っていません/);
+
+globalThis.Image=class extends Element {
+ naturalWidth=1000;
+ naturalHeight=1500;
+ async decode(){}
+ removeAttribute(){}
+};
+globalThis.Option=class {constructor(label,value){this.value=value;}};
+Object.assign(Element.prototype,{
+ querySelector(selector){return get(selector);},
+ showModal(){this.open=true;},
+ close(){this.open=false;},
+ focus(){this.focused=true;},
+ getContext(){return {canvas:this,save(){},restore(){},drawImage(){},strokeRect(){},
+  getImageData:()=>({width:this.width,height:this.height,data:new Uint8ClampedArray(this.width*this.height*4)}),
+  putImageData(){}};}
+});
+Object.defineProperty(Element.prototype,'options',{get(){return this.children;}});
+const sheetImage={name:'talk.png',blob:new Blob(['talk'])};
+const compose=({items,adjustments})=>applySheetAdjustments({...second,images:{...second.images,...items}},adjustments);
+for(const button of ['theme-sheet-check-apply','theme-sheet-register']){
+ stored={id:second.id,existing:true,items:{talkBackground:sheetImage}};
+ let saved,view,returned;
+ panel=setupThemeSheetPanel({
+  activeProject:()=>second,
+  commit(draft){saved=compose(draft);},
+  checkProject(id){returned=id;},
+  onDraftChange(){}
+ });
+ await panel.init(projects);
+ assert.equal(get(button).disabled,false);
+ assert.match(note(),/まだ作品に入っていません/);
+ view=compose(panel.preview());
+ let done;
+ const frame=setupBackgroundFraming((id,build,complete)=>{
+  done=panel.adjust(view,build(view)).then(()=>{
+   view=compose(panel.preview());
+   complete(true);
+  });
+ });
+ let opening;
+ const render=setupPreviewEdits({activeProject:()=>view,openFrame(...args){opening=frame(...args);}});
+ const bar=get('preview-edits');
+ bar.querySelector=()=>null;
+ render(view,new Map([['talkBackground',{url:'blob:preview'}]]),'android');
+ const opener=bar.children[0];
+ opener.isConnected=true;
+ assert.equal(opener.textContent,'トーク背景を直す');
+ opener.onclick();
+ await opening;
+ const dialog=get('talk-framing');
+ assert.ok(dialog.open);
+ const slider=get('talk-framing-zoom');
+ slider.valueAsNumber=50;
+ slider.input();
+ assert.equal(get('talk-framing-save').disabled,false);
+ get('talk-framing-save').click();
+ await done;
+ assert.equal(dialog.open,false);
+ assert.ok(opener.focused);
+ assert.match(get('theme-sheet-check-status').textContent,/反映しました/);
+ const spec=CROP_FILES.find(file=>file.name==='a_22.png');
+ assert.equal(cropBounds(1000,1500,spec,view.exportSettings).width,2000);
+ assert.equal(saved,undefined);
+ assert.deepEqual(second,original);
+ assert.equal(stored.adjustments.talkFrames[spec.name].zoom,50);
+ await get(button).click();
+ assert.equal(returned,second.id);
+ assert.deepEqual(saved.exportSettings,view.exportSettings);
+ assert.equal(panel.preview(),undefined);
+ await new Promise(resolve=>setImmediate(resolve));
+}

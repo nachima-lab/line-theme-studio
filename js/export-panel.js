@@ -5,7 +5,7 @@ import {drawCropPreview} from './export-images.js';
 import {generateSubmission,missingImages,submissionSpecs} from './submission-export.js';
 import {writeZip} from './zip.js';
 
-export function setupExportPanel({saveSettings,runOperation,renderProgress,openBackgroundEditor}){
+export function setupExportPanel({previewSettings,adjustPreview,saveSettings,runOperation,renderProgress,openBackgroundEditor}){
  const section=document.getElementById('submission-export');
  const tweaks=document.getElementById('export-adjustments');
  const cropSelect=document.getElementById('export-crop-file');
@@ -30,8 +30,9 @@ export function setupExportPanel({saveSettings,runOperation,renderProgress,openB
   const input=document.createElement('input');
   input.type='number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
   input.addEventListener('change',()=>{
+   if(input.checkValidity()&&adjustPreview(setting.key,input.valueAsNumber))return;
    if(input.checkValidity())saveSettings({...project.exportSettings,[setting.key]:input.valueAsNumber});
-   else input.value=adjustment(project.exportSettings,setting.key);
+   else input.value=adjustment(previewSettings()??project?.exportSettings,setting.key);
   });
   input.id='setting-'+setting.key;
   extraInputs.set(setting.key,input);

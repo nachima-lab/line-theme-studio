@@ -20,6 +20,16 @@ export const THEME_GROUPS=[
 ];
 const slots=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot]));
 
+export function applySheetAdjustments(project,adjustments){
+ if(!adjustments)return project;
+ const exportSettings={...project.exportSettings};
+ for(const [key,value] of Object.entries(adjustments)){
+  if(value===null)delete exportSettings[key];
+  else exportSettings[key]=value;
+ }
+ return {...project,exportSettings};
+}
+
 export function themeProject(draft,existing){
  const project=existing??{...createProject('新しい着せかえ'),id:draft.id};
  if(!draft.raw)return project;

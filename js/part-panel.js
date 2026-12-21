@@ -11,11 +11,11 @@ import {PART_FIELDS,parseMenuPairSheet,parsePartSheet,validateDesign} from './de
 import {canUseReference,imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
 
 const characterSlot={id:'characterSheet',label:'キャラ表'};
-export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
+export function setupPartPanel({editingProject,commitAdjustment,slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
- const renderIcons=setupIconEditor(commit,{openMenuPreview,selectOutput:(slot,width)=>refreshSubmission(slot,width)});
- const framing=setupBackgroundFraming(commit);
+ const renderIcons=setupIconEditor(commitAdjustment,{openMenuPreview,selectOutput:(slot,width)=>refreshSubmission(slot,width)});
+ const framing=setupBackgroundFraming(commitAdjustment);
  const padding=setupTalkPadding(commit),paddingButton=get('talk-padding-open');
  paddingButton.addEventListener('click',()=>padding(activeProject()));
  const framingButton=get('talk-framing-open');
@@ -28,7 +28,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   body.append(editor);
   previewSlots=ids.map(id=>slots.find(item=>item.id===id));
   document.getElementById('icon-platform').value=os;
-  renderIcons(activeProject(),previewSlots);
+  renderIcons(editingProject(),previewSlots);
   return ()=>{
    previewSlots=null;
    marker.replaceWith(editor);
@@ -36,7 +36,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   };
  }
  function refreshSubmission(preferred,width){
-  if(previewSlots){renderIcons(activeProject(),previewSlots);return;}
+  if(previewSlots){renderIcons(editingProject(),previewSlots);return;}
   framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
   paddingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();renderIcons();return;}
@@ -590,7 +590,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   }
  };
  function sync(project){
-  if(previewSlots)renderIcons(project,previewSlots);
+  if(previewSlots)renderIcons(editingProject(),previewSlots);
   if(isWorkspace()&&project?.id!==session.project.id)leaveWorkspace();
   for(const {id} of slots){
    const record=project&&readPartState(partDraftKey(project.id,id));
