@@ -84,6 +84,7 @@ function refreshCheck(){
 }
 const openStage=setupWorkflowTabs(stage=>{
  if(stage!=='check')checkingHistory=false;
+ if(stage==='sheet')themeSheet.render(collection.projects);
  refreshCheck();
  extraPreviews.setActive(stage==='check');
  partPanel.refreshSubmission();
@@ -114,14 +115,20 @@ const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign
   document.querySelector('.menu-assets').open=true;
   document.getElementById('menu-icon-sheet-open').click();
  }});
+async function activateSheetProject(id){
+ if(collection.activeId!==id)await changeCollection(()=>defineCollection(collection.projects,id));
+ return collection.activeId===id;
+}
+
 const themeSheet=setupThemeSheetPanel({
+ activateProject:activateSheetProject,
  commit:registerThemeSheet,
- onDraftChange(){
+ onDraftChange(id){
+  openStage.setLinked(Boolean(id&&id===collection.activeId));
   if(document.body.dataset.workflowStage==='check')refreshCheck();
  },
  async checkProject(id){
-  if(collection?.activeId!==id)await changeCollection(()=>defineCollection(collection.projects,id));
-  if(collection?.activeId===id){
+  if(await activateSheetProject(id)){
    checkingHistory=true;
    openStage('check');
   }

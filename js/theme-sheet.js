@@ -82,7 +82,7 @@ async function pngItem(canvas,id){
 }
 
 // Use the perimeter colour as the backdrop, keeping enclosed areas of the same colour.
-function menuArtwork(pixels){
+function backgroundArtwork(pixels){
  const {width,height,data}=pixels;
  const channels=[[],[],[]];
  function sample(x,y){
@@ -98,16 +98,19 @@ function menuArtwork(pixels){
   if(data[i+3]&&distance>24)classified[i+3]=255;
  }
  const mask=exteriorMask({width,height,data:classified},245);
+ for(let p=0;p<mask.length;p++)if(mask[p])data[p*4+3]=0;
+ return {color,bounds:opaqueBounds(pixels)};
+}
+
+function opaqueBounds({width,height,data}){
  let left=width,right=-1,top=height,bottom=-1;
- for(let p=0;p<mask.length;p++){
-  if(mask[p])data[p*4+3]=0;
+ for(let p=0;p<width*height;p++){
   if(!data[p*4+3])continue;
   const x=p%width,y=Math.floor(p/width);
   left=Math.min(left,x);right=Math.max(right,x);
   top=Math.min(top,y);bottom=Math.max(bottom,y);
  }
- const bounds=right<0?null:{x:left,y:top,width:right-left+1,height:bottom-top+1};
- return {color,bounds};
+ return right<0?null:{x:left,y:top,width:right-left+1,height:bottom-top+1};
 }
 
 export function menuPlacement(bounds){
@@ -135,7 +138,7 @@ async function fitMenuBackground(blob){
   ctx.fillRect(0,0,source.width,source.height);
   ctx.drawImage(image,0,0,source.width,source.height);
   const pixels=ctx.getImageData(0,0,source.width,source.height);
-  const {color,bounds}=menuArtwork(pixels);
+  const {color,bounds}=backgroundArtwork(pixels);
   const rect=bounds??{x:0,y:0,width:source.width,height:source.height};
   const {width,height,x,y,w,h}=menuPlacement(rect);
   output.width=width;output.height=height;
@@ -149,6 +152,56 @@ async function fitMenuBackground(blob){
   source.width=source.height=output.width=output.height=1;
   decoded.dispose();
  }
+}
+
+export function detailPlacement(pixels,profile){
+ const {width:side,data}=pixels;
+ // Profile masking is for measurement only. Draw from the original canvas.
+ const bounds=profile?backgroundArtwork(pixels).bounds:opaqueBounds(pixels);
+ if(!bounds)return null;
+ const cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
+ let scale=side*.78/Math.max(bounds.width,bounds.height);
+ if(profile){
+  // Measure the farthest painted corner, including details below the main motif.
+  let radiusSquared=0;
+  for(let y=bounds.y;y<bounds.y+bounds.height;y++){
+   for(let x=bounds.x;x<bounds.x+bounds.width;x++){
+    if(!data[(y*side+x)*4+3])continue;
+    const dx=Math.abs(x+.5-cx)+.5,dy=Math.abs(y+.5-cy)+.5;
+    radiusSquared=Math.max(radiusSquared,dx*dx+dy*dy);
+   }
+  }
+  scale=Math.min(.92,side*.46/Math.sqrt(radiusSquared));
+ }
+ const size=Math.max(1,Math.round(side*scale));
+ return {x:Math.round(side/2-cx*size/side),y:Math.round(side/2-cy*size/side),size};
+}
+
+function alignDetail(canvas,profile,id){
+ const side=canvas.width,ctx=canvas.getContext('2d');
+ const pixels=ctx.getImageData(0,0,side,side);
+ if(!profile)clearSheetBackground(pixels);
+ const placement=detailPlacement(pixels,profile);
+ if(!placement){
+  if(profile)return;
+  throw new Error(slots.get(id).label+'の絵柄を確認してください。');
+ }
+ const {x,y,size}=placement;
+ const source=document.createElement('canvas');
+ source.width=source.height=side;
+ const copy=source.getContext('2d');
+ if(profile)copy.drawImage(canvas,0,0);
+ else copy.putImageData(pixels,0,0);
+ ctx.clearRect(0,0,side,side);
+ ctx.imageSmoothingQuality='high';
+ // Extend the nearest background pixels into the added margins.
+ const spans=start=>[[0,1,0,start],[0,side,start,size],[side-1,1,start+size,side-start-size]];
+ if(profile){
+  for(const [sx,sw,dx,dw] of spans(x))for(const [sy,sh,dy,dh] of spans(y)){
+   if(dw>0&&dh>0)ctx.drawImage(source,sx,sy,sw,sh,dx,dy,dw,dh);
+  }
+ }else ctx.drawImage(source,x,y,size,size);
+ source.width=source.height=1;
 }
 
 async function splitDetails(blob){
@@ -167,20 +220,12 @@ async function splitDetails(blob){
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
    }
    ctx.drawImage(image,x,y,width,height,Math.floor((canvas.width-width)/2),Math.floor((canvas.height-height)/2),width,height);
-   if(id.startsWith('passcode')){
-    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-    if(!clearSheetBackground(pixels))throw new Error(slots.get(id).label+'の絵柄を確認してください。');
-    ctx.putImageData(pixels,0,0);
-   }else{
-    let bounds;
-    try{bounds=mainArtworkBounds(ctx.getImageData(0,0,canvas.width,canvas.height));}
-    catch{throw new Error(slots.get(id).label+'のセルに絵柄が見つかりません。');}
-    if(id==='mainImage'){
-     const trimmed=ctx.getImageData(bounds.x,bounds.y,bounds.width,bounds.height);
-     canvas.width=bounds.width;canvas.height=bounds.height;
-     ctx.putImageData(trimmed,0,0);
-    }
-   }
+   if(id==='mainImage'){
+    const bounds=mainArtworkBounds(ctx.getImageData(0,0,canvas.width,canvas.height));
+    const trimmed=ctx.getImageData(bounds.x,bounds.y,bounds.width,bounds.height);
+    canvas.width=bounds.width;canvas.height=bounds.height;
+    ctx.putImageData(trimmed,0,0);
+   }else alignDetail(canvas,id.startsWith('profile'),id);
    entries.push([id,await pngItem(canvas,id)]);
   }
   return entries;

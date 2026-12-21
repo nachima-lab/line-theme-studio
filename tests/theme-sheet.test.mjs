@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
 import {clearSheetBackground} from '../js/menu-icon-sheets.js';
-import {menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -111,4 +111,31 @@ test('メニュー背景は左43%に収め、下部の文字領域を空ける',
  assert.deepEqual([menu.width,menu.height],[1472,150]);
  assert.ok(menu.x>=0&&menu.x+menu.w<=1472*.43);
  assert.ok(menu.y+menu.h<=100);
+});
+
+test('位置と大きさが違うパスコードを同じ長辺で中央に配置する',()=>{
+ for(const [x,y,size] of [[6,49,40],[30,10,64]]){
+  const data=new Uint8ClampedArray(100*100*4);
+  for(let row=y;row<y+size;row++){
+   for(let col=x;col<x+size;col++)data[(row*100+col)*4+3]=255;
+  }
+  const draw=detailPlacement({width:100,height:100,data},false);
+  const scale=draw.size/100;
+  assert.ok(Math.abs(size*scale-78)<1);
+  assert.ok(Math.abs(draw.x+(x+size/2)*scale-50)<=.5);
+  assert.ok(Math.abs(draw.y+(y+size/2)*scale-50)<=.5);
+ }
+});
+
+test('下寄りのプロフィールを下端の飾りまで円内に収める',()=>{
+ const data=new Uint8ClampedArray(100*100*4);
+ for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+  const motif=(x>=32&&x<68&&y>=18&&y<94)||(y===94&&x>=8&&x<92);
+  data.set(motif?[50,25,20,255]:[231,210,185,255],(y*100+x)*4);
+ }
+ const draw=detailPlacement({width:100,height:100,data},true);
+ const scale=draw.size/100;
+ assert.ok(Math.abs(draw.x+50*scale-50)<=.5);
+ assert.ok(Math.abs(draw.y+56.5*scale-50)<=.5);
+ for(const x of [8,92])assert.ok(Math.hypot(draw.x+x*scale-50,draw.y+95*scale-50)<50);
 });
