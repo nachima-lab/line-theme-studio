@@ -465,6 +465,13 @@ button.profile-image:disabled {cursor:default}
 
 #theme-sheet-section{display:block}
 #theme-sheet-section button{min-height:44px}
+#theme-sheet-section #theme-sheet-register{
+ display:block;width:100%;min-height:60px;margin-top:20px;padding:14px;
+ border:0;border-radius:12px;background:#382a21;color:white;
+ font:inherit;font-size:1.125rem;font-weight:700;cursor:pointer
+}
+#theme-sheet-section #theme-sheet-register:disabled{opacity:.5;cursor:default}
+#theme-sheet-register-note{margin:8px 0 16px;color:#604a39;font-size:.9rem}
 #theme-sheet-section textarea{display:block;width:100%}
 #theme-sheet-groups section{padding-block:10px;border-bottom:1px solid #ddd}
 #theme-sheet-groups label{display:block;margin-block:6px}

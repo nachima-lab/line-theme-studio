@@ -239,7 +239,8 @@
   </details>
   <p id="theme-sheet-target"></p>
   <div id="theme-sheet-groups"></div>
-  <button id="theme-sheet-register" type="button" hidden>画像をまとめて登録して確認へ進む</button>
+  <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>登録して確認へ</button>
+  <p id="theme-sheet-register-note" role="status">下書きを読み込んでいます…</p>
   <button id="theme-sheet-cancel" type="button" hidden>シート作業を取り消す</button>
   <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
   <p id="theme-sheet-status" role="status"></p>
