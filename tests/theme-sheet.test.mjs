@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
 import {clearSheetBackground} from '../js/menu-icon-sheets.js';
-import {detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -138,4 +138,36 @@ test('下寄りのプロフィールを下端の飾りまで円内に収める',
  assert.ok(Math.abs(draw.x+50*scale-50)<=.5);
  assert.ok(Math.abs(draw.y+56.5*scale-50)<=.5);
  for(const x of [8,92])assert.ok(Math.hypot(draw.x+x*scale-50,draw.y+95*scale-50)<50);
+});
+
+test('プロフィールの紙目を余白になじませ、外周の白帯とモチーフの反射を防ぐ',()=>{
+ const side=120;
+ const data=new Uint8ClampedArray(side*side*4);
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const grain=(x*3+y*5)%9-4;
+  const color=[230+grain,203+grain,167+grain,255];
+  if(y>=114)color.fill(255);
+  if(x>=12&&x<108&&y>=14&&y<112)color.splice(0,3,60,35,20);
+  data.set(color,(y*side+x)*4);
+ }
+ const surface=profileSurface({width:side,height:side,data});
+ const {width,height}=surface;
+ assert.ok(width>side&&height>side);
+ let painted=0;
+ const texture=new Set();
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=(y*width+x)*4;
+  assert.equal(surface.data[i+3],255);
+  const red=surface.data[i];
+  if(red===60){
+   painted++;
+   const radius=Math.hypot(x+.5-surface.x-surface.size/2,y+.5-surface.y-surface.size/2);
+   assert.ok(radius<surface.size/2);
+  }else{
+   assert.ok(red>=225&&red<=235);
+   if(x<5)texture.add(red);
+  }
+ }
+ assert.equal(painted,96*98);
+ assert.ok(texture.size>1);
 });

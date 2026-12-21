@@ -82,7 +82,7 @@ async function pngItem(canvas,id){
 }
 
 // Use the perimeter colour as the backdrop, keeping enclosed areas of the same colour.
-function backgroundArtwork(pixels){
+function backgroundArtwork(pixels,profile=false){
  const {width,height,data}=pixels;
  const channels=[[],[],[]];
  function sample(x,y){
@@ -91,7 +91,22 @@ function backgroundArtwork(pixels){
  }
  for(let x=0;x<width;x++){sample(x,0);sample(x,height-1);}
  for(let y=1;y<height-1;y++){sample(0,y);sample(width-1,y);}
+ if(profile){
+  // Sample inside the sheet margin as well, so a white strip cannot dominate the estimate.
+  for(const ratio of [.06,.1]){
+   const d=Math.floor(width*ratio);
+   for(let i=d;i<width-d;i++){
+    sample(i,d);sample(i,height-1-d);sample(d,i);sample(width-1-d,i);
+   }
+  }
+ }
  const color=channels.map(values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)]);
+ if(profile&&Math.min(...color)<242){
+  const white=exteriorMask(pixels,242);
+  for(let p=0;p<white.length;p++){
+   if(white[p])data.set(color,p*4);
+  }
+ }
  const classified=new Uint8ClampedArray(data.length);
  for(let i=0;i<data.length;i+=4){
   const distance=Math.max(Math.abs(data[i]-color[0]),Math.abs(data[i+1]-color[1]),Math.abs(data[i+2]-color[2]));
@@ -154,10 +169,9 @@ async function fitMenuBackground(blob){
  }
 }
 
-export function detailPlacement(pixels,profile){
+export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork(pixels,true):null){
  const {width:side,data}=pixels;
- // Profile masking is for measurement only. Draw from the original canvas.
- const bounds=profile?backgroundArtwork(pixels).bounds:opaqueBounds(pixels);
+ const bounds=profile?artwork.bounds:opaqueBounds(pixels);
  if(!bounds)return null;
  const cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
  let scale=side*.78/Math.max(bounds.width,bounds.height);
@@ -177,30 +191,66 @@ export function detailPlacement(pixels,profile){
  return {x:Math.round(side/2-cx*size/side),y:Math.round(side/2-cy*size/side),size};
 }
 
+// Reflect nearby paper texture across the crop, never the painted motif.
+// Feather both sides of the join so neither a hard rectangle nor streaks remain.
+export function profileSurface(pixels){
+ const {width:side,data}=pixels;
+ const artwork=backgroundArtwork(pixels,true);
+ const placement=detailPlacement(pixels,true,artwork)??{x:0,y:0,size:side};
+ const {x,y,size}=placement;
+ const scale=size/side;
+ const left=Math.max(0,Math.ceil(x/scale)),top=Math.max(0,Math.ceil(y/scale));
+ const right=Math.max(0,Math.ceil((side-x-size)/scale));
+ const bottom=Math.max(0,Math.ceil((side-y-size)/scale));
+ const width=side+left+right,height=side+top+bottom;
+ const output=new Uint8ClampedArray(width*height*4);
+ const feather=Math.max(1,side*.09);
+ function reflect(i){
+  const wrapped=((i%(2*side))+2*side)%(2*side);
+  return Math.min(wrapped,2*side-1-wrapped);
+ }
+ for(let row=0;row<height;row++){
+  const sy=row-top;
+  for(let col=0;col<width;col++){
+   const sx=col-left;
+   const distance=Math.min(sx,sy,side-1-sx,side-1-sy);
+   const src=(reflect(sy)*side+reflect(sx))*4;
+   const dest=(row*width+col)*4;
+   const motif=data[src+3]!==0;
+   const blend=Math.min(1,Math.max(0,(distance+feather)/(2*feather)));
+   let weight=.5+.5*blend*blend*(3-2*blend);
+   if(motif)weight=distance>=0?1:0;
+   for(let c=0;c<3;c++){
+    output[dest+c]=artwork.color[c]+(data[src+c]-artwork.color[c])*weight;
+   }
+   output[dest+3]=255;
+  }
+ }
+ return {data:output,width,height,x:left-x/scale,y:top-y/scale,size:side/scale};
+}
+
 function alignDetail(canvas,profile,id){
  const side=canvas.width,ctx=canvas.getContext('2d');
  const pixels=ctx.getImageData(0,0,side,side);
- if(!profile)clearSheetBackground(pixels);
- const placement=detailPlacement(pixels,profile);
- if(!placement){
-  if(profile)return;
-  throw new Error(slots.get(id).label+'の絵柄を確認してください。');
- }
- const {x,y,size}=placement;
  const source=document.createElement('canvas');
- source.width=source.height=side;
- const copy=source.getContext('2d');
- if(profile)copy.drawImage(canvas,0,0);
- else copy.putImageData(pixels,0,0);
+ let placement;
+ if(profile){
+  const surface=profileSurface(pixels);
+  source.width=surface.width;
+  source.height=surface.height;
+  source.getContext('2d').putImageData(new ImageData(surface.data,surface.width,surface.height),0,0);
+  placement=surface;
+ }else{
+  if(!clearSheetBackground(pixels))throw new Error(slots.get(id).label+'の絵柄を確認してください。');
+  placement=detailPlacement(pixels,false);
+  source.width=source.height=side;
+  source.getContext('2d').putImageData(pixels,0,0);
+ }
  ctx.clearRect(0,0,side,side);
  ctx.imageSmoothingQuality='high';
- // Extend the nearest background pixels into the added margins.
- const spans=start=>[[0,1,0,start],[0,side,start,size],[side-1,1,start+size,side-start-size]];
- if(profile){
-  for(const [sx,sw,dx,dw] of spans(x))for(const [sy,sh,dy,dh] of spans(y)){
-   if(dw>0&&dh>0)ctx.drawImage(source,sx,sy,sw,sh,dx,dy,dw,dh);
-  }
- }else ctx.drawImage(source,x,y,size,size);
+ const {x,y,size}=placement;
+ if(profile)ctx.drawImage(source,x,y,size,size,0,0,side,side);
+ else ctx.drawImage(source,x,y,size,size);
  source.width=source.height=1;
 }
 
