@@ -49,6 +49,7 @@ export function setupExtraPreviews(editors){
  const positions=document.getElementById('passcode-positions');
  const keys=document.getElementById('passcode-keys');
  const menu=document.getElementById('menu-preview-items');
+ const menuStates=document.getElementById('menu-preview-states');
  const menuExample=document.getElementById('preview-menu-example');
  const menuBadges=document.getElementById('preview-menu-badges');
  menuBadges.addEventListener('change',updateView);
@@ -140,12 +141,10 @@ export function setupExtraPreviews(editors){
   glyph.className='preview-glyph';
   const title=document.createElement('span');
   title.className='menu-label';
-  const onLabel=document.createElement('span');
-  onLabel.className='menu-on-label';
-  onLabel.textContent='ON';
-  onLabel.setAttribute('aria-hidden','true');
+  const indicator=document.createElement('span');
+  menuStates.append(indicator);
   const show=sprite(glyph);
-  button.append(glyph,title,onLabel);
+  button.append(glyph,title);
   const badge=homeMenuBadges[feature]?document.createElement('span'):null;
   if(badge){
    badge.className='preview-menu-badge';
@@ -159,7 +158,7 @@ export function setupExtraPreviews(editors){
    refresh();
   });
   menu.append(button);
-  return {button,show,index,title,badge};
+  return {button,show,index,title,badge,indicator};
  });
 
  function updateView(){
@@ -209,12 +208,13 @@ export function setupExtraPreviews(editors){
    show(url(passcodeSlots[Number(on)]));
   });
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
-  for(const {button,show,index,title,badge} of menuButtons){
+  for(const {button,show,index,title,badge,indicator} of menuButtons){
    const slot=menuSlot(index);
    if(badge)badge.hidden=!menuBadges.checked;
    const label=slotLabels.get(slot);
    title.textContent=label.replace(/^メニューアイコン /,'').replace(/ (OFF|ON)$/,'');
    const on=slot.endsWith('-on');
+   indicator.textContent=on?'ON':'OFF';
    button.setAttribute('aria-pressed',String(on));
    const state=currentProject?.images[slot]?.blob?'取り込み画像':'仮画像';
    button.setAttribute('aria-label',label+'（'+state+'）');

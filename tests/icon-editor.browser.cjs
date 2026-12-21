@@ -185,7 +185,8 @@ test('メニュー全体への移動と提出PNGの自動選択を制作画面�
   const call=menu.getByRole('button',{name:/通話/});
   const talk=menu.getByRole('button',{name:/トーク/});
   assert.equal(await call.getAttribute('aria-pressed'),'true');
-  assert.equal(await call.locator('.menu-on-label').isVisible(),true);
+  const states=$('menu-preview-states').locator('span');
+  assert.deepEqual(await states.allTextContents(),['OFF','OFF','OFF','ON','OFF']);
   const badge=call.locator('.preview-menu-badge');
   assert.equal(await badge.textContent(),'3');
   assert.equal(await badge.isVisible(),true);
@@ -193,11 +194,11 @@ test('メニュー全体への移動と提出PNGの自動選択を制作画面�
   assert.equal(await badge.isVisible(),false);
   await $('preview-menu-badges').check();
   await talk.click();
-  assert.equal(await call.locator('.menu-on-label').isVisible(),false);
-  assert.equal(await talk.locator('.menu-on-label').isVisible(),true);
+  assert.deepEqual(await states.allTextContents(),['OFF','ON','OFF','OFF','OFF']);
   assert.equal(await menu.locator('[aria-pressed=true]').count(),1);
   await talk.click();
   assert.equal(await menu.locator('[aria-pressed=true]').count(),0);
+  assert.deepEqual(await states.allTextContents(),Array(5).fill('OFF'));
   await $('preview-source-jump').click();
   assert.equal(await $('workflow-create').getAttribute('aria-selected'),'true');
   assert.equal(await $('icon-slot').inputValue(),'menu-call-on');
