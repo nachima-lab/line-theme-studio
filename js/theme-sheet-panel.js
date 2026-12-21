@@ -140,7 +140,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
   get('cancel').hidden=!draft;
   apply.hidden=!project;
   apply.disabled=working||unimported()||!Object.keys(draft?.items??{}).length;
-  const prompts=project?themePrompts(project):undefined;
+  const prompts=themePrompts(project);
   const signature=JSON.stringify([project?.id,prompts]);
   if(signature!==displayedPrompts){
    for(const group of previewGroups)syncThemePreviewRows(group.rows,[],{});
@@ -152,7 +152,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
     title.textContent=label;
     section.append(title);
     for(const [id,caption] of inputs){
-     if(prompts?.[id]){
+     if(prompts[id]){
       const copy=document.createElement('button');
       copy.type='button';
       copy.textContent=caption+'の指示文をコピー';
@@ -243,11 +243,11 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
 
  async function init(next){
   listProjects(next);
-  setWorking(false);
+  renderDraft();
   try{
    draft=await readThemeDraft();
    if(draft?.id&&!draft.existing&&projects.some(project=>project.id===draft.id)){
-    draft=undefined;
+    draft={id:draft.id,existing:true};
     await save();
    }
   }catch{status.textContent='シートの下書きを読み込めませんでした。';}

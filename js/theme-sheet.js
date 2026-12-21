@@ -29,7 +29,14 @@ export function themeProject(draft,existing){
  return applyDesignDiff(project,rows,new Set(rows.map(row=>row.key)),draft.raw,[...slots.keys()]);
 }
 
-export function themePrompts(project){
+// A saved project remains editable even when the temporary sheet draft is gone.
+export function hasSheetWorkspace(project,linkedId){
+ if(!project)return false;
+ if(linkedId)return project.id===linkedId;
+ return Object.keys(project.images).length>0;
+}
+
+export function themePrompts(project=createProject('新しい着せかえ')){
  const text=id=>imagePrompt(project,slots.get(id),{generate:true}).text;
  return {
   ...sheetInstructions(project).prompts,
