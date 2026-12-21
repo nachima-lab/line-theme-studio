@@ -36,7 +36,7 @@ export function themePrompts(project){
   details:[
    '次の3列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
    '左上は縦長2:3のメイン画像をセル中央に配置し、画像の外側だけ白い余白にしてください。中央上はパスコードOFF、右上はパスコードON、左下はプロフィール個人、中央下はプロフィールグループです。右下は白一色の空欄にしてください。',
-   '絵柄を描く5マスのうち、パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）一色にしてください。背景にベージュ、影、模様、グラデーションを入れず、絵の中の白は輪郭で囲んでください。メイン画像とプロフィール個人・グループには背景を描いて構いません。プロフィールは上端から15%を背景だけにし、人物やモチーフを中央に収めてください。',
+   '絵柄を描く5マスのうち、パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）一色にしてください。背景にベージュ、影、模様、グラデーションを入れず、絵の中の白は輪郭で囲んでください。メイン画像とプロフィール個人・グループには背景を描いて構いません。プロフィール個人・グループは、モチーフを小さめにセルの中央に描いてください。下の飾りや影まで含め、丸い表示でも切れないようにセル中央の直径65%の円内に全体を収めてください。四隅と上端15%は背景だけにし、円の輪郭や枠線は描かないでください。',
    ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/3)+1)+'行'+(index%3+1)+'列】\n'+text(id))
   ].join('\n\n'),
   talkBackground:text('talkBackground')+'\n\nモチーフは少し薄めの色で描き、既読表示や時刻が読みやすく、吹き出しの邪魔にならないようにしてください。',
@@ -177,80 +177,83 @@ export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork
  let scale=side*.78/Math.max(bounds.width,bounds.height);
  if(profile){
   // Measure the farthest painted corner, including details below the main motif.
-  let radiusSquared=0;
+  let radiusSquared=0,overflows=false;
   for(let y=bounds.y;y<bounds.y+bounds.height;y++){
    for(let x=bounds.x;x<bounds.x+bounds.width;x++){
     if(!data[(y*side+x)*4+3])continue;
+    const edgeX=Math.abs(x+.5-side/2)+.5,edgeY=Math.abs(y+.5-side/2)+.5;
+    if(edgeX*edgeX+edgeY*edgeY>side*side/4)overflows=true;
     const dx=Math.abs(x+.5-cx)+.5,dy=Math.abs(y+.5-cy)+.5;
     radiusSquared=Math.max(radiusSquared,dx*dx+dy*dy);
    }
   }
-  scale=Math.min(.92,side*.46/Math.sqrt(radiusSquared));
+  if(!overflows)return null;
+  scale=Math.min(1,side*.46/Math.sqrt(radiusSquared));
  }
  const size=Math.max(1,Math.round(side*scale));
  return {x:Math.round(side/2-cx*size/side),y:Math.round(side/2-cy*size/side),size};
 }
 
-// Reflect nearby paper texture across the crop, never the painted motif.
-// Feather both sides of the join so neither a hard rectangle nor streaks remain.
+// Use one continuous background under the entire cut-out. Sample each row's
+// paper colours separately to retain shading without repeating the motif.
 export function profileSurface(pixels){
  const {width:side,data}=pixels;
  const artwork=backgroundArtwork(pixels,true);
- const placement=detailPlacement(pixels,true,artwork)??{x:0,y:0,size:side};
- const {x,y,size}=placement;
- const scale=size/side;
- const left=Math.max(0,Math.ceil(x/scale)),top=Math.max(0,Math.ceil(y/scale));
- const right=Math.max(0,Math.ceil((side-x-size)/scale));
- const bottom=Math.max(0,Math.ceil((side-y-size)/scale));
- const width=side+left+right,height=side+top+bottom;
- const output=new Uint8ClampedArray(width*height*4);
- const feather=Math.max(1,side*.09);
- function reflect(i){
-  const wrapped=((i%(2*side))+2*side)%(2*side);
-  return Math.min(wrapped,2*side-1-wrapped);
- }
- for(let row=0;row<height;row++){
-  const sy=row-top;
-  for(let col=0;col<width;col++){
-   const sx=col-left;
-   const distance=Math.min(sx,sy,side-1-sx,side-1-sy);
-   const src=(reflect(sy)*side+reflect(sx))*4;
-   const dest=(row*width+col)*4;
-   const motif=data[src+3]!==0;
-   const blend=Math.min(1,Math.max(0,(distance+feather)/(2*feather)));
-   let weight=.5+.5*blend*blend*(3-2*blend);
-   if(motif)weight=distance>=0?1:0;
-   for(let c=0;c<3;c++){
-    output[dest+c]=artwork.color[c]+(data[src+c]-artwork.color[c])*weight;
+ const placement=detailPlacement(pixels,true,artwork);
+ if(!placement)return null;
+ const background=new Uint8ClampedArray(data.length);
+ background.set(data);
+ for(let y=0;y<side;y++){
+  const start=y*side*4,end=start+side*4;
+  let i=start;
+  while(i<end){
+   if(!data[i+3]){
+    background[i+3]=255;
+    i+=4;
+    continue;
    }
-   output[dest+3]=255;
+   const left=i;
+   while(i<end&&data[i+3])i+=4;
+   const right=i;
+   // Mirror background on both sides of each gap and crossfade through it.
+   let before=left,after=right;
+   while(before>start&&!data[before-1])before-=4;
+   while(after<end&&!data[after+3])after+=4;
+   for(let j=left;j<right;j+=4){
+    const weight=(j-left+2)/(right-left);
+    const a=left-4-(j-left)%(left-before||4);
+    const b=right+(right-4-j)%(after-right||4);
+    for(let c=0;c<3;c++){
+     const first=before<left?data[a+c]:artwork.color[c];
+     const last=after>right?data[b+c]:artwork.color[c];
+     background[j+c]=first+(last-first)*weight;
+    }
+    background[j+3]=255;
+   }
   }
  }
- return {data:output,width,height,x:left-x/scale,y:top-y/scale,size:side/scale};
+ return {background,...placement};
 }
 
 function alignDetail(canvas,profile,id){
  const side=canvas.width,ctx=canvas.getContext('2d');
  const pixels=ctx.getImageData(0,0,side,side);
- const source=document.createElement('canvas');
  let placement;
  if(profile){
-  const surface=profileSurface(pixels);
-  source.width=surface.width;
-  source.height=surface.height;
-  source.getContext('2d').putImageData(new ImageData(surface.data,surface.width,surface.height),0,0);
-  placement=surface;
+  placement=profileSurface(pixels);
+  if(!placement)return;
+  ctx.putImageData(new ImageData(placement.background,side,side),0,0);
  }else{
   if(!clearSheetBackground(pixels))throw new Error(slots.get(id).label+'の絵柄を確認してください。');
   placement=detailPlacement(pixels,false);
-  source.width=source.height=side;
-  source.getContext('2d').putImageData(pixels,0,0);
+  ctx.clearRect(0,0,side,side);
  }
- ctx.clearRect(0,0,side,side);
+ const source=document.createElement('canvas');
+ source.width=source.height=side;
+ source.getContext('2d').putImageData(pixels,0,0);
  ctx.imageSmoothingQuality='high';
  const {x,y,size}=placement;
- if(profile)ctx.drawImage(source,x,y,size,size,0,0,side,side);
- else ctx.drawImage(source,x,y,size,size);
+ ctx.drawImage(source,x,y,size,size);
  source.width=source.height=1;
 }
 
