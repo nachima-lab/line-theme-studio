@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
 import {clearSheetBackground} from '../js/menu-icon-sheets.js';
-import {profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {hasSheetWorkspace,profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -179,4 +179,24 @@ test('円内に収まるモチーフは中心からずれていても再配置�
   data.set(motif?[32,64,50,255]:[231,210,185,255],(y*side+x)*4);
  }
  assert.equal(profileSurface({width:side,height:side,data}),null);
+});
+
+test('取り込み前の全グループに最新の標準指示文がある',()=>{
+ const prompts=themePrompts();
+ for(const {inputs} of THEME_GROUPS){
+  for(const [id] of inputs)assert.ok(prompts[id]?.trim(),id);
+ }
+ assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白/);
+ assert.match(prompts.details,/小さめ.*直径65%.*四隅と上端15%/);
+});
+
+test('登録済み作品は下書きの復元前や取り消し後にも制作へ移動できる',()=>{
+ const project=createProject('喫茶店');
+ assert.equal(hasSheetWorkspace(null),false);
+ assert.equal(hasSheetWorkspace(project),false);
+ assert.equal(hasSheetWorkspace(project,project.id),true);
+ project.images.mainImage={blob:new Blob(['image'])};
+ assert.equal(hasSheetWorkspace(project),true);
+ assert.equal(hasSheetWorkspace(project,project.id),true);
+ assert.equal(hasSheetWorkspace(project,'another'),false);
 });

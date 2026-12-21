@@ -1,5 +1,5 @@
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
-import {themeProject} from './theme-sheet.js';
+import {themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
@@ -124,7 +124,7 @@ const themeSheet=setupThemeSheetPanel({
  activateProject:activateSheetProject,
  commit:registerThemeSheet,
  onDraftChange(id){
-  openStage.setLinked(Boolean(id&&id===collection.activeId));
+  openStage.setLinked(hasSheetWorkspace(activeProject(),id));
   if(document.body.dataset.workflowStage==='check')refreshCheck();
  },
  async checkProject(id){
