@@ -4,7 +4,7 @@ import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 import {SHEET_CONSULTATION,THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
-export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraftChange}){
+export function setupThemeSheetPanel({commit,checkProject,activateProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const registerNote=get('register-note');
@@ -22,7 +22,20 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
   return saveQueue;
  }
 
+ const cancelNote=get('cancel-note');
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
+ const hasDraftContent=()=>Boolean(draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
+ const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
+ const targetGuidance=()=>baseProject()
+  ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
+  :'下書きの登録先の作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
+
+ function syncTarget(){
+  const current=activeProject();
+  if(current&&!targetConflict()&&(draft?.id!==current.id||!draft.existing)){
+   draft={...draft,id:current.id,existing:true};
+  }
+ }
  function planned(){
   if(!draft?.id||draft.existing&&!baseProject())return;
   const base=baseProject();
@@ -39,8 +52,9 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
   let reason='';
   if(!ready)reason='下書きを読み込んでいます…';
   else if(working)reason='処理が終わるまでお待ちください。';
-  else if(draft?.existing&&!baseProject())reason='登録先が見つかりません。過去の作品を開くか、シート作業を取り消してください。';
-  else if(!Object.keys(draft?.items??{}).length)reason='登録する画像を取り込んでください。';
+  else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込むと登録できます。';
+  else if(targetConflict())reason=targetGuidance();
+  else if(draft?.existing&&!baseProject())reason='下書きの登録先の作品が見つかりません。下書きを取り消してから続けてください。';
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
   apply.disabled=Boolean(reason);
   registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'');
@@ -80,7 +94,8 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
   void save();
  });
  get('import').addEventListener('click',()=>{
-  if(!ready||working)return;
+  if(!ready||working||targetConflict())return;
+  syncTarget();
   try{
    const raw=input.value.trim();
    if(!raw)throw new Error('ChatGPTの回答を貼り付けてください。');
@@ -97,12 +112,12 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
  });
 
  get('cancel').addEventListener('click',()=>{
-  if(!draft||working||!confirm('着せかえシートの下書きと確認中の画像を破棄しますか？'))return;
+  if(!hasDraftContent()||working||!confirm('下書きの回答と未登録画像を取り消しますか？ 登録済みの画像と作品は残ります。'))return;
   draft=undefined;
   resetInput();
   void save();
   renderDraft();
-  status.textContent='着せかえシートの作業を取り消しました。';
+  status.textContent='シートの下書きを取り消しました。登録済みの画像と作品は残っています。';
  });
 
  function previewRow(id,list,project,image){
@@ -122,22 +137,25 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
  function setWorking(value){
   working=value;
   for(const control of [input,get('import'),get('cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
+  for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
   updateRegistration();
  }
 
  async function selectImage(id,file){
-  if(!file||working)return;
+  if(!file||working||targetConflict())return;
+  syncTarget();
   if(!IMAGE_ACCEPT.split(',').includes(file.type)){
    status.textContent='PNG・JPEG・WebP・HEIC画像を選んでください。';
    return;
   }
+  const importingDraft=draft;
   setWorking(true);
   status.textContent='画像を確認しています…';
   try{
    const target=planned()??themeProject({id:crypto.randomUUID()});
    if(draft?.existing&&!baseProject())throw new Error('登録先の作品がありません。');
    const entries=await themeSheetImages(id,file,target);
-   draft={...draft,id:target.id,items:{...draft?.items,...Object.fromEntries(entries)}};
+   draft={...importingDraft,id:target.id,items:{...importingDraft?.items,...Object.fromEntries(entries)}};
    void save();
    status.textContent=entries.length+'枠を確認できます。';
   }catch(error){status.textContent=error.message;}
@@ -145,12 +163,13 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
  }
 
  function renderDraft(){
+  if(ready)syncTarget();
   let project;
   try{project=planned();}
   catch(error){status.textContent=error.message;}
   registrationTarget=project;
-  get('target').textContent=project?'登録先：'+project.name+(draft.existing?'':'（新規作品）'):'';
-  get('cancel').hidden=!draft;
+  get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'登録先：'+project.name+(draft.existing?'':'（新規作品）'):'';
+  get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
 
   const prompts=themePrompts(project);
   const signature=JSON.stringify([project?.id,prompts]);
@@ -195,7 +214,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
  }
 
  apply.addEventListener('click',async()=>{
-  if(apply.disabled||working)return;
+  if(apply.disabled||working||targetConflict())return;
   const keepInput=unimported();
   if(keepInput&&!confirm('未反映の回答は下書きに残し、現在の設計で画像を登録しますか？'))return;
   const pending=draft,current=baseProject();
@@ -217,7 +236,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
 
  function listProjects(next){
   if(projects===next){
-   if(ready)onDraftChange(baseProject()?.id);
+   if(ready)renderDraft();
    return;
   }
   projects=next;
@@ -269,7 +288,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,onDraf
  }
 
  function preview(){
-  if(!Object.keys(draft?.items??{}).length)return;
+  if(targetConflict()||!Object.keys(draft?.items??{}).length)return;
   const project=planned();
   if(project)return {project,items:draft.items};
  }
