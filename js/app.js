@@ -122,9 +122,11 @@ async function activateSheetProject(id){
 
 const themeSheet=setupThemeSheetPanel({
  activateProject:activateSheetProject,
+ activeProject,
  commit:registerThemeSheet,
  onDraftChange(id){
-  openStage.setLinked(hasSheetWorkspace(activeProject(),id));
+  const project=activeProject();
+  openStage.setLinked(hasSheetWorkspace(project,id===project?.id?id:undefined));
   if(document.body.dataset.workflowStage==='check')refreshCheck();
  },
  async checkProject(id){
@@ -384,6 +386,7 @@ async function registerThemeSheet(draft,before){
   try{
    if(saveError)throw saveError;
    const existing=collection.projects.find(project=>project.id===draft.id);
+   if(collection.activeId&&collection.activeId!==draft.id)throw new Error('開いている作品が変わりました。シート画面で登録先を確認してください。');
    if(existing!==before||draft.existing&&!existing)throw new Error('登録先の作品が変わりました。開き直してください。');
    let updated=themeProject(draft,existing);
    if(existing)updated=resetVariantPalette(existing,updated);
