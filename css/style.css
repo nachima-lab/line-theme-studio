@@ -500,3 +500,8 @@ button.profile-image:disabled {cursor:default}
 #current-project{color:#69584b;margin-left:8px}
 body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-autoplace-guide,
  #export-talk-framing,#export-menu-framing,#variant-menu-sheets){display:none}
+
+#preview-adjust {width:min(94vw,32rem);max-height:90dvh;overflow:auto}
+#preview-adjust label {display:block;margin-block:12px}
+#preview-adjust input,#preview-adjust button,#preview-edits button {min-height:44px;font:inherit}
+#preview-adjust::backdrop {background:#221d1a99}

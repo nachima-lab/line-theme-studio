@@ -20,7 +20,23 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
  paddingButton.addEventListener('click',()=>padding(activeProject()));
  const framingButton=get('talk-framing-open');
  framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
+ let previewSlots;
+ function openIcons(body,ids,os){
+  const editor=document.getElementById('icon-editor');
+  const marker=document.createComment('icon-editor');
+  editor.replaceWith(marker);
+  body.append(editor);
+  previewSlots=ids.map(id=>slots.find(item=>item.id===id));
+  document.getElementById('icon-platform').value=os;
+  renderIcons(activeProject(),previewSlots);
+  return ()=>{
+   previewSlots=null;
+   marker.replaceWith(editor);
+   renderIcons();
+  };
+ }
  function refreshSubmission(preferred,width){
+  if(previewSlots){renderIcons(activeProject(),previewSlots);return;}
   framingButton.hidden=!isWorkspace()||!backgroundFrameField(session.slot.id);
   paddingButton.hidden=!isWorkspace()||session.slot.id!=='talkBackground';
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();renderIcons();return;}
@@ -574,6 +590,7 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
   }
  };
  function sync(project){
+  if(previewSlots)renderIcons(project,previewSlots);
   if(isWorkspace()&&project?.id!==session.project.id)leaveWorkspace();
   for(const {id} of slots){
    const record=project&&readPartState(partDraftKey(project.id,id));
@@ -612,5 +629,5 @@ export function setupPartPanel({slots,activeProject,commit,openStage,nextImage,o
    framing(activeProject(),id);
   }
  }
- return {init,sync,restore,refreshSubmission,prepareReload:()=>keepDraft()&&rememberView(),openBackgroundEditor,showList:()=>leaveWorkspace(),openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
+ return {openFrame:framing,openIcons,init,sync,restore,refreshSubmission,prepareReload:()=>keepDraft()&&rememberView(),openBackgroundEditor,showList:()=>leaveWorkspace(),openById:id=>{const slot=slots.find(item=>item.id===id);if(slot)open(slot);}};
 }

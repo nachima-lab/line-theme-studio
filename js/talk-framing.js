@@ -236,11 +236,11 @@ export function setupBackgroundFraming(commit){
   });
  });
 
- return async (project,slot)=>{
+ return async (project,slot,device,opener=document.activeElement)=>{
   const blob=outputImage(project,slot)?.blob;
   if(!blob||session)return;
   const specs=CROP_FILES.filter(spec=>spec.slot===slot);
-  const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener:document.activeElement};
+  const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener};
   session=editing;
   file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
@@ -251,7 +251,9 @@ export function setupBackgroundFraming(commit){
   range.textContent='';
   save.textContent='この設定で確定';
   get('title').textContent=(slot==='menuBackground'?'メニュー背景':'トーク背景')+'の切り出し枠';
-  os.value='ios';get('step').value='normal';
+  if(device&&slot==='talkBackground')file.value=device==='android'?'a_22.png':'i_22.png';
+  get('cancel').textContent=device?'確認に戻る':'キャンセル';
+  os.value=device==='ios26'?'ios26':'ios';get('step').value='normal';
   get('quality').textContent='';
   get('limits').textContent='';
   const loading=dialog.querySelectorAll('fieldset button:not(#talk-framing-cancel),fieldset input,fieldset select');
