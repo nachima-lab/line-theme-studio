@@ -54,8 +54,8 @@ test('トーク背景の倍率・位置は提出ファイルごとに独立し�
  const ios=OUTPUT_FILES.find(file=>file.name==='i_22.png');
  const android=OUTPUT_FILES.find(file=>file.name==='a_22.png');
  const [width,height]=[2400,3600];
- assert.deepEqual(backgroundZoomLimits(width,height,ios),{min:100,max:200});
- assert.deepEqual(backgroundZoomLimits(1024,1536,ios),{min:100,max:120});
+ assert.deepEqual(backgroundZoomLimits(width,height,ios),{min:25,max:200});
+ assert.deepEqual(backgroundZoomLimits(1024,1536,ios),{min:25,max:120});
  const old={'i_22.png':500,'a_22.png':600};
  const settings=readAdjustments({...old,talkFrames:{'i_22.png':{x:1,y:1,zoom:160},
   'a_22.png':{x:-1,y:0,zoom:100}}});
@@ -93,4 +93,41 @@ test('メニュー背景も原画内の枠を選べ、旧上下位置とトー�
  const short=cropBounds(1536,135,menu,next);
  assert.ok(short.height<=135);
  assert.ok(short.y+short.height<=135);
+});
+
+test('縮小したトーク背景は位置を保存し、下端揃えの小物が全端末の表示ガイド内に入る',async()=>{
+ const {cropBounds,OUTPUT_FILES,readAdjustments}=await import('../js/export-spec.js');
+ const files=OUTPUT_FILES.filter(file=>file.slot==='talkBackground');
+ const settings=readAdjustments({talkFrames:Object.fromEntries(files.map(file=>[file.name,{zoom:40,x:.5,y:1}]))});
+ for(const file of files){
+  const bounds=cropBounds(1000,1500,file,settings);
+  assert.equal(bounds.width,2500);
+  assert.equal(bounds.x,-750);
+  assert.equal(bounds.y+bounds.height,1500);
+  const moved=cropBounds(1000,1500,file,{talkFrames:{[file.name]:{zoom:25,x:0,y:0}}});
+  assert.equal(moved.width,4000);
+  assert.equal(Math.abs(moved.x)+Math.abs(moved.y),0);
+ }
+ const {visible}=talkDisplayLayout(1000,1500,settings);
+ assert.ok(visible.x<420&&visible.x+visible.width>580);
+ assert.ok(visible.y<1130&&visible.y+visible.height>1280);
+ assert.deepEqual(readAdjustments({talkFrames:{'a_22.png':{zoom:24,x:0,y:0}},
+  menuFrames:{'i_11.png':{zoom:80,x:0,y:0}}}),{});
+});
+
+test('余白の四隅まで端の質感を折り返し、境目の色が一致し中央の絵を複製しない',async()=>{
+ const {extendTalkEdges}=await import('../js/talk-zoom.js');
+ const width=300,height=300,data=new Uint8ClampedArray(width*height*4);
+ const colors=new Uint32Array(data.buffer);
+ for(let y=200;y<300;y++)for(let x=100;x<200;x++)colors[y*width+x]=0xffabcdef+x+y;
+ colors[250*width+150]=0xff123456;
+ extendTalkEdges({width,height,data},{x:100,y:200,width:100,height:100});
+ assert.ok(colors.every(color=>color>>>24===255));
+ assert.equal(colors.filter(color=>color===0xff123456).length,1);
+ for(let i=0;i<width;i++){
+  assert.equal(colors[i*width+99],colors[i*width+100]);
+  assert.equal(colors[i*width+98],colors[i*width+101]);
+  assert.equal(colors[i*width+199],colors[i*width+200]);
+  assert.equal(colors[199*width+i],colors[200*width+i]);
+ }
 });
