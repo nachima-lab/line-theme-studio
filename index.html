@@ -245,10 +245,16 @@
   </details>
   <p id="theme-sheet-target"></p>
   <div id="theme-sheet-groups"></div>
+  <div id="theme-sheet-review">
+  <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
+  <div id="theme-sheet-results"></div>
+  <div id="theme-sheet-edits" hidden></div>
   <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>この内容で作品に入れる</button>
   <p id="theme-sheet-register-note" role="status">下書きを読み込んでいます…</p>
-  <button id="theme-sheet-cancel" type="button" hidden>シート作業を取り消す</button>
+  <button id="theme-sheet-cancel" type="button" hidden>取り消す</button>
   <p id="theme-sheet-cancel-note" hidden>取り消すのは下書きの回答とまだ作品に入れていない画像です。作品とその中の画像は残ります。</p>
+  </div>
+  <div id="theme-sheet-single"></div>
   <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
   <p id="theme-sheet-status" role="status"></p>
   <details><summary>過去の作品をシートで開く</summary>
@@ -258,8 +264,10 @@
 <div class="workflow-panel" id="workflow-panel-check" role="tabpanel" aria-labelledby="workflow-check" hidden>
 <section class="preview-section" hidden aria-label="画面プレビュー">
  <h2>着せかえの見た目</h2>
- <p id="sheet-preview-note" role="status" hidden>取り込んだ画像はまだ作品に入っていません。調整が済んだら下のボタンを押してください。</p>
+ <p id="sheet-preview-note" role="status" hidden></p>
+ <details id="theme-sheet-check-images" hidden><summary>下書きの画像一覧</summary></details>
  <button type="button" id="theme-sheet-check-apply" hidden>この内容で作品に入れる</button>
+ <button type="button" id="theme-sheet-check-cancel" hidden>下書きを消す</button>
  <p id="theme-sheet-check-status" role="status"></p>
  <p>現在の配色：<span id="selected-name"></span></p>
  <button type="button" id="palette-toggle" aria-controls="palette-picker" aria-expanded="false">配色を変更</button>

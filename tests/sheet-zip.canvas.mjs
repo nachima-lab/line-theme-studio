@@ -2,6 +2,7 @@
 import {createRequire} from 'node:module';
 import {resolveObjectURL} from 'node:buffer';
 import assert from 'node:assert/strict';
+import {reviewGroups,reviewText} from '../js/sheet-review.js';
 import {themeSheetImages} from '../js/theme-sheet.js';
 import {createProject,IMAGE_SLOTS} from '../js/store.js';
 import {generateSubmission} from '../js/submission-export.js';
@@ -61,6 +62,12 @@ for(const {id} of IMAGE_SLOTS)if(id!=='menuBackground')project.images[id]={blob:
 const sheet=source(600,600,'white',[[120,120],[420,120],[120,420],[420,420]]);
 const details=await themeSheetImages('details',sheet,project);
 assert.equal(details.length,4);
+const menuSheet=source(900,900,'white',Array.from({length:9},(_,i)=>[120+i%3*300,120+Math.floor(i/3)*300]));
+const on=await themeSheetImages('on',menuSheet,project);
+const off=await themeSheetImages('off',menuSheet,project);
+const items=Object.fromEntries([...on,...off,...details]);
+assert.deepEqual(reviewGroups(items).map(group=>group.ids.length),[9,9,4]);
+assert.match(reviewText(project.name,items),/喫茶.*22枚[\s\S]*メニューアイコン9組[\s\S]*2列×2行/);
 Object.assign(project.images,Object.fromEntries(details));
 assert.equal(project.images.mainImage.blob,original);
 const short=source(600,400,'#e9cca5',[[270,190]]);

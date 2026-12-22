@@ -10,6 +10,8 @@ class Element {
  setAttribute(){}
  querySelectorAll(){return [];}
  addEventListener(name,fn){this[name]=fn;}
+ before(node){this.previousElementSibling=node;this.nextElementSibling=null;}
+ after(node){this.nextElementSibling=node;this.previousElementSibling=null;}
  remove(){}
 }
 globalThis.Image=class extends Element {};
@@ -55,7 +57,7 @@ await panel.init(projects);
 assert.equal(note(),'シート画像を取り込んでください。');
 assert.equal(get('theme-sheet-target').textContent,'画像を入れる作品：作品B');
 
-stored={id:first.id,existing:true,items:{talkBackground:{name:'draft.png',blob:new Blob(['draft'])}}};
+stored={id:first.id,existing:true,items:{passcodeOn:{name:'draft.png',blob:new Blob(['draft'])}}};
 panel=setup();
 await panel.init(projects);
 assert.equal(get('theme-sheet-register').disabled,true);
@@ -78,82 +80,82 @@ assert.match(get('theme-sheet-status').textContent,/作品とその中の画像�
 assert.equal(note(),'シート画像を取り込んでください。');
 
 const {applySheetAdjustments}=await import('../js/theme-sheet.js');
-const {setupBackgroundFraming}=await import('../js/talk-framing.js');
-const {setupPreviewEdits}=await import('../js/preview-edit.js');
-const {cropBounds,CROP_FILES}=await import('../js/export-spec.js');
 const {readFile}=await import('node:fs/promises');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.equal(html.match(/>この内容で作品に入れる<\/button>/g).length,2);
-assert.match(html,/取り込んだ画像はまだ作品に入っていません/);
+assert.doesNotMatch(html,/取り込んだ画像はまだ作品に入っていません/);
 
-globalThis.Image=class extends Element {
- naturalWidth=1000;
- naturalHeight=1500;
- async decode(){}
- removeAttribute(){}
-};
-globalThis.Option=class {constructor(label,value){this.value=value;}};
-Object.assign(Element.prototype,{
- querySelector(selector){return get(selector);},
- showModal(){this.open=true;},
- close(){this.open=false;},
- focus(){this.focused=true;},
- getContext(){return {canvas:this,save(){},restore(){},drawImage(){},strokeRect(){},
-  getImageData:()=>({width:this.width,height:this.height,data:new Uint8ClampedArray(this.width*this.height*4)}),
-  putImageData(){}};}
-});
-Object.defineProperty(Element.prototype,'options',{get(){return this.children;}});
-const sheetImage={name:'talk.png',blob:new Blob(['talk'])};
-const compose=({items,adjustments})=>applySheetAdjustments({...second,images:{...second.images,...items}},adjustments);
-for(const button of ['theme-sheet-check-apply','theme-sheet-register']){
- stored={id:second.id,existing:true,items:{talkBackground:sheetImage}};
- let saved,view,returned;
- panel=setupThemeSheetPanel({
-  activeProject:()=>second,
-  commit(draft){saved=compose(draft);},
-  checkProject(id){returned=id;},
-  onDraftChange(){}
- });
- await panel.init(projects);
- assert.equal(get(button).disabled,false);
- assert.match(note(),/まだ作品に入っていません/);
- view=compose(panel.preview());
- let done;
- const frame=setupBackgroundFraming((id,build,complete)=>{
-  done=panel.adjust(view,build(view)).then(()=>{
-   view=compose(panel.preview());
-   complete(true);
+const {captureTargets}=await import('../js/sheet-review.js');
+const {themePreviewSlots,DETAIL_SLOTS}=await import('../js/theme-sheet.js');
+const icons=themePreviewSlots([['on'],['off']]);
+const image=name=>({name,blob:new Blob([name])});
+const itemsFor=ids=>Object.fromEntries(ids.map(id=>[id,image(id)]));
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+
+for(const [ids,title,button] of [
+ [icons,'メニューアイコン9組','theme-sheet-register'],
+ [DETAIL_SLOTS,'2列×2行','theme-sheet-check-apply']
+]){
+ const items=itemsFor(ids);
+ stored={id:second.id,existing:true,items:{...items,...itemsFor(['talkBackground','mainImage','menuBackground'])}};
+ let saved,returned;
+ const reopen=async()=>{
+  panel=setupThemeSheetPanel({
+   activeProject:()=>second,
+   commit(draft){saved=applySheetAdjustments({...second,images:{...second.images,...draft.items}},draft.adjustments);},
+   checkProject(id){returned=id;},
+   onDraftChange(){}
   });
- });
- let opening;
- const render=setupPreviewEdits({activeProject:()=>view,openFrame(...args){opening=frame(...args);}});
- const bar=get('preview-edits');
- bar.querySelector=()=>null;
- render(view,new Map([['talkBackground',{url:'blob:preview'}]]),'android');
- const opener=bar.children[0];
- opener.isConnected=true;
- assert.equal(opener.textContent,'トーク背景を直す');
- opener.onclick();
- await opening;
- const dialog=get('talk-framing');
- assert.ok(dialog.open);
- const slider=get('talk-framing-zoom');
- slider.valueAsNumber=50;
- slider.input();
- assert.equal(get('talk-framing-save').disabled,false);
- get('talk-framing-save').click();
- await done;
- assert.equal(dialog.open,false);
- assert.ok(opener.focused);
- assert.match(get('theme-sheet-check-status').textContent,/反映しました/);
- const spec=CROP_FILES.find(file=>file.name==='a_22.png');
- assert.equal(cropBounds(1000,1500,spec,view.exportSettings).width,2000);
+  await panel.init(projects);
+ };
+ await reopen();
+ assert.equal(get(button).disabled,false);
+ const summary=get('theme-sheet-summary').textContent;
+ assert.ok(summary.includes(title)&&summary.includes('作品B')&&summary.includes(ids.length+'枚'));
+ assert.deepEqual(Object.keys(panel.preview().items),ids);
+ const rows=get('theme-sheet-results').children.filter(node=>node.className==='theme-sheet-previews').flatMap(grid=>grid.children);
+ assert.equal(rows.length,ids.length);
+ for(const row of rows){
+  assert.ok(row.children[0].children[0].src.startsWith('blob:'));
+  assert.ok(row.children[1]);
+ }
+ const changes=ids===icons?{iconSettings:{[ids[0]]:{scale:80}}}:{passcodeWidth:60};
+ await panel.adjust(second,{...second,exportSettings:{...second.exportSettings,...changes}});
  assert.equal(saved,undefined);
- assert.deepEqual(second,original);
- assert.equal(stored.adjustments.talkFrames[spec.name].zoom,50);
+ await reopen();
+ assert.equal(panel.description(),summary);
+ assert.deepEqual(panel.preview().adjustments,changes);
+ assert.equal(get('theme-sheet-cancel').textContent,'下書きを消す');
  await get(button).click();
  assert.equal(returned,second.id);
- assert.deepEqual(saved.exportSettings,view.exportSettings);
+ assert.deepEqual(saved.exportSettings,{...second.exportSettings,...changes});
+ assert.equal(saved.images.mainImage,second.images.mainImage);
+ for(const id of ids)assert.equal(saved.images[id],items[id]);
  assert.equal(panel.preview(),undefined);
- await new Promise(resolve=>setImmediate(resolve));
+ await tick();
+ assert.equal(stored.items,undefined);
+}
+
+const current=createProject('最新作品');
+active=current;
+current.images.passcodeOn=image('old');
+const targets=await captureTargets(current.images,['passcodeOn']);
+current.images.passcodeOn=image('new');
+for(const [baseline,reason] of [[targets,'取り込み後に変更'],[undefined,'確認できない']]){
+ stored={id:current.id,existing:true,items:itemsFor(['passcodeOn']),targets:baseline};
+ panel=setup();
+ await panel.init([current]);
+ const row=get('theme-sheet-results').children[1].children[0];
+ assert.equal(row.children[2].textContent,'今の画像と入れ替え');
+ let message;
+ globalThis.confirm=text=>{message=text;return false;};
+ await get('theme-sheet-register').click();
+ assert.ok(message.includes(reason)&&message.includes('パスコード ON')&&message.includes(current.name));
+ assert.equal(commits,0);
+ assert.ok(panel.preview());
+ globalThis.confirm=()=>true;
+ get('theme-sheet-check-cancel').click();
+ await tick();
+ assert.equal(stored,undefined);
+ assert.equal(await current.images.passcodeOn.blob.text(),'new');
 }

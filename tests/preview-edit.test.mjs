@@ -45,4 +45,16 @@ test('確認から同じ端末の背景調整を直接開き、戻り先を起�
  render({id:'other'},loaded('talkBackground'),'ios');
  assert.ok(bar.hidden);
  assert.equal(bar.children.length,0);
+ let editing=false;
+ const sheet=setupPreviewEdits({bar,activeProject:()=>project,
+  onOpen(){editing=true;},onClose(){editing=false;},openIcons:()=>()=>{}});
+ sheet(project,['menu-home-on','profilePersonal'],'ios');
+ assert.equal(bar.children.length,2);
+ const icons=bar.children.find(button=>button.id==='sheet-edit-icons');
+ icons.onclick();
+ assert.ok(editing);
+ assert.equal(close.textContent,'下書きの一覧に戻る');
+ close.onclick();
+ assert.equal(editing,false);
+ assert.equal(focused,icons);
 });

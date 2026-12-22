@@ -1,9 +1,11 @@
 import {setupGuideButton} from './background-guide.js';
-import {backgroundFrameField} from './export-spec.js';
+import {OUTPUT_FILES} from './export-spec.js';
+import {submissionImages} from './submission-images.js';
+import {captureTargets,confirmReplacement,reviewGroups,reviewText,sheetOnly} from './sheet-review.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
-import {SHEET_CONSULTATION,THEME_GROUPS,syncThemePreviewRows,themePreviewSlots,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
+import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
 export function setupThemeSheetPanel({commit,checkProject,activateProject,activeProject,onDraftChange}){
@@ -15,7 +17,10 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
  let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),historyUrls=[];
  let projectCache,cacheDraft,cacheBase,pendingDraftSaves=0;
- let displayedPrompts,previewGroups=[],registrationTarget;
+ let displayedPrompts,registrationTarget,restored=false;
+ const summary=get('summary'),results=get('results');
+ let previousItems,previousBase,previousAdjustments,rows=[],renderQueue=Promise.resolve();
+ const description=()=>reviewText(baseProject()?.name??registrationTarget?.name??draft?.targetName??'作品が見つかりません',draft?.items);
 
  function save(){
   const snapshot=draft;
@@ -61,7 +66,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
   checkApply.disabled=apply.disabled=Boolean(reason);
   apply.hidden=!Object.keys(draft?.items??{}).length;
-  registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'取り込んだ画像はまだ作品に入っていません。内容を確認したらボタンを押してください。');
+  registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'一覧の画像を確認して、作品に入れるか取り消すかを選んでください。');
   registerNote.hidden=!registerNote.textContent;
  }
 
@@ -115,18 +120,28 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   }catch(error){status.textContent=error.message;}
  });
 
- get('cancel').addEventListener('click',()=>{
-  if(!hasDraftContent()||working||!confirm('下書きの回答とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
+ get('cancel').addEventListener('click',cancel);
+ get('check-cancel').addEventListener('click',cancel);
+ function cancel(){
+  if(!hasDraftContent()||working||!confirm(description()+'\n下書きの回答とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
   draft=undefined;
+  restored=false;
+  checkStatus.textContent='';
   resetInput();
   void save();
   renderDraft();
-  status.textContent='シートの下書きを取り消しました。作品とその中の画像は残っています。';
- });
+  checkStatus.textContent=status.textContent='シートの下書きを取り消しました。作品とその中の画像は残っています。';
+ }
 
  function previewRow(id,list,project,image){
   const row=document.createElement('li'),frame=document.createElement('div'),error=document.createElement('p');
-  row.append(frame,labels.get(id),error);
+  row.append(frame,labels.get(id));
+  if(baseProject()?.images[id]){
+   const replacement=document.createElement('strong');
+   replacement.textContent='今の画像と入れ替え';
+   row.append(replacement);
+  }
+  row.append(error);
   error.setAttribute('role','status');
   const display=createRecoverablePreview({
    label:labels.get(id),eager:true,
@@ -135,12 +150,41 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   });
   list.append(row);
   display.show(project,image);
-  return {blob:image.blob,remove(){display.show(null,null);row.remove();}};
+  let removed=false;
+  const spec=OUTPUT_FILES.find(file=>file.slot===id);
+  renderQueue=renderQueue.then(async()=>{
+   if(removed||!spec)return;
+   const [file]=await submissionImages(image.blob,[spec],project.exportSettings,{preview:true,iconMode:project.iconMode});
+   if(!removed)display.show(project,file);
+  }).catch(()=>{if(!removed){error.hidden=false;error.textContent='原画を表示しています。';}});
+  return ()=>{removed=true;display.show(null,null);};
+ }
+
+ function renderReview(project){
+  summary.textContent=description();
+  summary.hidden=!summary.textContent;
+  get('cancel').textContent=restored||summary.hidden?'下書きを消す':'取り消す';
+  const base=baseProject();
+  if(previousItems===draft?.items&&previousBase===base&&previousAdjustments===draft?.adjustments)return;
+  previousItems=draft?.items;
+  previousBase=base;
+  previousAdjustments=draft?.adjustments;
+  rows.forEach(remove=>remove());
+  rows=[];
+  results.replaceChildren();
+  const view=applySheetAdjustments(project??{id:draft?.id},draft?.adjustments);
+  for(const {title,ids} of reviewGroups(draft?.items)){
+   const heading=document.createElement('h4'),grid=document.createElement('ul');
+   heading.textContent=title+'　'+ids.length+'枚';
+   grid.className='theme-sheet-previews';
+   results.append(heading,grid);
+   for(const id of ids)rows.push(previewRow(id,grid,view,draft.items[id]));
+  }
  }
 
  function setWorking(value){
   working=value;
-  for(const control of [input,get('import'),get('cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
+  for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
   updateRegistration();
  }
@@ -159,16 +203,17 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
    const target=planned()??themeProject({id:crypto.randomUUID()});
    if(draft?.existing&&!baseProject())throw new Error('画像を入れる作品がありません。');
    const entries=await themeSheetImages(id,file,target);
-   draft={...importingDraft,id:target.id,items:{...importingDraft?.items,...Object.fromEntries(entries)}};
-   const field=backgroundFrameField(id);
-   if(field&&draft.adjustments){
-    draft.adjustments={...draft.adjustments};
-    delete draft.adjustments[field];
-   }
+   const targets=await captureTargets(target.images,entries.map(([slot])=>slot));
+   draft={...importingDraft,id:target.id,targetName:target.name,
+    targets:{...importingDraft?.targets,...targets},items:{...importingDraft?.items,...Object.fromEntries(entries)}};
+   restored=false;
+   status.textContent='';
    void save();
-   status.textContent=entries.length+'枠を確認できます。';
+   renderDraft();
+   summary.focus({preventScroll:true});
+   summary.scrollIntoView({block:'start'});
   }catch(error){status.textContent=error.message;}
-  finally{setWorking(false);renderDraft();}
+  finally{setWorking(false);}
  }
 
  function renderDraft(){
@@ -183,11 +228,11 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   const prompts=themePrompts(project);
   const signature=JSON.stringify([project?.id,prompts]);
   if(signature!==displayedPrompts){
-   for(const group of previewGroups)syncThemePreviewRows(group.rows,[],{});
-   previewGroups=[];
    fields.replaceChildren();
+   get('single').replaceChildren();
    displayedPrompts=signature;
    for(const {label,inputs} of THEME_GROUPS){
+    const isSheet=inputs.some(([id])=>['on','off','details'].includes(id));
     const section=document.createElement('section'),title=document.createElement('h3');
     title.textContent=label;
     section.append(title);
@@ -203,25 +248,26 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
       setupGuideButton(guide,id,project?.production.design?.parts[id]?.placement);
       if(!guide.hidden)section.append(guide);
      }
+     if(!isSheet){
+      const note=document.createElement('p');
+      note.textContent='この画像は制作タブで1枚ずつ追加します。';
+      section.append(note);
+      continue;
+     }
      const upload=document.createElement('label'),file=document.createElement('input');
      file.type='file';file.accept=IMAGE_ACCEPT;
      upload.append(caption+'を取り込む ',file);
      file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
      section.append(upload);
     }
-    const grid=document.createElement('ul');
-    grid.className='theme-sheet-previews';
-    grid.setAttribute('aria-label',label+'の仕上がり');
-    section.append(grid);
-    fields.append(section);
-    previewGroups.push({ids:themePreviewSlots(inputs),grid,rows:new Map()});
+    (isSheet?fields:get('single')).append(section);
    }
   }
-  const images={...project?.images,...draft?.items};
-  if(project)for(const {ids,grid,rows} of previewGroups){
-   syncThemePreviewRows(rows,ids,images,(id,image)=>previewRow(id,grid,project,image));
-   grid.hidden=!rows.size;
-  }
+  renderReview(project);
+  const review=get('review');
+  if(restored&&!summary.hidden){
+   if(fields.previousElementSibling!==review)fields.before(review);
+  }else if(fields.nextElementSibling!==review)fields.after(review);
   setWorking(working);
   onDraftChange(baseProject()?.id);
  }
@@ -233,10 +279,9 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   const keepInput=unimported();
   if(keepInput&&!confirm('未反映の回答は下書きに残し、現在の設計で画像を作品に入れますか？'))return;
   const pending=draft,current=baseProject();
-  const ids=Object.keys(pending.items);
-  if(current&&ids.some(id=>current.images[id])&&!confirm('作品にある原画を差し替えますか？'))return;
   setWorking(true);
   try{
+   if(!await confirmReplacement(pending,current))return;
    // 登録は作品保存のコミットを先に完了させる。
    await commit(pending,current);
    draft={id:pending.id,existing:true,...(keepInput?{input:pending.input}:{})};
@@ -278,7 +323,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
      await activateProject(project.id);
      return;
     }
-    if((draft?.raw||draft?.input||draft?.items)&&!confirm('現在のシート下書きを破棄して、別の作品を開きますか？'))return;
+    if((draft?.raw||draft?.input||draft?.items)&&!confirm(description()+'\n現在のシート下書きを破棄して、別の作品を開きますか？'))return;
     if(!await activateProject(project.id))return;
     draft={id:project.id,existing:true,planning:true};
     resetInput();void save();renderDraft();
@@ -293,7 +338,8 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   listProjects(next);
   renderDraft();
   try{
-   draft=await readThemeDraft();
+   draft=sheetOnly(await readThemeDraft());
+   restored=Boolean(Object.keys(draft?.items??{}).length);
    if(draft?.id&&!draft.existing&&projects.some(project=>project.id===draft.id)){
     draft={id:draft.id,existing:true};
     await save();
@@ -304,7 +350,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
 
  function preview(){
   if(targetConflict()||!Object.keys(draft?.items??{}).length)return;
-  const project=planned();
+  const project=registrationTarget;
   if(project)return {project,items:draft.items,adjustments:draft.adjustments};
  }
  async function adjust(before,after){
@@ -320,7 +366,8 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   try{await save();}
   catch(error){draft=previous;throw error;}
   finally{setWorking(false);}
+  renderReview(planned());
   onDraftChange(baseProject()?.id);
  }
- return {init,preview,adjust,draftId:()=>draft?.id,hasContent:id=>hasDraftContent()&&(!id||draft.id===id),render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
+ return {init,description,preview,adjust,draftId:()=>draft?.id,hasContent:id=>hasDraftContent()&&(!id||draft.id===id),render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
 }

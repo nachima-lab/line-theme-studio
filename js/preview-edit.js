@@ -4,7 +4,7 @@ import {adjustment} from './export-spec.js';
 export function previewEdits(project,assets){
  const edits=[];
  if(!project)return edits;
- const slots=[...assets].filter(([,asset])=>asset.url).map(([id])=>id);
+ const slots=Array.isArray(assets)?assets:[...assets].filter(([,asset])=>asset.url).map(([id])=>id);
  for(const [id,label] of [['talkBackground','トーク背景'],['menuBackground','メニュー背景']]){
   if(slots.includes(id))edits.push({id,label});
  }
@@ -19,9 +19,10 @@ export function previewEdits(project,assets){
  return edits;
 }
 
-export function setupPreviewEdits({activeProject,savedProject=activeProject,openFrame,openIcons}){
+export function setupPreviewEdits({activeProject,savedProject=activeProject,openFrame,openIcons,
+ bar=document.getElementById('preview-edits'),onOpen,onClose,editable}){
  const controls=new Map();
- const bar=document.getElementById('preview-edits');
+
  const dialog=document.getElementById('preview-adjust');
  const body=dialog.querySelector('div');
  dialog.querySelector('button').onclick=()=>dialog.close();
@@ -30,23 +31,27 @@ export function setupPreviewEdits({activeProject,savedProject=activeProject,open
    openFrame(activeProject(),edit.id,os,button);
    return;
   }
+  dialog.querySelector('button').textContent=onOpen?'下書きの一覧に戻る':'確認に戻る';
+  onOpen?.();
   dialog.querySelector('h2').textContent=edit.label+'を直す';
   const restore=edit.icons?openIcons(body,edit.icons,os):moveSettings(body,edit.keys,activeProject().exportSettings,savedProject);
   dialog.onclose=()=>{
    restore();
+   onClose?.();
    button.focus();
   };
   dialog.showModal();
  }
  return (project,assets,os)=>{
-  const edits=project&&project.id===activeProject()?.id?previewEdits(project,assets):[];
+  const visible=editable?[...assets].filter(([id,asset])=>asset.url&&editable(id)).map(([id])=>id):assets;
+  const edits=project&&project.id===activeProject()?.id?previewEdits(project,visible):[];
   const projectId=project?.id;
   bar.hidden=!edits.length;
   const buttons=edits.map(edit=>{
    const button=controls.get(edit.id)??document.createElement('button');
    controls.set(edit.id,button);
    button.type='button';
-   button.id='edit-'+edit.id;
+   button.id=(onOpen?'sheet-edit-':'edit-')+edit.id;
    button.textContent=edit.label+'を直す';
    button.onclick=()=>{if(projectId===activeProject()?.id)open(edit,os,button);};
    return button;

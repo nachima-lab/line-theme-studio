@@ -1,3 +1,4 @@
+import {setupPreviewEdits} from './preview-edit.js';
 import {setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
 import {applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
@@ -75,7 +76,17 @@ async function commitAdjustment(id,build,complete){
  }catch(error){complete(false,error);return;}
  complete(true);
 }
+let sheetView,sheetDialog=false;
+const sheetEdits=setupPreviewEdits({
+ bar:document.getElementById('theme-sheet-edits'),
+ activeProject:()=>sheetView,
+ savedProject:activeProject,
+ openIcons:(...args)=>partPanel.openIcons(...args),
+ onOpen(){sheetDialog=true;draftPreview=sheetView;},
+ onClose(){sheetDialog=false;draftPreview=undefined;}
+});
 const extraPreviews=setupExtraPreviews({
+ editable:id=>!draftPreview||Boolean(themeSheet.preview()?.items[id]),
  activeProject:editingProject,
  savedProject:activeProject,
  openFrame:(...args)=>partPanel.openFrame(...args),
@@ -94,7 +105,15 @@ function refreshCheck(){
   updatePaletteToggle();
  }
  document.getElementById('theme-sheet-check-apply').hidden=!pending;
- document.getElementById('sheet-preview-note').hidden=!pending;
+ document.getElementById('theme-sheet-check-cancel').hidden=!pending;
+ const gallery=document.getElementById('theme-sheet-check-images');
+ gallery.hidden=!pending;
+ const results=document.getElementById('theme-sheet-results');
+ if(pending)gallery.append(results);
+ else document.getElementById('theme-sheet-summary').after(results);
+ const note=document.getElementById('sheet-preview-note');
+ note.hidden=!pending;
+ note.textContent=pending?themeSheet.description():'';
  document.querySelector('.preview-section').hidden=!project;
  paletteToggle.hidden=Boolean(pending);
  document.getElementById('talk-color-settings').inert=Boolean(pending);
@@ -146,7 +165,7 @@ document.getElementById('more-projects').onclick=()=>openStage.resume(themeSheet
 async function beginWork(method){
  if(!activeProject())return true;
  if(method==='sheet'&&themeSheet.hasContent()){
-  if(confirm('シートに下書きがあります。新しく始める前に、下書きを開いて内容を確認しますか？')){
+  if(confirm(themeSheet.description()+'\nシートに下書きがあります。新しく始める前に、下書きを開いて内容を確認しますか？')){
    const id=themeSheet.draftId();
    if(collection.projects.some(project=>project.id===id)&&!await activateSheetProject(id))return false;
    openStage.resume('sheet');
@@ -172,6 +191,10 @@ const themeSheet=setupThemeSheetPanel({
  onDraftChange(id){
   const project=activeProject();
   openStage.setLinked(hasSheetWorkspace(project,id===project?.id?id:undefined));
+  const pending=themeSheet.preview();
+  sheetView=pending?withSheetImages(pending.project,pending):undefined;
+  if(sheetDialog)draftPreview=sheetView;
+  sheetEdits(sheetView,Object.keys(pending?.items??{}),'ios');
   if(document.body.dataset.workflowStage==='check')refreshCheck();
  },
  async checkProject(id){
