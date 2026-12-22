@@ -86,11 +86,18 @@ export function setupWorkflowTabs(onSelect){
    open(route[target]);
   });
  }
- open.init=restore=>{
+ open.resume=(method,manage=false)=>{
+  start(method);
+  if(manage){
+   projects.open=true;
+   get('project-list').focus();
+  }else if(method==='single')open('create');
+ };
+ open.init=(restore,begin)=>{
   restorePart=restore;
   for(const method of Object.keys(stages)){
    const button=get('start-'+method);
-   button.addEventListener('click',()=>start(method));
+   button.addEventListener('click',async()=>{if(await begin(method))start(method);});
    button.disabled=false;
   }
  };

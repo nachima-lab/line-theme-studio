@@ -1,0 +1,60 @@
+// Node用の実画像テスト。@napi-rs/canvas を使い、ブラウザなしで実行する。
+import {createRequire} from 'node:module';
+import {resolveObjectURL} from 'node:buffer';
+import assert from 'node:assert/strict';
+import {themeSheetImages} from '../js/theme-sheet.js';
+import {createProject,IMAGE_SLOTS} from '../js/store.js';
+import {generateSubmission} from '../js/submission-export.js';
+import {writeZip} from '../js/zip.js';
+import {guideLink} from '../js/background-guide.js';
+const {createCanvas,Image,ImageData,loadImage}=createRequire(import.meta.url)('@napi-rs/canvas');
+globalThis.ImageData=ImageData;
+globalThis.document={createElement(tag){
+ assert.equal(tag,'canvas');
+ const canvas=createCanvas(1,1);
+ canvas.toBlob=callback=>callback(new Blob([canvas.toBuffer('image/png')],{type:'image/png'}));
+ return canvas;
+}};
+globalThis.Image=class extends Image{
+ set src(url){this.url=url;}
+ async decode(){super.src=Buffer.from(await resolveObjectURL(this.url).arrayBuffer());await super.decode();}
+ removeAttribute(){}
+};
+
+for(const position of ['左下','中央下','右下','メニュー']){
+ const link={};
+ guideLink(link,position==='メニュー'?'menuBackground':'talkBackground',position);
+ link.onclick();
+ const image=await loadImage(link.href);
+ assert.deepEqual([image.width,image.height],position==='メニュー'?[1536,512]:[1024,1536]);
+}
+function source(w,h,color,points){
+ const canvas=createCanvas(w,h),ctx=canvas.getContext('2d');
+ ctx.fillStyle=color;
+ ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#2c5375';
+ for(const [x,y] of points)ctx.fillRect(x,y,60,60);
+ return new File([canvas.toBuffer('image/png')],'test.png',{type:'image/png'});
+}
+const project=createProject('喫茶');
+const original=source(600,900,'white',[[270,450]]);
+for(const {id} of IMAGE_SLOTS)if(id!=='menuBackground')project.images[id]={blob:original};
+const sheet=source(600,600,'white',[[120,120],[420,120],[120,420],[420,420]]);
+const details=await themeSheetImages('details',sheet,project);
+assert.equal(details.length,4);
+Object.assign(project.images,Object.fromEntries(details));
+assert.equal(project.images.mainImage.blob,original);
+const short=source(600,400,'#e9cca5',[[270,190]]);
+Object.assign(project.images,Object.fromEntries(await themeSheetImages('mainImage',short,project)));
+const files=await generateSubmission(project);
+assert.equal(files.length,61);
+assert.deepEqual(files.flatMap(file=>file.errors),[]);
+for(const file of files.filter(file=>file.name.includes('thumbnail'))){
+ const img=await loadImage(Buffer.from(await file.blob.arrayBuffer()));
+ const ctx=createCanvas(img.width,img.height).getContext('2d');
+ ctx.drawImage(img,0,0);
+ for(const y of [0,img.height-1])assert.deepEqual([...ctx.getImageData(0,y,1,1).data],[233,204,165,255]);
+}
+const zip=await writeZip(files.map(({name,blob})=>({name,data:blob})));
+assert.ok(zip.size>0);
+console.log(files.length,'PNGs, ZIP bytes',zip.size);

@@ -126,7 +126,7 @@ export function setupProductionList({selectTool,toggleRedo,openPart,commitMenuSh
  }
 
  function selectPreview(tab,slot){
-  previewSlot.value=slot??{talk:'talkBackground',passcode:'passcodeOff',menu:'menuBackground',profile:'profilePersonal'}[tab];
+  previewSlot.value=slot??{main:'mainImage',talk:'talkBackground',passcode:'passcodeOff',menu:'menuBackground',profile:'profilePersonal'}[tab];
  }
  return {init,render,selectPreview};
 }

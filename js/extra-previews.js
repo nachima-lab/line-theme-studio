@@ -1,3 +1,5 @@
+import {storeText,storeStatus} from './studio-home.js';
+import {loadDecodedImage} from './image-preview.js';
 import {setupPreviewEdits} from './preview-edit.js';
 import {outputImage} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
@@ -163,6 +165,15 @@ export function setupExtraPreviews(editors){
 
  function updateView(){
   const url=displayUrl;
+  if(panel==='main'){
+   for(const [key,value] of Object.entries(storeText(currentProject)))document.getElementById('store-'+key).textContent=value;
+   const image=document.getElementById('store-image');
+   const asset=assets.get('mainImage');
+   image.hidden=!asset?.url;
+   if(!image.hidden)image.src=asset.url;
+   else image.removeAttribute('src');
+   document.getElementById('store-status').textContent=storeStatus(asset);
+  }
   const os=previewOS();
   renderEdits(active?currentProject:null,assets,os);
   const ios26=os==='ios26';
@@ -248,6 +259,12 @@ export function setupExtraPreviews(editors){
    if(assets.get(slot)!==asset)return;
    let url;
    try{
+    if(slot==='mainImage'){
+     const decoded=await loadDecodedImage(blob);
+     const {naturalWidth:w,naturalHeight:h}=decoded.image;
+     asset.short=OUTPUT_FILES.some(item=>item.slot===slot&&w*item.height/item.width>h);
+     decoded.dispose();
+    }
     const [file]=await submissionImages(blob,[spec],settings,{preview:true,iconMode});
     if(assets.get(slot)!==asset)return;
     if(file.blob.size>PNG_LIMIT)throw new Error('1 MBの上限を超えています');
@@ -271,6 +288,7 @@ export function setupExtraPreviews(editors){
   const prefix=os==='android'?'a':'i';
   let names=[];
   if(active&&currentProject){
+   if(panel==='main')names=['store_thumbnail.png'];
    if(panel==='talk')names=[prefix+'_22.png'];
    if(panel==='passcode')names=[prefix+'_12.png',prefix+'_13.png'];
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];

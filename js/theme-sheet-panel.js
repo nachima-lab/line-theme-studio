@@ -1,3 +1,4 @@
+import {guideLink} from './background-guide.js';
 import {backgroundFrameField} from './export-spec.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
@@ -197,6 +198,9 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
       copy.textContent=caption+'の指示文をコピー';
       copy.addEventListener('click',()=>copyText(prompts[id]));
       section.append(copy);
+      const guide=document.createElement('a');
+      guideLink(guide,id,project?.production.design?.parts[id]?.placement);
+      if(!guide.hidden)section.append(guide);
      }
      const upload=document.createElement('label'),file=document.createElement('input');
      file.type='file';file.accept=IMAGE_ACCEPT;
@@ -317,5 +321,5 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   finally{setWorking(false);}
   onDraftChange(baseProject()?.id);
  }
- return {init,preview,adjust,render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
+ return {init,preview,adjust,draftId:()=>draft?.id,hasContent:id=>hasDraftContent()&&(!id||draft.id===id),render:listProjects,hasPendingWork:()=>working||pendingDraftSaves>0};
 }

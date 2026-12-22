@@ -72,8 +72,8 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
    const bounds=await drawCropPreview(cropImage.getContext('2d'),source.blob,file,project.exportSettings,()=>request===previewRequest);
    if(request!==previewRequest)return;
    position.max=bounds.maxY;position.value=bounds.y;
-   position.disabled=false;cropImage.hidden=false;
-   cropMessage.textContent='原画の上から '+bounds.y+' px';
+   position.disabled=bounds.maxY===0;cropImage.hidden=false;
+   cropMessage.textContent=bounds.reduced?'高さが足りないため上下の背景を補いました。':'原画の上から '+bounds.y+' px';
   }catch(error){
    if(request===previewRequest)cropMessage.textContent=error.message;
   }
