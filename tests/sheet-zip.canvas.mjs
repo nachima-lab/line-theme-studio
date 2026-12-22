@@ -84,3 +84,107 @@ for(const file of files.filter(file=>file.name.includes('thumbnail'))){
 const zip=await writeZip(files.map(({name,blob})=>({name,data:blob})));
 assert.ok(zip.size>0);
 console.log(files.length,'PNGs, ZIP bytes',zip.size);
+
+// Exercise the entire import including PNG encoding, not just the ownership mask.
+const {sheetWarning}=await import('../js/sheet-artwork.js');
+const {importProfile}=await import('../js/theme-sheet.js');
+function fixture(side,paint){
+ const canvas=createCanvas(side,side),ctx=canvas.getContext('2d');
+ ctx.fillStyle='#fff';
+ ctx.fillRect(0,0,side,side);
+ ctx.fillStyle='#184773';
+ paint(ctx);
+ return new File([canvas.toBuffer('image/png')],'art.png',{type:'image/png'});
+}
+async function measure(item){
+ const image=await loadImage(Buffer.from(await item.blob.arrayBuffer()));
+ const side=image.width,ctx=createCanvas(side,side).getContext('2d');
+ ctx.drawImage(image,0,0);
+ const {data}=ctx.getImageData(0,0,side,side);
+ let left=side,right=-1,top=side,bottom=-1;
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  if(data[(y*side+x)*4+3]<128)continue;
+  left=Math.min(left,x);right=Math.max(right,x);
+  top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ assert.ok(Math.abs(left+right+1-side)<=1);
+ assert.ok(Math.abs(top+bottom+1-side)<=1);
+ return {side,width:right-left+1,height:bottom-top+1,data};
+}
+const crossing=fixture(900,ctx=>{
+ ctx.fillRect(0,100,344,50);
+ for(let i=1;i<9;i++)ctx.fillRect((i%3)*300+120,Math.floor(i/3)*300+120,60,60);
+});
+for(const state of ['on','off']){
+ const entries=await themeSheetImages(state,crossing,project);
+ const large=await measure(entries[0][1]),small=await measure(entries[1][1]);
+ assert.equal(large.width,240);
+ assert.equal(small.width,60);
+ assert.equal(small.height,60);
+ assert.deepEqual([...small.data.slice((120*300+120)*4,(120*300+120)*4+4)],[24,71,115,255]);
+ assert.match(sheetWarning(entries[0][1].blob),/端が切れている/);
+ assert.equal(sheetWarning(entries[1][1].blob),undefined);
+}
+const joined=fixture(900,ctx=>{
+ ctx.fillRect(90,110,420,85);
+ for(let i=2;i<9;i++)ctx.fillRect((i%3)*300+120,Math.floor(i/3)*300+120,60,60);
+});
+const fallback=await themeSheetImages('on',joined,project);
+for(const [,item] of fallback.slice(0,2))assert.match(sheetWarning(item.blob),/くっついて/);
+await assert.rejects(themeSheetImages('on',fixture(900,()=>{}),project),/絵柄が見つかりません/);
+const pass=await themeSheetImages('details',fixture(600,ctx=>{
+ ctx.fillRect(40,90,300,60);
+ ctx.fillRect(430,90,50,100);
+ ctx.fillRect(120,420,60,60);
+ ctx.fillRect(420,420,60,60);
+}),project);
+const first=await measure(pass[0][1]),second=await measure(pass[1][1]);
+assert.equal(first.side,270);
+assert.ok(Math.abs(first.width-270*.78)<=1);
+assert.ok(Math.abs(second.height-270*.78)<=1);
+assert.ok(Math.abs(second.width/second.height-.5)<.02);
+const single=await importProfile(fixture(300,ctx=>{
+ for(let y=0;y<300;y++){
+  ctx.fillStyle='rgb('+(228+y%6)+',206,170)';
+  ctx.fillRect(0,y,300,1);
+ }
+ ctx.fillStyle='#17482f';ctx.fillRect(100,90,50,110);
+}));
+const singlePixels=(await measure(single)).data;
+assert.deepEqual([...singlePixels.slice(0,4)],[...singlePixels.slice(-4)]);
+assert.deepEqual([...singlePixels.slice(4*(100*300+100),4*(100*300+101))],[23,72,47,255]);
+const largeSheet=fixture(2048,ctx=>{
+ for(let i=0;i<9;i++)ctx.fillRect(120+(i%3)*683,120+Math.floor(i/3)*683,420,420);
+});
+const start=performance.now();
+const big=await themeSheetImages('on',largeSheet,project);
+console.log('2048x2048 ON import ms',Math.round(performance.now()-start));
+assert.equal(big.length,9);
+const derived=await themeSheetImages('on',crossing,{...project,production:{...project.production,design:{menuIconMode:'derived',offTonePercent:55}}});
+assert.equal(derived.length,18);
+assert.equal((await measure(derived[9][1])).width,240);
+assert.equal(derived[9][0],derived[0][0].replace(/-on$/,'-off'));
+
+const {defineCollection}=await import('../js/store.js');
+const {exportZip,importZip}=await import('../js/backup-zip.js');
+const {readZipDirectory,readZipEntryBytes}=await import('../js/zip.js');
+const backupProject=createProject('保存テスト');
+backupProject.images.profilePersonal=single;
+const backup=await exportZip(defineCollection([backupProject],backupProject.id),[backupProject.skinId]);
+const directory=await readZipDirectory(backup);
+const meta=JSON.parse(new TextDecoder().decode(await readZipEntryBytes(backup,directory.get('project.json'))));
+assert.equal(meta.version,5);
+for(const version of [2,3,4,5]){
+ const manifest=structuredClone(meta);
+ manifest.version=version;
+ if(version<3)delete manifest.projects[0].production;
+ if(version<4)delete manifest.projects[0].sales;
+ const legacy=version===5?backup:await writeZip([
+  {name:'project.json',data:new Blob([JSON.stringify(manifest)])},
+  {name:'images/0/profilePersonal.png',data:single.blob}
+ ]);
+ const {collection}=await importZip(legacy,[backupProject.skinId]);
+ const restored=collection.projects[0].images.profilePersonal;
+ assert.deepEqual(await restored.blob.arrayBuffer(),await single.blob.arrayBuffer());
+}
+console.log('Backup v2–v5 OK');

@@ -1,7 +1,7 @@
 import {setupPreviewEdits} from './preview-edit.js';
 import {setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
-import {applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
+import {importProfile,applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
@@ -501,8 +501,8 @@ function selectImage(slotId,fileInput){
  imageQueue=imageQueue.then(async()=>{
   if(!isCurrent())return;
   try{
-   const preview=await makeWorkingPreview(file);
-   if(isCurrent())setImage(slotId,{name:file.name,blob:file,preview},{replacement:true,imported:true});
+   const item=slotId.startsWith('profile')?await importProfile(file):{name:file.name,blob:file,preview:await makeWorkingPreview(file)};
+   if(isCurrent())setImage(slotId,item,{replacement:true,imported:true});
   }catch{
    if(isCurrent())alert('画像を読み込めませんでした。PNGまたはJPEGをお試しください。');
   }finally{

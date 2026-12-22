@@ -1,3 +1,4 @@
+import {rememberWarning} from '../js/sheet-artwork.js';
 import assert from 'node:assert/strict';
 import {createProject} from '../js/store.js';
 
@@ -143,9 +144,11 @@ const targets=await captureTargets(current.images,['passcodeOn']);
 current.images.passcodeOn=image('new');
 for(const [baseline,reason] of [[targets,'取り込み後に変更'],[undefined,'確認できない']]){
  stored={id:current.id,existing:true,items:itemsFor(['passcodeOn']),targets:baseline};
+ rememberWarning(stored.items.passcodeOn.blob,'端が切れている可能性があります');
  panel=setup();
  await panel.init([current]);
  const row=get('theme-sheet-results').children[1].children[0];
+ assert.match(row.children[1],/パスコード ON.*端が切れている可能性があります/);
  assert.equal(row.children[2].textContent,'今の画像と入れ替え');
  let message;
  globalThis.confirm=text=>{message=text;return false;};

@@ -1,3 +1,4 @@
+import {splitArtwork} from './sheet-artwork.js';
 import {detectIcon} from './icon-autoplace.js';
 import {exteriorMask} from './export-images.js';
 import {commonBlock,cellDesign,typeTemplate,modeLabel} from './bulk-parts.js';
@@ -80,28 +81,11 @@ export async function splitIconSheet(blob,state){
  let decoded;
  try{decoded=await loadDecodedImage(blob);}
  catch{decoded=await loadImageFromCopy(blob);}
- const canvas=document.createElement('canvas');
  try{
-  const {image}=decoded;
-  if(image.naturalWidth!==image.naturalHeight)throw new Error('正方形のシート画像を選んでください。');
-  const cells=sheetCells(image.naturalWidth),slots=sheetSlots(state);
-  const images=[];
-  for(const [index,{x,y,width,height}] of cells.entries()){
-   const {id,label}=slots[index];
-   canvas.width=canvas.height=Math.max(width,height);
-   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(image,x,y,width,height,0,0,width,height);
-   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-   if(!clearSheetBackground(pixels))throw new Error(label+'のセルに絵柄が見つかりません。');
-   centerSheetArtwork(pixels);
-   ctx.putImageData(pixels,0,0);
-   const png=await new Promise((resolve,reject)=>canvas.toBlob(
-    result=>result?resolve(result):reject(new Error('セルをPNGに変換できませんでした。')),'image/png'));
-   images.push([id,{name:id+'.png',blob:png,preview:await makeWorkingPreview(png)}]);
-  }
+  const {image}=decoded,size=image.naturalWidth;
+  if(size!==image.naturalHeight)throw new Error('正方形のシート画像を選んでください。');
+  const images=await splitArtwork(image,sheetCells(size),size,size,sheetSlots(state));
+  for(const [,item] of images)item.preview=await makeWorkingPreview(item.blob);
   return images;
- }finally{
-  canvas.width=canvas.height=1;
-  decoded.dispose();
- }
+ }finally{decoded.dispose();}
 }

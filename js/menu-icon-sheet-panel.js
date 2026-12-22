@@ -1,3 +1,4 @@
+import {sheetWarning} from './sheet-artwork.js';
 import {copyWithDesignCheck} from './bulk-parts.js';
 import {sheetInstructions,splitIconSheet} from './menu-icon-sheets.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
@@ -80,7 +81,7 @@ export function setupMenuIconSheetPanel(commit,openPartDesign){
      img.src=URL.createObjectURL(image.preview??image.blob);
      img.alt='';
      frame.append(img);
-     item.append(frame,labels.get(id));
+     item.append(frame,[labels.get(id),sheetWarning(image.blob)].filter(Boolean).join('　'));
      preview.append(item);
     }
     current.staged.set(state,images);

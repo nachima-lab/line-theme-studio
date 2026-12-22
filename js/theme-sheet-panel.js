@@ -1,3 +1,4 @@
+import {sheetWarning} from './sheet-artwork.js';
 import {bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
 import {setupGuideButton} from './background-guide.js';
 import {OUTPUT_FILES} from './export-spec.js';
@@ -179,7 +180,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
 
  function previewRow(id,list,project,image){
   const row=document.createElement('li'),frame=document.createElement('div'),error=document.createElement('p');
-  row.append(frame,labels.get(id));
+  row.append(frame,[labels.get(id),sheetWarning(image.blob)].filter(Boolean).join('　'));
   if(baseProject()?.images[id]){
    const replacement=document.createElement('strong');
    replacement.textContent='今の画像と入れ替え';

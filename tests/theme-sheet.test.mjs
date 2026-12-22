@@ -33,7 +33,7 @@ test('5グループの指示文に原画とメニューの設計を反映する'
  assert.match(prompts.mainImage,/右に青い花/);
  assert.match(prompts.details,/2列×2行/);
  assert.doesNotMatch(prompts.details,/右に青い花/);
- assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*プロフィール個人・グループには背景を描いて構いません/);
+ assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*プロフィール個人・グループの背景は作品の固定色から選んだ単色/);
  assert.match(prompts.details,/プロフィール個人・グループ.*小さめ.*中央.*丸い表示.*四隅.*背景だけ/);
  assert.match(prompts.talkBackground,/下部に花束/);
  assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
@@ -134,7 +134,7 @@ test('下寄りのプロフィールを下端の飾りまで円内に収める',
  for(const x of [8,92])assert.ok(Math.hypot(draw.x+x*scale-50,draw.y+95*scale-50)<50);
 });
 
-test('プロフィールの紙目を余白になじませ、外周の白帯とモチーフの反射を防ぐ',()=>{
+test('プロフィールの背景を単色にし、外周の白帯とモチーフの反射を防ぐ',()=>{
  const side=120;
  const data=new Uint8ClampedArray(side*side*4);
  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
@@ -162,7 +162,7 @@ test('プロフィールの紙目を余白になじませ、外周の白帯と�
   }
  }
  assert.equal(painted,96*98);
- assert.ok(texture.size>1);
+ assert.equal(texture.size,1);
 });
 
 test('円内に収まるモチーフは中心からずれていても再配置しない',()=>{
@@ -171,7 +171,8 @@ test('円内に収まるモチーフは中心からずれていても再配置�
   const motif=Math.hypot(x-45,y-54)<37;
   data.set(motif?[32,64,50,255]:[231,210,185,255],(y*side+x)*4);
  }
- assert.equal(profileSurface({width:side,height:side,data}),null);
+ const surface=profileSurface({width:side,height:side,data});
+ assert.deepEqual([surface.x,surface.y,surface.size],[0,0,side]);
 });
 
 test('取り込み前の全グループに最新の標準指示文がある',()=>{
