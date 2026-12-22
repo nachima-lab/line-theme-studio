@@ -12,14 +12,13 @@ export function backgroundGuide(id,placement=''){
  return {name,width:1024,height:1536,blue:[287,461,450,1075],red:[centers[name]-48,1306,97,91]};
 }
 
-export function guideLink(link,id,placement){
+export function setupGuideButton(button,id,placement){
  const guide=backgroundGuide(id,placement);
- link.hidden=!guide;
+ button.hidden=!guide;
  if(!guide)return;
- link.textContent=guide.name+'ガイド画像を保存';
- link.download=guide.name+'ガイド.png';
- link.href='#';
- link.onclick=()=>{
+ button.textContent=guide.name+'ガイド画像を保存';
+ const name=guide.name+'ガイド.png';
+ button.onclick=async()=>{
   const canvas=document.createElement('canvas');
   canvas.width=guide.width;
   canvas.height=guide.height;
@@ -31,6 +30,22 @@ export function guideLink(link,id,placement){
    ctx.strokeStyle=color;
    ctx.strokeRect(x+inset,y+inset,w-2*inset,h-2*inset);
   }
-  link.href=canvas.toDataURL('image/png');
+  const url=canvas.toDataURL('image/png');
+  if(navigator.share&&navigator.canShare&&typeof File==='function'){
+   try{
+    const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+    const files=[new File([bytes],name,{type:'image/png'})];
+    if(navigator.canShare({files})){
+     await navigator.share({files});
+     return;
+    }
+   }catch(error){
+    if(error.name==='AbortError')return;
+   }
+  }
+  const download=document.createElement('a');
+  download.href=url;
+  download.download=name;
+  download.click();
  };
 }

@@ -1,4 +1,4 @@
-import {guideLink} from './background-guide.js';
+import {setupGuideButton} from './background-guide.js';
 import {backgroundFrameField} from './export-spec.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
@@ -198,8 +198,9 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
       copy.textContent=caption+'の指示文をコピー';
       copy.addEventListener('click',()=>copyText(prompts[id]));
       section.append(copy);
-      const guide=document.createElement('a');
-      guideLink(guide,id,project?.production.design?.parts[id]?.placement);
+      const guide=document.createElement('button');
+      guide.type='button';
+      setupGuideButton(guide,id,project?.production.design?.parts[id]?.placement);
       if(!guide.hidden)section.append(guide);
      }
      const upload=document.createElement('label'),file=document.createElement('input');

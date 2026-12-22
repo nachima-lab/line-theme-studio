@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {backgroundGuide,guideLink} from '../js/background-guide.js';
+import {backgroundGuide,setupGuideButton} from '../js/background-guide.js';
 import {themePrompts,themeProject} from '../js/theme-sheet.js';
 import {recentProjects,storeText,storeStatus} from '../js/studio-home.js';
 import {CROP_FILES,cropBounds} from '../js/export-spec.js';
@@ -13,7 +13,7 @@ for(const [placement,expected,x] of [['左下','左下',362],['中央下','中�
   const raw=JSON.stringify({sheetVersion:1,workName:'喫茶',parts:{talkBackground:placement?{placement}:{composition:'淡い色'}}});
   const project=themeProject({id:'cafe',raw});
   const link={};
-  guideLink(link,'talkBackground',project.production.design.parts.talkBackground.placement);
+  setupGuideButton(link,'talkBackground',project.production.design.parts.talkBackground.placement);
   const prompt=themePrompts(project).talkBackground;
   assert.equal(link.hidden,!expected);
   if(!expected)return assert.doesNotMatch(prompt,/ガイド|赤枠|青枠/);
@@ -25,11 +25,11 @@ for(const [placement,expected,x] of [['左下','左下',362],['中央下','中�
 
 test('メニュー背景ガイドは左43%の帯を示し、他の画像には出さない',()=>{
  const link={};
- guideLink(link,'menuBackground');
+ setupGuideButton(link,'menuBackground');
  assert.equal(link.textContent,'メニュー背景ガイド画像を保存');
  assert.deepEqual(backgroundGuide('menuBackground').red,[0,262,660,157]);
  assert.match(themePrompts().menuBackground,/同じ横長.*赤枠の外には柄を描かない.*薄め.*線は最終画像から消して.*背景は全面/);
- guideLink(link,'mainImage');
+ setupGuideButton(link,'mainImage');
  assert.equal(link.hidden,true);
 });
 
@@ -82,4 +82,22 @@ test('保存順を読み戻し、サムネイルを押すとその作品と作�
  assert.equal(list.children[0].children[0].tag,'img');
  list.children[0].onclick();
  assert.deepEqual(opened,['A','sheet']);
+});
+
+test('構図・配置の詳細は初期状態で閉じ、コピーとガイドは外に並べる',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/<div id="part-prompt-actions">[^]*?id="part-copy"[^]*?<button type="button" id="part-talk-guide" hidden><\/button>\s*<\/div>\s*<details id="part-manual">\s*<summary>構図・配置の詳細<\/summary>[^]*?id="part-fields"[^]*?id="part-character-field"[^]*?id="part-save" hidden/);
+ assert.doesNotMatch(html,/ChatGPTを開く/);
+});
+
+test('手入力を保存値に戻すと変更なし。キャラクター指定なしと明示的な空選択を区別',async()=>{
+ const {manualChanged}=await import('../js/part-panel.js');
+ const saved={composition:'正面',motifs:['花'],characterIds:['b','a']};
+ assert.equal(manualChanged(undefined,undefined),false);
+ assert.equal(manualChanged({...saved,composition:'横'},saved),true);
+ assert.equal(manualChanged({...saved,motifs:['空']},saved),true);
+ assert.equal(manualChanged({...saved,characterIds:['a','b']},saved),false);
+ assert.equal(manualChanged({characterIds:[]},undefined),true);
+ assert.equal(manualChanged(undefined,saved),true);
 });

@@ -405,7 +405,9 @@ button.profile-image:disabled {cursor:default}
 #talk-padding-cancel {grid-column:1/-1}
 .talk-padding-amounts {display:grid;gap:4px}
 .talk-padding-amounts div {display:grid;grid-template-columns:2ch 1fr 5ch 1fr;gap:6px;align-items:center;text-align:center}
-#part-talk-guide {display:inline-flex;align-items:center}
+#part-prompt-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-block:16px}
+#part-prompt-actions button {min-height:56px;padding:10px 6px;font-weight:bold;overflow-wrap:anywhere}
+#part-editor #part-copy,#part-editor #part-copy-on {background:#805038;color:white;font-size:1.05rem}
 
 #icon-switch,#icon-editor button,#icon-editor select,#icon-comparison button {min-height:44px;max-width:100%}
 #icon-editor {display:grid;gap:8px}

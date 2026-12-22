@@ -6,10 +6,12 @@ import {themeSheetImages} from '../js/theme-sheet.js';
 import {createProject,IMAGE_SLOTS} from '../js/store.js';
 import {generateSubmission} from '../js/submission-export.js';
 import {writeZip} from '../js/zip.js';
-import {guideLink} from '../js/background-guide.js';
+import {setupGuideButton} from '../js/background-guide.js';
 const {createCanvas,Image,ImageData,loadImage}=createRequire(import.meta.url)('@napi-rs/canvas');
 globalThis.ImageData=ImageData;
+let download;
 globalThis.document={createElement(tag){
+ if(tag==='a')return {click(){download=this;}};
  assert.equal(tag,'canvas');
  const canvas=createCanvas(1,1);
  canvas.toBlob=callback=>callback(new Blob([canvas.toBuffer('image/png')],{type:'image/png'}));
@@ -23,9 +25,26 @@ globalThis.Image=class extends Image{
 
 for(const position of ['左下','中央下','右下','メニュー']){
  const link={};
- guideLink(link,position==='メニュー'?'menuBackground':'talkBackground',position);
- link.onclick();
- const image=await loadImage(link.href);
+ setupGuideButton(link,position==='メニュー'?'menuBackground':'talkBackground',position);
+ download=null;
+ await link.onclick();
+ const image=await loadImage(download.href);
+ const expected=download;
+ download=null;
+ navigator.canShare=({files})=>files[0].type==='image/png';
+ let shared;
+ navigator.share=async({files})=>{shared=files[0];};
+ await link.onclick();
+ assert.equal(shared.name,expected.download);
+ assert.equal(Buffer.from(await shared.arrayBuffer()).toString('base64'),expected.href.split(',')[1]);
+ navigator.share=async()=>{throw new DOMException('cancel','AbortError');};
+ await link.onclick();
+ assert.equal(download,null);
+ navigator.canShare=()=>false;
+ await link.onclick();
+ assert.equal(download.href,expected.href);
+ delete navigator.canShare;
+ delete navigator.share;
  assert.deepEqual([image.width,image.height],position==='メニュー'?[1536,512]:[1024,1536]);
 }
 function source(w,h,color,points){

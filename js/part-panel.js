@@ -1,4 +1,4 @@
-import {guideLink} from './background-guide.js';
+import {setupGuideButton} from './background-guide.js';
 import {referenceSheetPromptLabel} from './production-data.js';
 import {setupIconEditor} from './icon-editor.js';
 import {setupTalkPadding} from './talk-padding-panel.js';
@@ -10,6 +10,13 @@ import {downloadCharacterSheet} from './character-download.js';
 import {partDraftKey,readPartState,writePartState} from './part-workspace-state.js';
 import {PART_FIELDS,parseMenuPairSheet,parsePartSheet,validateDesign} from './design-sheet.js';
 import {canUseReference,imagePrompt,PART_LABELS,hasPartDesign} from './image-prompt.js';
+
+export function manualChanged(values,saved){
+ return PART_FIELDS.some(key=>{
+  const value=part=>key==='characterIds'?part?.characterIds?.slice().sort():part?.[key];
+  return JSON.stringify(value(values))!==JSON.stringify(value(saved));
+ });
+}
 
 const characterSlot={id:'characterSheet',label:'キャラ表'};
 export function setupPartPanel({editingProject,commitAdjustment,slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
@@ -57,7 +64,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
  const importInput=get('import-input'),importReview=get('import-review'),importStatus=get('import-status');
  const importChanges=get('import-changes'),importApply=get('import-apply');
  const manualControls=[fields,get('character-field'),save];
- const pairControls=[copy,get('copy-on'),offReferenceField,get('switch-side'),...manualControls].map(button=>{
+ const pairControls=[offReferenceField,get('switch-side'),...manualControls].map(button=>{
   const anchor=document.createComment('ペア画面を閉じたときの操作位置');
   button.before(anchor);
   return {button,anchor};
@@ -153,7 +160,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   get('switch-side').hidden=!pair;
   if(pair){
    get('switch-side').textContent=id.endsWith('-on')?'OFFの個別設計を手編集':'ONの個別設計を手編集';
-   get('pair-manual').querySelector('summary').textContent=(id.endsWith('-on')?'ON':'OFF')+'の個別設計を手入力で編集';
+   get('pair-manual').querySelector('summary').textContent=(id.endsWith('-on')?'ON':'OFF')+'の構図・配置の詳細';
   }
   get('pair-review').hidden=!pair||!project.images[pair+'-on']||!project.production.design?.redo.includes(pair+'-on');
   if(pair){
@@ -249,6 +256,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   consult.textContent=pair?'OFF／ONセットの相談文をコピー':'構図・配置の相談文をコピー';
   copyRevision.hidden=!isWorkspace()||Boolean(pair)||!configured;
 
+  save.hidden=!session?.edited;
   save.disabled=Boolean(session?.saving||session?.conflict);
   importApply.disabled=save.disabled;
   updateWorkspace();
@@ -369,17 +377,19 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   const character=slot===characterSlot;
   const needsCharacters=character&&project.production.referencePurpose!=='style'&&!project.production.design?.characters.length;
   const pair=menuPairId(slot.id);
-  guideLink(get('talk-guide'),slot.id,saved?.placement);
+  setupGuideButton(get('talk-guide'),slot.id,saved?.placement);
   get('heading').textContent=character?referenceSheetPromptLabel(project.production):pair
    ?slot.label.replace(/ (OFF|ON)$/,'').replace('メニューアイコン ','メニューアイコン｜')+'（OFF／ON）'
    :slot.label+'を作る'+(slot.id==='menuBackground'?'（任意）':'');
-  fields.hidden=save.hidden=character;
+  fields.hidden=character;
   for(const id of ['character-field','import','back','image-section','next-action','draft-status','consultation']){
    get(id).hidden=character;
   }
   get('close').hidden=!character;
-  get('options').hidden=character;
-  get('options').open=!character&&!pair&&!hasPartDesign(saved);
+  get('manual').hidden=character||Boolean(pair);
+  get('manual').open=false;
+  copy.textContent='画像作成の指示をコピー';
+  get('copy-on').hidden=!pair;
   get('download-character').hidden=true;
   offReference.checked=false;
   reference.checked=previous?.project?.id===project.id&&pair&&menuPairId(previous.slot.id)===pair
@@ -420,8 +430,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
    manual.append(get('switch-side'),...manualControls);
    manual.open=Boolean(previous?.slot&&menuPairId(previous.slot.id)===pair&&manual.open);
    pairOptions.append(manual);
-   cards[0].card.prepend(copy);
-   cards[1].card.prepend(offReferenceField,get('copy-on'));
+   get('prompt-actions').after(offReferenceField);
   }
   get('import-apply').textContent=pair?'個別設計を保存':'この画像の設定を保存';
   get('import-notice').textContent=pair?'まだ保存されていません。変更を確認して保存してください。'
@@ -437,12 +446,11 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
    if(record.fields&&typeof record.fields==='object'){
     fillFields(project,{characterIds:Array.isArray(record.characterIds)?record.characterIds:undefined});
     for(const [key,input] of controls)input.value=typeof record.fields[key]==='string'?record.fields[key]:'';
-    session.edited=true;
+    session.edited=manualChanged(draft(),session.saved);
    }
    importInput.value=typeof record.json==='string'?record.json:'';
    get('import').open=Boolean(importInput.value);
-   get('options').open=session.edited||Boolean(importInput.value)||!hasPartDesign(saved);
-   if(pair&&session.edited)get('pair-manual').open=true;
+
   }
   if(pair)get('import').open=true;
   keepDraft();
@@ -455,7 +463,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
  }
  editor.addEventListener('input',event=>{
   if(session&&(fields.contains(event.target)||get('character-field').contains(event.target))){
-   session.edited=true;
+   session.edited=manualChanged(draft(),session.saved);
    resetImportReview();
    keepDraft();
   }
@@ -488,7 +496,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   const edited=session.edited;
   fillFields(project,edited?part:session.saved);
   for(const [key,value] of values)controls.get(key).value=value;
-  session.edited=edited;
+  session.edited=manualChanged(draft(),session.saved);
   resetImportReview();
   keepDraft();
   update();
@@ -600,7 +608,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   }
   if(!isWorkspace())return;
   session.project=project;
-  guideLink(get('talk-guide'),session.slot.id,savedPart(project,session.slot.id)?.placement);
+  setupGuideButton(get('talk-guide'),session.slot.id,savedPart(project,session.slot.id)?.placement);
   refreshSubmission();
   if(!session.saving&&!same(session.base,baseline(project,session.slot.id))){
    const hadDraft=session.edited||Boolean(importInput.value);
