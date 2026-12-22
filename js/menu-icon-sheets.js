@@ -1,8 +1,7 @@
 import {detectIcon} from './icon-autoplace.js';
 import {exteriorMask} from './export-images.js';
-import {PART_LABELS} from './image-prompt.js';
+import {commonBlock,cellDesign,typeTemplate,modeLabel} from './bulk-parts.js';
 import {loadDecodedImage,loadImageFromCopy,makeWorkingPreview} from './image-preview.js';
-import {templateValues,templateText} from './production-data.js';
 import {IMAGE_SLOTS} from './store.js';
 
 export function sheetSlots(state){
@@ -12,7 +11,7 @@ export function sheetSlots(state){
 export function sheetInstructions(project){
  const mode=project.production.design?.menuIconMode;
  const guidance=mode==='derived'
-  ?'色味落とし方式です。ONシートを1枚取り込み、登録後に既存の一括派生でOFF画像を作ります。'
+  ?modeLabel(project.production.design)+'ONシートを1枚取り込み、登録後に既存の一括派生でOFF画像を作ります。'
   :mode==='separate'
   ?'別画像方式です。ONシートとOFFシートをそれぞれ作り、対応する欄に取り込みます。'
   :'OFF／ON方式は設計に未設定です。別画像として作る場合は両方の欄を使い、色味落としで作る場合はONだけを取り込んで既存の一括派生を使います。';
@@ -23,31 +22,18 @@ export function sheetInstructions(project){
 export function sheetPrompt(project,state){
  const {production}=project;
  const {design}=production;
- const common=Object.entries(templateValues(production)).filter(([,value])=>value)
-  .map(([label,value])=>label+'：'+value);
- if(design?.motifs?.length)common.push('共通モチーフ：'+design.motifs.join('、'));
- if(design?.notes)common.push('補足・禁止事項：'+design.notes);
- const template=templateText(production,'common','');
- if(template)common.push(template);
  const cells=sheetSlots(state).map(({id,label},index)=>{
   const {stateNotes,...shared}=design?.parts[id.replace(/-on$/,'-off')]??{};
   const part=state==='on'?{...shared,...design?.parts[id]}:design?.parts[id]??{};
-  const fields=Object.entries(PART_LABELS).flatMap(([key,title])=>{
-   const value=part[key];
-   if(key==='characterIds')return value===undefined?[]:[title+'：'+
-    (value.map(id=>design?.characters?.find(character=>character.id===id))
-     .filter(Boolean).map(character=>character.name+'（'+character.description+'）').join('、')||'登場なし')];
-   return value?.length?[title+'：'+(Array.isArray(value)?value.join('、'):value)]:[];
-  });
   return (Math.floor(index/3)+1)+'行'+(index%3+1)+'列 '+label.replace('メニューアイコン ','')+
-   '\n'+(fields.join('\n')||'個別設計は未設定です。題材や状態を確定せず、必要なら確認してください。');
+   '\n'+cellDesign(part);
  });
  return [
   state==='on'?'メニューアイコンのONシートを1枚作成してください。':
    '添付したONシートを基準に、OFFシートを1枚作成してください。セルの並び順・位置・大きさを合わせ、保存済み個別設計にあるOFFの状態に差し替えてください。',
   '正方形の画像を等分した3×3グリッドにしてください。下記のセル順を固定し、各モチーフをセル中央にセルの80%ほどの大きさで収め、セルをまたがないようにしてください。背景は白一色とし、文字・罫線は描かず、画風を統一してください。絵柄に含める白は輪郭や色で背景と区別してください。通知バッジに備えて右上に重要な部分を置かず、80×56pxでも判別できる太い主線と単純な形にしてください。',
   '機能名は割り当て先です。機能名とモチーフの関連づけやOFF／ONの作り方には、作品で合意した個別設計を反映してください。',
-  ['作品：'+project.name,...common].join('\n'),
+  commonBlock(project),modeLabel(design),typeTemplate(project,'icon'),
   cells.join('\n\n')
  ].join('\n\n');
 }

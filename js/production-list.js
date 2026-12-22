@@ -21,7 +21,7 @@ export function nextImage(project,exclude){
  return first;
 }
 
-export function setupProductionList({selectTool,toggleRedo,openPart,commitMenuSheets}){
+export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPart,commitMenuSheets}){
  const cards=new Map();
  const recommendation=document.getElementById('production-recommendation');
  const jump=document.getElementById('production-recommendation-jump');
@@ -29,7 +29,7 @@ export function setupProductionList({selectTool,toggleRedo,openPart,commitMenuSh
  const previewJump=document.getElementById('preview-source-jump');
  let suggested,currentProject;
  const menuSlots=IMAGE_SLOTS.filter(slot=>menuPairId(slot.id));
- const openSheets=setupMenuIconSheetPanel(commitMenuSheets);
+ const openSheets=setupMenuIconSheetPanel(commitMenuSheets,openPartDesign);
  const sheetButton=document.getElementById('menu-icon-sheet-open');
  sheetButton.addEventListener('click',()=>openSheets(currentProject));
  const menuConsult=document.getElementById('menu-set-consult');

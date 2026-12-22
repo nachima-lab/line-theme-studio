@@ -1,3 +1,4 @@
+import {copyWithDesignCheck} from './bulk-parts.js';
 import {setupGuideButton} from './background-guide.js';
 import {referenceSheetPromptLabel} from './production-data.js';
 import {setupIconEditor} from './icon-editor.js';
@@ -19,7 +20,7 @@ export function manualChanged(values,saved){
 }
 
 const characterSlot={id:'characterSheet',label:'キャラ表'};
-export function setupPartPanel({editingProject,commitAdjustment,slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
+export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,slots,activeProject,commit,openStage,nextImage,openMenuPreview}){
  const get=id=>document.getElementById('part-'+id);
  const renderSubmission=setupPartSubmissionPreview();
  const renderIcons=setupIconEditor(commitAdjustment,{openMenuPreview,selectOutput:(slot,width)=>refreshSubmission(slot,width)});
@@ -566,10 +567,14 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   }catch(error){status.textContent=error.message;}
  }
  get('download-character').addEventListener('click',()=>downloadCharacterSheet(activeProject()?.production.characterSheet));
+ function generate(slot){
+  if(!slot)return;
+  copyWithDesignCheck(activeProject(),slot.id,()=>copyPrompt('generate',slot),openPartDesign);
+ }
  get('copy-on').addEventListener('click',()=>{
   if(!isWorkspace())return;
   const slot=slots.find(slot=>slot.id===menuPairId(session.slot.id)+'-on');
-  if(slot)copyPrompt('generate',slot);
+  generate(slot);
  });
  get('switch-side').addEventListener('click',()=>{
   if(!isWorkspace())return;
@@ -578,7 +583,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
  });
  copy.addEventListener('click',()=>{
   const pair=session&&menuPairId(session.slot.id);
-  copyPrompt('generate',pair?slots.find(slot=>slot.id===pair+'-off'):undefined);
+  generate(pair?slots.find(slot=>slot.id===pair+'-off'):session?.slot);
  });
  consult.addEventListener('click',()=>copyPrompt('consult'));
  copyRevision.addEventListener('click',()=>copyPrompt('revise'));

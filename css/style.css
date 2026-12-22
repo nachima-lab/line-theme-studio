@@ -527,3 +527,15 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 #theme-sheet-summary {scroll-margin-top:9rem;font-size:1rem}
 #theme-sheet-results strong {display:block;color:#8d3e19;font-size:.85rem}
 #theme-sheet-edits button {margin:0 6px 8px 0}
+
+#bulk-parts,#missing-design {min-width:0;overflow-wrap:anywhere}
+#bulk-parts {padding-block:12px;border-block:1px solid #ddd;margin-block:14px}
+#bulk-parts label {display:block;margin-block:10px}
+#bulk-parts textarea {display:block;box-sizing:border-box;font-size:16px}
+#bulk-parts button,#missing-design button {max-width:100%;white-space:normal;min-height:44px}
+#bulk-consult {width:100%;background:#382a21;color:white;font-weight:bold}
+#bulk-progress {padding-inline-start:1.25rem}
+#bulk-heading {scroll-margin-top:8rem}
+#missing-design {width:min(92vw,30rem);max-height:85dvh;box-sizing:border-box;overflow:auto}
+#missing-design button {width:100%;margin-top:8px}
+#missing-design::backdrop {background:#221d1a99}

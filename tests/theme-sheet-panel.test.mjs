@@ -159,3 +159,46 @@ for(const [baseline,reason] of [[targets,'取り込み後に変更'],[undefined,
  assert.equal(stored,undefined);
  assert.equal(await current.images.passcodeOn.blob.text(),'new');
 }
+
+// 保存済み作品の取り込みと、設計をシート側で仮保存している場合の両経路を通す。
+stored=undefined;
+active=createProject('一括テスト');
+const bulkInput=get('bulk-input'),bulkImport=get('bulk-import');
+let writes=0;
+panel=setupThemeSheetPanel({
+ activeProject:()=>active,onDraftChange(){},
+ async commitDesign(id,build,complete){
+  assert.equal(id,active.id);
+  active=build(active);
+  writes++;
+  panel.render([active]);
+  complete(true);
+ }
+});
+await panel.init([active]);
+bulkInput.value='{"sheetVersion":1,"parts":{"unknown":{"placement":"右"}}}';
+await bulkImport.click();
+assert.equal(writes,0);
+assert.match(get('bulk-status').textContent,/unknown/);
+bulkInput.value='{"sheetVersion":1,"parts":{"mainImage":{"placement":"右下"}}}';
+await bulkImport.click();
+assert.equal(writes,1);
+assert.equal(active.production.design.parts.mainImage.placement,'右下');
+assert.equal(get('bulk-total').textContent,'設定済み 1／25枠');
+const raw=JSON.stringify({sheetVersion:1,menuIconMode:'derived',offTonePercent:55});
+stored={id:active.id,existing:true,raw,items:itemsFor(['passcodeOn']),adjustments:{passcodeWidth:79}};
+panel=setup();
+await panel.init([active]);
+assert.equal(get('theme-sheet-groups').children[0].children.filter(child=>child.children?.[1]?.type==='file').length,1);
+bulkInput.value=JSON.stringify({sheetVersion:1,parts:{passcodeOn:{stateNotes:'開く'}}});
+await bulkImport.click();
+assert.equal(get('bulk-total').textContent,'設定済み 2／16枠');
+assert.equal(stored.partUpdates.passcodeOn.stateNotes,'開く');
+assert.equal(panel.preview().project.production.design.parts.passcodeOn.stateNotes,'開く');
+get('theme-sheet-json').value=JSON.stringify({sheetVersion:1,menuIconMode:'separate'});
+get('theme-sheet-import').click();
+await tick();
+assert.equal(get('bulk-total').textContent,'設定済み 2／25枠');
+assert.equal(stored.adjustments.passcodeWidth,79);
+assert.ok(stored.items.passcodeOn);
+assert.equal(get('theme-sheet-groups').children[0].children.filter(child=>child.children?.[1]?.type==='file').length,2);

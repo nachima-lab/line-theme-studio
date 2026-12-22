@@ -140,14 +140,22 @@ const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
 const renderDerivation=setupStateDerivation(IMAGE_SLOTS,commitDesign);
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
 const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
-const partPanel=setupPartPanel({editingProject,commitAdjustment,slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
+function openPartDesign(){
+ if(document.body.dataset.method!=='sheet')openStage.resume('sheet');
+ else if(document.body.dataset.workflowStage!=='sheet')openStage('sheet');
+ const heading=document.getElementById('bulk-heading');
+ heading.focus({preventScroll:true});
+ heading.scrollIntoView({block:'start'});
+}
+document.getElementById('design-bulk').addEventListener('click',openPartDesign);
+const partPanel=setupPartPanel({openPartDesign,editingProject,commitAdjustment,slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
  openMenuPreview(slot,os){
   selectPreviewTab('menu');
   extraPreviews.showMenuIcon(slot,os);
   productionList.selectPreview('menu',slot);
   openStage('check');
  }});
-const productionList=setupProductionList({openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
+const productionList=setupProductionList({openPartDesign,openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
 const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign,
  openMenuSheets(){
   partPanel.showList();
@@ -185,6 +193,7 @@ async function activateSheetProject(id){
 }
 
 const themeSheet=setupThemeSheetPanel({
+ commitDesign,openPartDesign,
  activateProject:activateSheetProject,
  activeProject,
  commit:registerThemeSheet,

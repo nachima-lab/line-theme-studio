@@ -1,7 +1,8 @@
+import {copyWithDesignCheck} from './bulk-parts.js';
 import {sheetInstructions,splitIconSheet} from './menu-icon-sheets.js';
 import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 
-export function setupMenuIconSheetPanel(commit){
+export function setupMenuIconSheetPanel(commit,openPartDesign){
  const dialog=document.getElementById('menu-icon-sheet-dialog');
  const guidance=dialog.querySelector('#menu-icon-sheet-mode');
  const status=dialog.querySelector('[role=status]');
@@ -38,7 +39,7 @@ export function setupMenuIconSheetPanel(commit){
   const input=section.querySelector('input'),prompt=section.querySelector('textarea');
   const feedback=section.querySelector('output'),preview=section.querySelector('ol');
   input.accept=IMAGE_ACCEPT;
-  section.querySelector('button').addEventListener('click',async()=>{
+  async function copy(){
    const current=session;
    try{
     await navigator.clipboard.writeText(prompt.value);
@@ -49,6 +50,16 @@ export function setupMenuIconSheetPanel(commit){
     prompt.select();
     feedback.textContent='選択した指示文を手動でコピーしてください。';
    }
+  }
+  section.querySelector('button').addEventListener('click',()=>{
+   if(!session||session.saving)return;
+   copyWithDesignCheck(session.project,state,copy,()=>{
+    if(session.pending.size||session.staged.size){
+     if(!confirm('この画面で選んだシートを外して、個別設計へ戻りますか？'))return;
+    }
+    close();
+    openPartDesign();
+   });
   });
   input.addEventListener('change',async()=>{
    const file=input.files[0];

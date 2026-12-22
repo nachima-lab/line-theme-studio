@@ -1,6 +1,7 @@
 import {IMAGE_SLOTS,createProject} from './store.js';
 import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
-import {imagePrompt} from './image-prompt.js';
+import {commonBlock,typeTemplate,cellDesign,mergeParts} from './bulk-parts.js';
+import {imagePrompt,submissionAdvice} from './image-prompt.js';
 import {clearSheetBackground,sheetInstructions,sheetSlots,splitIconSheet} from './menu-icon-sheets.js';
 import {exteriorMask} from './export-images.js';
 import {loadDecodedImage,loadImageFromCopy,makeWorkingPreview} from './image-preview.js';
@@ -33,11 +34,12 @@ export function applySheetAdjustments(project,adjustments){
 
 export function themeProject(draft,existing){
  const project=existing??{...createProject('新しい着せかえ'),id:draft.id};
- if(!draft.raw)return project;
+ if(!draft.raw)return draft.partUpdates?mergeParts(project,draft.partUpdates):project;
  const sheet=parseDesignSheet(draft.raw,[...slots.keys()]);
  if(!existing&&!sheet.workName)throw new Error('新規作品の設計JSONには workName（作品名）が必要です。');
  const rows=designDiff(project,sheet,IMAGE_SLOTS);
- return applyDesignDiff(project,rows,new Set(rows.map(row=>row.key)),draft.raw,[...slots.keys()]);
+ const planned=applyDesignDiff(project,rows,new Set(rows.map(row=>row.key)),draft.raw,[...slots.keys()]);
+ return draft.partUpdates?mergeParts(planned,draft.partUpdates):planned;
 }
 
 // A saved project remains editable even when the temporary sheet draft is gone.
@@ -56,7 +58,12 @@ export function themePrompts(project=createProject('新しい着せかえ')){
    '次の2列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
    '上段は左からパスコードOFF、ON。下段は左からプロフィール個人、グループ。',
    'パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）にしてください。プロフィール個人・グループには背景を描いて構いません。モチーフは小さめに中央へ描き、丸い表示で切れないよう直径65%の円内に収め、四隅と上端15%は背景だけにしてください。',
-   ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/2)+1)+'行'+(index%2+1)+'列】\n'+text(id))
+   commonBlock(project),
+   '各セルは個別の題材・構図・状態を優先し、画風と必須の固定色を統一してください。配置・サイズ・余白は提出条件を優先してください。',
+   '【上段・パスコード】メニューのOFF／ON方式とは独立した2枚。指定の状態変化が分かるようにしてください。',
+   typeTemplate(project,'passcode'),submissionAdvice(slots.get('passcodeOff')),
+   '【下段・プロフィール】',typeTemplate(project,'profile'),submissionAdvice(slots.get('profilePersonal')),
+   ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/2)+1)+'行'+(index%2+1)+'列 '+slots.get(id).label+'】\n'+cellDesign(project.production.design?.parts[id]))
   ].join('\n\n'),
   talkBackground:text('talkBackground'),
   menuBackground:'横長3:1を目安に原画を作成してください。提出用1472×150の帯は制作室で切り出します。\n\n'+text('menuBackground')

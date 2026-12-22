@@ -31,7 +31,7 @@ const smallImageAdvice={
  profile:'個人・グループとも正方形の原画にしてください。提出は240×240px／247×247pxです。円形でも顔や特徴が残るよう中央に寄せ、正方形で表示されたときのために四隅まで背景を描いてください。'
 };
 
-function submissionAdvice(slot,part){
+export function submissionAdvice(slot,part){
  const guide=backgroundGuide(slot.id,part?.placement);
  const finish='赤枠と青枠の線は最終画像から消してください。ガイド画像の白い背景に引っ張られず、背景は全面に描いてください。';
  if(slot.id==='menuBackground')return '添付したガイド画像と同じ横長キャンバス（1536×512）で描いてください。青枠は提出用1472×150の帯の目安です。柄は赤枠の中に完全に収め、赤枠の外には柄を描かないでください。ラベルが読めるよう柄は薄めにしてください。'+finish;

@@ -1,14 +1,15 @@
+import {bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
 import {setupGuideButton} from './background-guide.js';
 import {OUTPUT_FILES} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 import {captureTargets,confirmReplacement,reviewGroups,reviewText,sheetOnly} from './sheet-review.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
-import {IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
+import {createProject,IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
-export function setupThemeSheetPanel({commit,checkProject,activateProject,activeProject,onDraftChange}){
+export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const checkApply=get('check-apply'),checkStatus=get('check-status');
@@ -30,9 +31,12 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   return saveQueue;
  }
 
+ const bulk=id=>document.getElementById('bulk-'+id);
+ const bulkInput=bulk('input'),bulkStatus=bulk('status');
+ let bulkProjectId;
  const cancelNote=get('cancel-note');
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
- const hasDraftContent=()=>Boolean(draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
+ const hasDraftContent=()=>Boolean(draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
  const targetGuidance=()=>baseProject()
   ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
@@ -76,20 +80,52 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   fallback.hidden=true;
  }
 
- async function copyText(text,next){
+ async function copyText(text,next,feedback=status){
   next?.();
   fallback.hidden=true;
   try{
    await navigator.clipboard.writeText(text);
-   status.textContent='指示文をコピーしました。';
+   feedback.textContent='指示文をコピーしました。';
   }catch{
+   feedback.after(fallback);
    fallback.value=text;
    fallback.hidden=false;
    fallback.focus();
    fallback.select();
-   status.textContent='選択した指示文を手動でコピーしてください。';
+   feedback.textContent='選択した指示文を手動でコピーしてください。';
   }
  }
+
+ bulk('consult').addEventListener('click',async()=>{
+  if(!ready||working||targetConflict())return;
+  await copyText(bulkPrompt(registrationTarget??createProject('新しい着せかえ')),null,bulkStatus);
+ });
+ bulk('import').addEventListener('click',async()=>{
+  if(!ready||working||targetConflict())return;
+  try{
+   const project=planned()??createProject('新しい着せかえ');
+   const changes=readParts(bulkInput.value,project);
+   const count=Object.keys(changes).length;
+   setWorking(true);
+   if(draft?.existing&&!draft.raw&&!draft.partUpdates){
+    await commitDesign(project.id,current=>mergeParts(current,changes),(ok,error)=>{
+     if(!ok)throw error??new Error('保存が終わってからもう一度取り込んでください。');
+    });
+    bulkStatus.textContent=count+'枠の個別設計を作品に保存しました。';
+   }else{
+    const previous=draft;
+    const partUpdates={...draft?.partUpdates};
+    for(const [id,patch] of Object.entries(changes))partUpdates[id]={...partUpdates[id],...patch};
+    draft={...draft,id:project.id,partUpdates};
+    try{await save();}
+    catch(error){draft=previous;throw error;}
+    renderDraft();
+    bulkStatus.textContent=count+'枠を下書きに保存しました。シート画像と一緒に作品に入ります。';
+   }
+   bulkInput.value='';
+  }catch(error){bulkStatus.textContent=error.message;}
+  finally{setWorking(false);}
+ });
 
  get('consult').addEventListener('click',()=>ready&&copyText(DESIGN_CONSULTATION+'\n\n' + SHEET_CONSULTATION,()=>{
   get('planning').open=true;
@@ -109,10 +145,17 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
    const raw=input.value.trim();
    if(!raw)throw new Error('ChatGPTの回答を貼り付けてください。');
    const next={...draft,id:draft?.id??crypto.randomUUID(),raw,input:input.value,planning:true};
-   themeProject(next,baseProject());
-   if(draft?.raw&&draft.raw!==raw&&Object.keys(draft?.items??{}).length&&
+   const proposed=themeProject(next,baseProject());
+   const previous=planned();
+   const changed=draft?.raw&&draft.raw!==raw;
+   const resetImages=changed&&previous&&(
+    previous.name!==proposed.name||['style','world','colors'].some(key=>
+     JSON.stringify(previous.production[key])!==JSON.stringify(proposed.production[key]))||
+    ['characters','motifs','notes','parts'].some(key=>
+     JSON.stringify(previous.production.design?.[key])!==JSON.stringify(proposed.production.design?.[key])));
+   if(resetImages&&Object.keys(draft?.items??{}).length&&
     !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？'))return;
-   if(draft?.raw&&draft.raw!==raw){next.items={};delete next.adjustments;}
+   if(resetImages){next.items={};delete next.adjustments;}
    draft=next;
    void save();
    renderDraft();
@@ -123,8 +166,9 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  get('cancel').addEventListener('click',cancel);
  get('check-cancel').addEventListener('click',cancel);
  function cancel(){
-  if(!hasDraftContent()||working||!confirm(description()+'\n下書きの回答とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
+  if(!hasDraftContent()||working||!confirm(description()+'\n下書きの回答・個別設計とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
   draft=undefined;
+  bulkStatus.textContent='';
   restored=false;
   checkStatus.textContent='';
   resetInput();
@@ -185,6 +229,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
  function setWorking(value){
   working=value;
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
+  for(const control of [bulk('consult'),bulk('import'),bulkInput])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
   updateRegistration();
  }
@@ -225,6 +270,12 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
   get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
   get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
 
+  if(bulkProjectId!==project?.id){
+   bulkProjectId=project?.id;
+   bulkInput.value='';
+   bulkStatus.textContent='';
+  }
+  showPartProgress(project);
   const prompts=themePrompts(project);
   const signature=JSON.stringify([project?.id,prompts]);
   if(signature!==displayedPrompts){
@@ -237,11 +288,12 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
     title.textContent=label;
     section.append(title);
     for(const [id,caption] of inputs){
+     if(id==='off'&&!prompts.off)continue;
      if(prompts[id]){
       const copy=document.createElement('button');
       copy.type='button';
       copy.textContent=caption+'の指示文をコピー';
-      copy.addEventListener('click',()=>copyText(prompts[id]));
+      copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompts[id]),openPartDesign));
       section.append(copy);
       const guide=document.createElement('button');
       guide.type='button';
@@ -323,7 +375,7 @@ export function setupThemeSheetPanel({commit,checkProject,activateProject,active
      await activateProject(project.id);
      return;
     }
-    if((draft?.raw||draft?.input||draft?.items)&&!confirm(description()+'\n現在のシート下書きを破棄して、別の作品を開きますか？'))return;
+    if((draft?.raw||draft?.partUpdates||draft?.input||draft?.items)&&!confirm(description()+'\n現在のシート下書きを破棄して、別の作品を開きますか？'))return;
     if(!await activateProject(project.id))return;
     draft={id:project.id,existing:true,planning:true};
     resetInput();void save();renderDraft();

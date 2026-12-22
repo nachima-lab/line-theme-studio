@@ -115,6 +115,7 @@
   <p id="design-edit-status" role="status"></p>
  </details>
  <a id="design-character-next" href="#character-reference" hidden>キャラ表を作る（任意）</a>
+ <button type="button" id="design-bulk">シートで全画像の個別設計へ進む</button>
  <button type="button" id="design-start-production">画像制作へ進む</button>
  <details><summary>企画の補助メニュー</summary>
  <details>
@@ -244,6 +245,19 @@
    <button id="theme-sheet-import" type="button">ChatGPTの回答を取り込む</button>
   </details>
   <p id="theme-sheet-target"></p>
+  <section id="bulk-parts" aria-labelledby="bulk-heading">
+   <h3 id="bulk-heading" tabindex="-1">個別設計</h3>
+   <p id="bulk-mode"></p>
+   <button type="button" id="bulk-consult">全画像の個別設計の相談文をコピー</button>
+   <label>個別設計JSONを貼り付け
+    <textarea id="bulk-input" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+   </label>
+   <button type="button" id="bulk-import">個別設計を取り込む</button>
+   <p id="bulk-status" role="status"></p>
+   <strong id="bulk-total"></strong>
+   <ul id="bulk-progress"></ul>
+   <details id="bulk-missing"><summary>未設定の画像を見る</summary><p id="bulk-names"></p></details>
+  </section>
   <div id="theme-sheet-groups"></div>
   <div id="theme-sheet-review">
   <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
@@ -252,7 +266,7 @@
   <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>この内容で作品に入れる</button>
   <p id="theme-sheet-register-note" role="status">下書きを読み込んでいます…</p>
   <button id="theme-sheet-cancel" type="button" hidden>取り消す</button>
-  <p id="theme-sheet-cancel-note" hidden>取り消すのは下書きの回答とまだ作品に入れていない画像です。作品とその中の画像は残ります。</p>
+  <p id="theme-sheet-cancel-note" hidden>下書きの回答・個別設計と、まだ作品に入れていない画像を取り消します。作品とその中の画像は残ります。</p>
   </div>
   <div id="theme-sheet-single"></div>
   <textarea id="theme-sheet-fallback" aria-label="手動でコピーする指示文" rows="5" readonly hidden></textarea>
@@ -437,6 +451,12 @@
 </section>
 </div>
 </div>
+<dialog id="missing-design" aria-labelledby="missing-design-title">
+ <h2 id="missing-design-title">個別設計を確認してください</h2>
+ <p></p>
+ <button type="button" data-back>個別設計へ戻る</button>
+ <button type="button" data-copy>未設定のままコピーする</button>
+</dialog>
 <dialog id="preview-adjust" aria-labelledby="preview-adjust-title">
  <h2 id="preview-adjust-title"></h2>
  <div></div>
