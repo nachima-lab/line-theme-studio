@@ -1,0 +1,36 @@
+const centers={'左下':410,'中央下':512,'右下':614};
+
+export function backgroundGuide(id,placement=''){
+ if(id==='menuBackground')return {
+  name:'メニュー背景',width:1536,height:512,blue:[0,262,1536,157],red:[0,262,660,157]
+ };
+ if(id!=='talkBackground')return;
+ placement=String(placement??'').replace(/\s/g,'');
+ if(/全面|総柄|敷き詰め|背景のみ|無地|全体に模様|繰り返し柄|モチーフ(は|を)?(なし|無し|置かない|描かない|不要)/.test(placement))return;
+ const name=placement.match(/左下|右下|中央下/)?.[0]??'中央下';
+ // 1024×1536の16%×10%を実機で確認した59%に縮小。
+ return {name,width:1024,height:1536,blue:[287,461,450,1075],red:[centers[name]-48,1306,97,91]};
+}
+
+export function guideLink(link,id,placement){
+ const guide=backgroundGuide(id,placement);
+ link.hidden=!guide;
+ if(!guide)return;
+ link.textContent=guide.name+'ガイド画像を保存';
+ link.download=guide.name+'ガイド.png';
+ link.href='#';
+ link.onclick=()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=guide.width;
+  canvas.height=guide.height;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.lineWidth=4;
+  for(const [color,[x,y,w,h],inset] of [['blue',guide.blue,2],['red',guide.red,id==='menuBackground'?6:2]]){
+   ctx.strokeStyle=color;
+   ctx.strokeRect(x+inset,y+inset,w-2*inset,h-2*inset);
+  }
+  link.href=canvas.toDataURL('image/png');
+ };
+}

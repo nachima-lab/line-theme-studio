@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createProject} from '../js/store.js';
 import {clearSheetBackground} from '../js/menu-icon-sheets.js';
-import {hasSheetWorkspace,profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,mainArtworkBounds,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
+import {hasSheetWorkspace,profileSurface,detailPlacement,menuPlacement,SHEET_CONSULTATION,detailCells,themeProject,themePrompts,THEME_GROUPS,themePreviewSlots,syncThemePreviewRows} from '../js/theme-sheet.js';
 
 test('設計JSONの取り込み時に登録先と設計を決定し、既存作品を変更しない',()=>{
  const base=createProject('過去作品');
@@ -21,17 +21,19 @@ test('設計JSONの取り込み時に登録先と設計を決定し、既存作�
  assert.equal(themeProject({id:'new',raw}).id,'new');
 });
 
-test('4往復の指示文に原画とメニューの設計を反映する',()=>{
+test('5グループの指示文に原画とメニューの設計を反映する',()=>{
  const project=themeProject({id:'new',raw:JSON.stringify({sheetVersion:1,workName:'花',menuIconMode:'separate',
   parts:{mainImage:{composition:'右に青い花'},'menu-talk-on':{motifs:['リボン']},
    talkBackground:{composition:'下部に花束'}}})});
  const prompts=themePrompts(project);
- assert.equal(THEME_GROUPS.length,4);
- assert.equal(Object.keys(prompts).length,5);
+ assert.equal(THEME_GROUPS.length,5);
+ assert.equal(Object.keys(prompts).length,6);
  assert.match(prompts.on,/リボン/);
  assert.match(prompts.off,/添付したONシート/);
- assert.match(prompts.details,/3列×2行[\s\S]*右下は白一色[\s\S]*右に青い花/);
- assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*メイン画像とプロフィール個人・グループには背景を描いて構いません/);
+ assert.match(prompts.mainImage,/右に青い花/);
+ assert.match(prompts.details,/2列×2行/);
+ assert.doesNotMatch(prompts.details,/右に青い花/);
+ assert.match(prompts.details,/パスコードOFF／ONの2マスだけ背景を純白.*プロフィール個人・グループには背景を描いて構いません/);
  assert.match(prompts.details,/プロフィール個人・グループ.*小さめ.*中央.*丸い表示.*四隅.*背景だけ/);
  assert.match(prompts.talkBackground,/下部に花束/);
  assert.match(prompts.menuBackground,/3:1[\s\S]*1472×150/);
@@ -39,22 +41,13 @@ test('4往復の指示文に原画とメニューの設計を反映する',()=>{
  assert.equal(themePrompts(project).off,undefined);
 });
 
-test('3列×2行の右下を除いて画像枠を割り当てる',()=>{
+test('2列×2行をパスコードとプロフィールに割り当てる',()=>{
  const cells=detailCells(13,9);
  assert.deepEqual(cells.map(({id,x,y,width,height})=>[id,x,y,width,height]),[
-  ['mainImage',0,0,4,5],['passcodeOff',4,0,5,5],['passcodeOn',9,0,4,5],
-  ['profilePersonal',0,5,4,4],['profileGroup',4,5,5,4]
+  ['passcodeOff',0,0,7,5],['passcodeOn',7,0,6,5],
+  ['profilePersonal',0,5,7,4],['profileGroup',7,5,6,4]
  ]);
- assert.throws(()=>detailCells(2,9),/3列×2行/);
-});
-
-test('メイン画像の外周の白余白を除き、絵柄内の白を含む縦長範囲を選ぶ',()=>{
- const width=9,height=9,data=new Uint8ClampedArray(width*height*4).fill(255);
- assert.throws(()=>mainArtworkBounds({width,height,data}),/メイン画像/);
- for(let y=1;y<8;y++)for(let x=2;x<7;x++){
-  if(x===2||x===6||y===1||y===7)data.set([30,44,150,255],(y*width+x)*4);
- }
- assert.deepEqual(mainArtworkBounds({width,height,data}),{x:2,y:1,width:5,height:7});
+ assert.throws(()=>detailCells(1,9),/2列×2行/);
 });
 
 test('登録プレビューの対象はプロフィールと背景を含む25枠で、同じ原画の表示を維持する',()=>{
@@ -79,7 +72,7 @@ test('登録プレビューの対象はプロフィールと背景を含む25枠
 });
 
 test('下段のプロフィールは上段が10%はみ出しても混ざらない',()=>{
- const profiles=detailCells(1500,1000).slice(3);
+ const profiles=detailCells(1000,1000).slice(2);
  for(const cell of profiles){
   assert.ok(cell.y>550);
   assert.equal(cell.width,cell.height);

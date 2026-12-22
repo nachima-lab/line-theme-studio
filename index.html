@@ -3,9 +3,16 @@
 <body><header class="app-header"><div><h1>LINE着せかえ制作室</h1></div><div class="app-update"><small id="app-update-status" role="status" hidden></small><button type="button" id="app-update-button" hidden>新しい版があります</button></div></header>
 <main>
 <section id="method-picker" aria-labelledby="method-heading">
- <h2 id="method-heading">作り方を選ぶ</h2>
+ <h2 id="method-heading">新しい作品を作る</h2>
+ <div class="new-methods">
  <button type="button" id="start-sheet" disabled>シートでまとめて作る</button>
  <button type="button" id="start-single" disabled>1枚ずつ作る</button>
+ </div>
+ <section class="recent-works">
+  <h2>続きから作る</h2>
+  <div id="recent-projects"></div>
+  <button id="more-projects" type="button" hidden>作品一覧・管理</button>
+ </section>
 </section>
   <p id="save-status" class="save-status" role="status">保存状態を確認中…</p>
  <p id="load-error" class="error" role="alert" hidden></p>
@@ -264,9 +271,18 @@
   <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected="true">トーク</button>
   <button type="button" role="tab" id="tab-passcode" aria-controls="panel-passcode" aria-selected="false" tabindex="-1">パスコード</button>
   <button type="button" role="tab" id="tab-menu" aria-controls="panel-menu" aria-selected="false" tabindex="-1">ホーム</button>
+  <button type="button" role="tab" id="tab-main" aria-controls="panel-main" aria-selected="false" tabindex="-1">メイン</button>
   <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">プロフィール</button>
  </div>
  <div class="production-controls" id="preview-edits" hidden></div>
+ <div id="panel-main" role="tabpanel" aria-labelledby="tab-main" hidden>
+  <article class="store-card">
+   <div class="store-cover"><img id="store-image" alt="メイン画像" hidden></div>
+   <div><small id="store-creator"></small><h3 id="store-title"></h3></div>
+   <p id="store-description"></p>
+  </article>
+  <p id="store-status" role="status"></p>
+ </div>
  <div id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
   <div class="talk-view-controls" role="group" aria-label="トークの表示方法">
    <button type="button" id="talk-view-line" aria-pressed="true" aria-controls="talk-line-frame">LINE画面</button>
@@ -631,7 +647,7 @@
  </details>
  <div class="production-controls">
   <button type="button" id="part-copy">画像作成の指示をコピー</button>
-  <a id="part-talk-guide" href="./data/talkbg_guide_1024x1536.png" download hidden>配置ガイド画像を保存する</a>
+  <a id="part-talk-guide" download hidden></a>
   <a id="part-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">ChatGPTを開く</a>
   <button type="button" id="part-close">閉じる</button>
  </div>

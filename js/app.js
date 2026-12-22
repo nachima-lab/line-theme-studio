@@ -1,3 +1,4 @@
+import {setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
 import {applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
@@ -135,6 +136,30 @@ const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign
   document.querySelector('.menu-assets').open=true;
   document.getElementById('menu-icon-sheet-open').click();
  }});
+const recent=setupRecent(async (id,method)=>{
+ if(!await activateSheetProject(id))return;
+ const sheet=themeSheet.hasContent(id)||(!method&&hasSheetWorkspace(activeProject()));
+ openStage.resume(sheet?'sheet':method??'single');
+});
+document.getElementById('more-projects').onclick=()=>openStage.resume(themeSheet.hasContent()?'sheet':'single',true);
+
+async function beginWork(method){
+ if(!activeProject())return true;
+ if(method==='sheet'&&themeSheet.hasContent()){
+  if(confirm('シートに下書きがあります。新しく始める前に、下書きを開いて内容を確認しますか？')){
+   const id=themeSheet.draftId();
+   if(collection.projects.some(project=>project.id===id)&&!await activateSheetProject(id))return false;
+   openStage.resume('sheet');
+  }
+  return false;
+ }
+ const name=prompt('新しい作品名','作品 '+(collection.projects.length+1))?.trim();
+ if(!name)return false;
+ const project=createProject(name);
+ await changeCollection(()=>defineCollection([...collection.projects,project],project.id),method);
+ return activeProject()?.id===project.id;
+}
+
 async function activateSheetProject(id){
  if(collection.activeId!==id)await changeCollection(()=>defineCollection(collection.projects,id));
  return collection.activeId===id;
@@ -217,6 +242,7 @@ function queueSave(){
  saveQueue=saveQueue.then(async()=>{
   try{
    revision=await saveCollection(snapshot,revision);
+   recent.saved(snapshot);
    if(snapshot===collection){
     dirty=false;
     saveError=null;
@@ -249,21 +275,22 @@ async function runOperation(message,operation){
  }
 }
 
-async function commitCollection(next){
+async function commitCollection(next,method){
  revision=await saveCollection(next,revision);
+ if(next.projects!==collection.projects)recent.saved(next,method);
  collection=next;
  dirty=false;
  saveError=null;
  renderCollection();
 }
 
-function changeCollection(build){
+function changeCollection(build,method){
  return runOperation('作品を更新中…',async()=>{
   if(dirty){
    try{revision=await saveCollection(collection,revision);dirty=false;saveError=null;}
    catch(error){saveError=error;throw error;}
   }
-  await commitCollection(build());
+  await commitCollection(build(),method);
   return '自動保存済み';
  });
 }
@@ -544,6 +571,7 @@ function tile(skin){
  return button;
 }
 function renderCollection(){
+ recent.render(collection);
  list.replaceChildren(...collection.projects.map(project=>new Option(project.name,project.id)));
  const project=activeProject();
  list.value=project?.id??'';
@@ -592,10 +620,10 @@ async function init(){
   partPanel.init();
   productionList.init();
   renderCollection();
-  openStage.init(()=>partPanel.restore(activeProject()));
+  await themeSheet.init(collection.projects);
+  openStage.init(()=>partPanel.restore(activeProject()),beginWork);
   newButton.disabled=exportButton.disabled=chooseBackup.disabled=false;
   status('自動保存が有効です');
-  void themeSheet.init(collection.projects);
  }catch(error){
   const message=document.getElementById('load-error');
   message.hidden=false;

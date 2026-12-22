@@ -64,7 +64,7 @@
 @media(min-width:721px){.preview-section{grid-row:3 / span 2}}
 
 /* Phase 4：同じプレビュー領域で表示する画面を切り替える。 */
-.preview-tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr 1.35fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:#ebe6df}
+.preview-tabs{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr 1.5fr;gap:4px;margin:0 0 16px;padding:4px;border-radius:12px;background:#ebe6df}
 .preview-tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#4a443e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .preview-tabs button[aria-selected=true]{color:#282521;background:#fff;box-shadow:0 1px 4px #0000001a}
 .passcode-upper,.passcode-keypad{display:grid;place-content:center;color:var(--preview-ink,#282521)}
@@ -234,7 +234,7 @@ body[data-workflow-stage="prepare"] #workflow-progress{display:none}
 .profile-round {border-radius:50%}
 .preview-platform {display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .preview-platform select {min-height:44px;font:inherit}
-.preview-tabs button {padding-inline:2px;font-size:clamp(11px,3.7vw,14px)}
+.preview-tabs button {padding-inline:2px;font-size:clamp(10px,3vw,14px)}
 .profile-comparison-row {margin-inline:auto}
 .profile-comparison-row .profile-image {max-width:160px;margin-inline:auto}
 
@@ -507,3 +507,16 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 #preview-adjust label {display:block;margin-block:12px}
 #preview-adjust input,#preview-adjust button,#preview-edits button {min-height:44px;font:inherit}
 #preview-adjust::backdrop {background:#221d1a99}
+
+.new-methods,#recent-projects {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.recent-works,.store-card {border:1px solid #ded6cb;border-radius:16px;padding:16px;background:white}
+#recent-projects {grid-template-columns:repeat(3,minmax(0,1fr))}
+#recent-projects button {display:grid;align-content:start;gap:6px;padding:6px;font-size:.88rem;overflow-wrap:anywhere}
+#recent-projects :is(img,span) {width:100%;aspect-ratio:1;object-fit:contain;background:#f4f1eb;border-radius:8px}
+#recent-projects span {display:grid;place-items:center;font-size:.72rem}
+#method-picker #more-projects {width:100%;margin-top:12px;min-height:44px;font-size:1rem}
+#theme-sheet-groups a {display:inline-flex;align-items:center;min-height:44px;margin-inline:6px}
+.store-card {display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:16px;overflow-wrap:anywhere}
+.store-cover {aspect-ratio:198/278;background:#f4f1eb}
+.store-cover img {display:block;width:100%;height:auto}
+#store-description {grid-column:1/-1;white-space:pre-wrap;margin:0}

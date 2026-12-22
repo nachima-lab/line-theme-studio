@@ -131,6 +131,9 @@ export function cropBounds(width,height,file,settings){
  const frame=backgroundFrame(file,settings);
  if(frame)return backgroundCropBounds(width,height,file,frame);
  const cropHeight=width*file.height/file.width;
+ if(file.slot==='mainImage'&&cropHeight>height){
+  return {x:0,y:(height-cropHeight)/2,width,height:cropHeight,maxY:0,reduced:true};
+ }
  if(cropHeight>height)throw new Error(file.label+'の原画の高さが不足しています');
  const maxY=Math.floor(height-cropHeight);
  return {x:0,y:Math.min(adjustment(settings,file.name),maxY),width,height:cropHeight,maxY};
@@ -145,7 +148,7 @@ export const CROP_ESTIMATES=Object.freeze({
 
 export function cropLayout(slot,width,height,settings){
  const files=CROP_FILES.filter(file=>file.slot===slot).map(file=>({
-  file,bounds:width*file.height/file.width<=height
+  file,bounds:slot==='mainImage'||width*file.height/file.width<=height
    ||(backgroundFrame(file,settings)&&
       backgroundZoomLimits(width,height,file).min<=backgroundZoomLimits(width,height,file).max)
    ?cropBounds(width,height,file,settings):null

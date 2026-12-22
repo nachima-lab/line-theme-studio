@@ -9,12 +9,13 @@ import {offToneSliderValues} from './off-tone.js';
 
 export const SHEET_CONSULTATION=`着せかえシート用です。全体の設計で決まった要素をJSONに記録し、画像の生成は制作室の個別のシート指示が届いてから進めてください。
 トーク背景のモチーフの配置は必ず私と相談して決めてください。左下・中央下・右下などから、吹き出しに隠れず表示範囲に収まる候補を提案し、私の希望を必ず確認してください。
-配置が決まるまでJSONを確定せず、合意した配置名・原画内の中心位置・収める範囲を個別設計JSONの parts.talkBackground.placement に文字列で記録してください。`;
+配置が決まるまでJSONを確定せず、合意した配置名（左下・中央下・右下・模様全面など）を個別設計JSONの parts.talkBackground.placement に文字列で記録してください。`;
 
-export const DETAIL_SLOTS=['mainImage','passcodeOff','passcodeOn','profilePersonal','profileGroup'];
+export const DETAIL_SLOTS=['passcodeOff','passcodeOn','profilePersonal','profileGroup'];
 export const THEME_GROUPS=[
  {label:'メニューアイコン9組',inputs:[['on','ONシート'],['off','OFFシート']]},
- {label:'メイン・パスコード・プロフィール',inputs:[['details','3列×2行シート']]},
+ {label:'メイン画像',inputs:[['mainImage','メイン画像1枚']]},
+ {label:'パスコード・プロフィール',inputs:[['details','2列×2行シート']]},
  {label:'トーク背景',inputs:[['talkBackground','縦長の原画']]},
  {label:'メニュー背景',inputs:[['menuBackground','横長の原画']]}
 ];
@@ -50,26 +51,27 @@ export function themePrompts(project=createProject('新しい着せかえ')){
  const text=id=>imagePrompt(project,slots.get(id),{generate:true}).text;
  return {
   ...sheetInstructions(project).prompts,
+  mainImage:text('mainImage'),
   details:[
-   '次の3列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
-   '左上は縦長2:3のメイン画像をセル中央に配置し、画像の外側だけ白い余白にしてください。中央上はパスコードOFF、右上はパスコードON、左下はプロフィール個人、中央下はプロフィールグループです。右下は白一色の空欄にしてください。',
-   '絵柄を描く5マスのうち、パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）一色にしてください。背景にベージュ、影、模様、グラデーションを入れず、絵の中の白は輪郭で囲んでください。メイン画像とプロフィール個人・グループには背景を描いて構いません。プロフィール個人・グループは、モチーフを小さめにセルの中央に描いてください。下の飾りや影まで含め、丸い表示でも切れないようにセル中央の直径65%の円内に全体を収めてください。四隅と上端15%は背景だけにし、円の輪郭や枠線は描かないでください。',
-   ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/3)+1)+'行'+(index%3+1)+'列】\n'+text(id))
+   '次の2列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
+   '上段は左からパスコードOFF、ON。下段は左からプロフィール個人、グループ。',
+   'パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）にしてください。プロフィール個人・グループには背景を描いて構いません。モチーフは小さめに中央へ描き、丸い表示で切れないよう直径65%の円内に収め、四隅と上端15%は背景だけにしてください。',
+   ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/2)+1)+'行'+(index%2+1)+'列】\n'+text(id))
   ].join('\n\n'),
-  talkBackground:text('talkBackground')+'\n\nモチーフは少し薄めの色で描き、既読表示や時刻が読みやすく、吹き出しの邪魔にならないようにしてください。',
+  talkBackground:text('talkBackground'),
   menuBackground:'横長3:1を目安に原画を作成してください。提出用1472×150の帯は制作室で切り出します。\n\n'+text('menuBackground')
  };
 }
 
 export function detailCells(width,height){
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<2){
-  throw new Error('3列×2行に分割できるシート画像を選んでください。');
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<2||height<2){
+  throw new Error('2列×2行に分割できるシート画像を選んでください。');
  }
  return DETAIL_SLOTS.map((id,index)=>{
-  const col=index%3,row=Math.floor(index/3);
-  const x=Math.round(col*width/3),y=Math.round(row*height/2);
-  const cellWidth=Math.round((col+1)*width/3)-x,cellHeight=Math.round((row+1)*height/2)-y;
-  const inset=id==='mainImage'?0:Math.floor(Math.min(cellWidth,cellHeight)*.05);
+  const col=index%2,row=Math.floor(index/2);
+  const x=Math.round(col*width/2),y=Math.round(row*height/2);
+  const cellWidth=Math.round((col+1)*width/2)-x,cellHeight=Math.round((row+1)*height/2)-y;
+  const inset=Math.floor(Math.min(cellWidth,cellHeight)*.05);
   if(row===1&&inset>0){
    // Leave extra clearance at the shared seam while retaining the lower margin.
    const top=Math.floor(cellHeight*.12);
@@ -78,18 +80,6 @@ export function detailCells(width,height){
   }
   return {id,x:x+inset,y:y+inset,width:cellWidth-2*inset,height:cellHeight-2*inset};
  });
-}
-
-export function mainArtworkBounds(pixels){
- const {width,height}=pixels,white=exteriorMask(pixels,245);
- let left=width,right=-1,top=height,bottom=-1;
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  if(white[y*width+x])continue;
-  left=Math.min(left,x);right=Math.max(right,x);
-  top=Math.min(top,y);bottom=Math.max(bottom,y);
- }
- if(right<0)throw new Error('左上のセルにメイン画像が見つかりません。');
- return {x:left,y:top,width:right-left+1,height:bottom-top+1};
 }
 
 async function pngItem(canvas,id){
@@ -283,19 +273,14 @@ async function splitDetails(blob){
   const {image}=decoded,entries=[];
   for(const {id,x,y,width,height} of detailCells(image.naturalWidth,image.naturalHeight)){
    const side=Math.max(width,height);
-   canvas.width=id==='mainImage'?width:side;
-   canvas.height=id==='mainImage'?height:side;
+   canvas.width=side;
+   canvas.height=side;
    const ctx=canvas.getContext('2d',{willReadFrequently:true});
    if(!id.startsWith('passcode')){
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
    }
    ctx.drawImage(image,x,y,width,height,Math.floor((canvas.width-width)/2),Math.floor((canvas.height-height)/2),width,height);
-   if(id==='mainImage'){
-    const bounds=mainArtworkBounds(ctx.getImageData(0,0,canvas.width,canvas.height));
-    const trimmed=ctx.getImageData(bounds.x,bounds.y,bounds.width,bounds.height);
-    canvas.width=bounds.width;canvas.height=bounds.height;
-    ctx.putImageData(trimmed,0,0);
-   }else alignDetail(canvas,id.startsWith('profile'),id);
+   alignDetail(canvas,id.startsWith('profile'),id);
    entries.push([id,await pngItem(canvas,id)]);
   }
   return entries;
@@ -319,7 +304,7 @@ export async function themeSheetImages(group,file,project){
   }
   return images;
  }
- if(group==='talkBackground'){
+ if(group==='talkBackground'||group==='mainImage'){
   return [[group,{name:file.name,blob:file,preview:await makeWorkingPreview(file)}]];
  }
  if(group==='menuBackground')return [[group,await fitMenuBackground(file)]];

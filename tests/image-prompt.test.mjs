@@ -63,9 +63,9 @@ test('提出範囲は一時的な生成指示に追加し、保存済みテン�
  project.production.templates={menu:'保存済みの指示'};
  const slot=id=>IMAGE_SLOTS.find(slot=>slot.id===id);
  const menu=imagePrompt(project,slot('menuBackground'),{generate:true,part:{placement:'城を主役に'}}).text;
- for(const value of ['保存済みの指示','城を主役に','1536×512','1472×150','目安','散らす','中央主役型'])assert.ok(menu.includes(value),value);
+ for(const value of ['保存済みの指示','城を主役に','1536×512','1472×150','目安','赤枠の外には柄を描かない','薄め'])assert.ok(menu.includes(value),value);
  const talk=imagePrompt(project,slot('talkBackground'),{generate:true}).text;
- for(const value of ['1024×1536','1482×1334','1300×1300','共通して残る','縦58〜95%','縦47%','縦52%','幅12%・高さ18%','配置ガイド画像を添付した場合','LINE画面'])assert.ok(talk.includes(value),value);
+ for(const value of ['1024×1536','赤枠より大きくしない','背景は全面','青枠'])assert.ok(talk.includes(value),value);
  for(const [id,expected] of [['mainImage','非透過'],['menu-talk-off','80×56pxでも判別'],['passcodeOff','近白'],['profileGroup','四隅まで背景']]){
   assert.ok(imagePrompt(project,slot(id),{generate:true}).text.includes(expected),id);
  }
@@ -84,7 +84,7 @@ test('浦島太郎の城は保存済み設計を維持し、提出帯の中央�
  const slot=IMAGE_SLOTS.find(({id})=>id==='menuBackground');
  const {text}=imagePrompt(project,slot,{generate:true});
  assert.match(text,/ゆるかわ水彩[\s\S]*#123456|#123456[\s\S]*ゆるかわ水彩/);
- assert.match(text,/竜宮城を画面中央に大きく配置[\s\S]*上から約51〜82%[\s\S]*中央主役型では左4割ほどの中央[\s\S]*主役の全体と重要な装飾/);
+ assert.match(text,/竜宮城を画面中央に大きく配置[\s\S]*赤枠の中に完全に収め/);
  assert.match(text,/既存テンプレートでは原画の中央に配置/);
  assert.match(text,/配置・大きさ・余白.*提出用に残る構図を優先してください。.*画風、固定色、キャラクターの造形、モチーフなどの共通設計は維持してください。$/);
  assert.deepEqual(project,before);
@@ -138,10 +138,7 @@ test('トーク背景の相談だけにワンポイント配置の提案と記�
  const project=createProject('夜空');
  const talk=IMAGE_SLOTS.find(slot=>slot.id==='talkBackground');
  const prompt=imagePrompt(project,talk).text;
- for(const text of ['モチーフが未定なら先に','第一候補の理由','配置を聞き直さない','1024×1536px',
-  '左下・小物：X40%・Y88%','左下・全身：X40%・Y84%','中央下：X50%・Y88%','右下：X60%・Y88%','吹き出し回避候補はX60%・Y80%',
-  '幅16%以下・高さ10%以下','X50%・Y76%、幅24%以下','収める範囲','自由な配置','提出PNGの切り出し枠の座標とは区別',
-  '個別設計JSONを確定しない','placement 項目','再確認を繰り返さず']){
+ for(const text of ['モチーフが未定なら先に','第一候補の理由','配置を聞き直さない','左下・中央下・右下','個別設計JSONを確定しない','placement','再確認を繰り返さず']){
   assert.ok(prompt.includes(text),text);
  }
  for(const slot of IMAGE_SLOTS.filter(slot=>slot!==talk)){

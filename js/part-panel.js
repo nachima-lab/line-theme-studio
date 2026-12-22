@@ -1,3 +1,4 @@
+import {guideLink} from './background-guide.js';
 import {referenceSheetPromptLabel} from './production-data.js';
 import {setupIconEditor} from './icon-editor.js';
 import {setupTalkPadding} from './talk-padding-panel.js';
@@ -368,7 +369,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   const character=slot===characterSlot;
   const needsCharacters=character&&project.production.referencePurpose!=='style'&&!project.production.design?.characters.length;
   const pair=menuPairId(slot.id);
-  get('talk-guide').hidden=slot.id!=='talkBackground';
+  guideLink(get('talk-guide'),slot.id,saved?.placement);
   get('heading').textContent=character?referenceSheetPromptLabel(project.production):pair
    ?slot.label.replace(/ (OFF|ON)$/,'').replace('メニューアイコン ','メニューアイコン｜')+'（OFF／ON）'
    :slot.label+'を作る'+(slot.id==='menuBackground'?'（任意）':'');
@@ -599,6 +600,7 @@ export function setupPartPanel({editingProject,commitAdjustment,slots,activeProj
   }
   if(!isWorkspace())return;
   session.project=project;
+  guideLink(get('talk-guide'),session.slot.id,savedPart(project,session.slot.id)?.placement);
   refreshSubmission();
   if(!session.saving&&!same(session.base,baseline(project,session.slot.id))){
    const hadDraft=session.edited||Boolean(importInput.value);

@@ -1,5 +1,5 @@
 import {MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
-import {talkDisplayLayout,talkSafeAreaText} from './talk-display.js';
+import {backgroundGuide} from './background-guide.js';
 import {CROP_ESTIMATES,cropLayout} from './export-spec.js';
 import {TEMPLATES,templateText,templateValues} from './production-data.js';
 
@@ -31,28 +31,25 @@ const smallImageAdvice={
  profile:'個人・グループとも正方形の原画にしてください。提出は240×240px／247×247pxです。円形でも顔や特徴が残るよう中央に寄せ、正方形で表示されたときのために四隅まで背景を描いてください。'
 };
 
-function submissionAdvice(slot){
+function submissionAdvice(slot,part){
+ const guide=backgroundGuide(slot.id,part?.placement);
+ const finish='赤枠と青枠の線は最終画像から消してください。ガイド画像の白い背景に引っ張られず、背景は全面に描いてください。';
+ if(slot.id==='menuBackground')return '添付したガイド画像と同じ横長キャンバス（1536×512）で描いてください。青枠は提出用1472×150の帯の目安です。柄は赤枠の中に完全に収め、赤枠の外には柄を描かないでください。ラベルが読めるよう柄は薄めにしてください。'+finish;
+ if(slot.id==='talkBackground'){
+  const tone='少し薄めの色で描き、既読表示や時刻が読みやすく、吹き出しの邪魔にならないようにしてください。';
+  if(!guide)return '縦長1024×1536の全面に背景を描いてください。'+tone;
+  return '添付した'+guide.name+'のガイド画像と同じ縦長キャンバス（1024×1536）で描いてください。青枠は画面に出る範囲の目安です。モチーフは赤枠の中に完全に収め、赤枠より大きくしないでください。'+finish+tone;
+ }
  const estimate=CROP_ESTIMATES[slot.id];
  if(!estimate)return smallImageAdvice[templateForSlot(slot.id)];
  const [width,height]=estimate;
  const {files,common}=cropLayout(slot.id,width,height);
  const percent=value=>Math.round(value/height*100);
  const regions=files.map(({file,bounds})=>file.label+' '+file.width+'×'+file.height+'px（上から約'+percent(bounds.y)+'〜'+percent(bounds.y+bounds.height)+'%）');
- const guidance={
-  menuBackground:'散らし型の標準例は、提出帯の左4割ほどに作品のモチーフを小さく横に散らす構図です。中央主役型では左4割ほどの中央に主役を配置します。主役の全体と重要な装飾を、余白込みでこの範囲に収めてください。右側は背景の続きとして描き、帯の上下は切れてよい背景にし、左右端は繰り返しても自然につながるようにしてください。',
-  talkBackground:slot.id==='talkBackground'?
-   '提出PNGの範囲とLINE画面の表示範囲は異なります。'+
-   talkSafeAreaText(talkDisplayLayout(width,height).visible,width,height)+
-   '標準条件で全OSに共通する縦58〜95%より上は、iOS 26未満の参考モデルでは表示されません。Androidは原画の縦47%付近から、iOS 26以上は縦52%付近から表示範囲に入る目安です。'+
-   '画面の中央に置きたいものは原画の縦76%付近に置いてください。「左下」「右下」は原画の隅ではなくLINEで見える範囲の左下・右下を指します。'+
-   '重要なモチーフは共通表示範囲の内側に余白を取って収めてください。小物は原画幅16%・高さ10%以下、全身キャラクターは幅12%・高さ18%以下が目安です。'+
-   '個別設計の配置名・中心座標・収める範囲・サイズ目安を反映し、全体が収まるよう調整してください。'+
-   '配置ガイド画像を添付した場合は、緑の範囲内に重要なモチーフを収め、ガイド線と文字は描かないでください。':'',
-  mainImage:'3種類すべてに残る範囲に顔や題材を置いてください。背景は非透過にし、上下端は少し切れても成立する構図にしてください。'
- };
+
  return '原画を'+width+'×'+height+'pxで作り、初期設定で加工する場合の目安です。生成寸法は固定ではなく、実際の範囲は登録画像と調整値で変わります。提出寸法と原画に残る範囲は'+regions.join('、')+'です。'+
   (files.length>1?'共通して残る範囲は上から約'+percent(common.y)+'〜'+percent(common.y+common.height)+'%です。':'')+
-  guidance[slot.id];
+  '3種類すべてに残る範囲に顔や題材を置いてください。背景は非透過にし、上下端は少し切れても成立する構図にしてください。';
 }
 
 export function canUseReference(production,slotId,part){
@@ -150,6 +147,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
      }
      return [];
     }
+    if(generate&&key==='placement'&&slot.id==='talkBackground'&&backgroundGuide(slot.id,part.placement)&&/[%％]/.test(part.placement))return [];
     const value=key==='motifs'?quoteMotifs(part.motifs):part[key];
     return value?.trim()?[label+'：'+value]:[];
    });
@@ -157,7 +155,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
   }
  }
  if(!consultation){
-  const advice=submissionAdvice(slot);
+  const advice=submissionAdvice(slot,part);
   if(type==='icon'&&project.iconMode!=='box')texts.push('この作品の提出PNGは制作室の従来方式で加工します。加工用の正方形の原画を使い、重要な絵柄を中央の円内に収めてください。');
   if(type==='icon')texts.push('背景は透過にし、背景色や市松模様を画像に描き込まないでください。');
   if(type==='icon'&&slot.id.endsWith('-on')){
@@ -181,14 +179,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
    texts.push([
     '【トーク背景のワンポイント配置】',
     'モチーフが未定なら先にモチーフを相談してください。作品の世界観・背景色・モチーフ・会話の読みやすさを踏まえ、左下・中央下・右下などの配置候補と第一候補の理由を提案し、私の希望を確認してください。私がすでに配置を指定している場合や、保存済みの配置を変更しない相談では、配置を聞き直さないでください。',
-    '原画1024×1536pxの左上を起点とした中心座標とサイズの目安です。作品に合う自由な配置も提案できます。',
-    '左下・小物：X40%・Y88%、幅16%以下・高さ10%以下',
-    '左下・全身：X40%・Y84%、幅12%以下・高さ18%以下',
-    '中央下：X50%・Y88%、幅16%以下・高さ10%以下',
-    '右下：X60%・Y88%、幅16%以下・高さ10%以下（吹き出し回避候補はX60%・Y80%）',
-    '中央（船・景色の主役）：X50%・Y76%、幅24%以下・高さ10%以下',
-    'これらは原画内のモチーフ座標です。提出PNGの切り出し枠の座標とは区別してください。',
-    '配置が決まるまでは個別設計JSONを確定しないでください。新しく決まった配置は既存の placement 項目に、配置名・原画内の中心X/Y・収める範囲（横○〜○%・縦○〜○%）・サイズ目安を自由文で記録してください。配置確定後は再確認を繰り返さず、残りの個別設計の相談と通常のJSON出力手順に進んでください。'
+    '配置が決まるまでは個別設計JSONを確定しないでください。placement に左下・中央下・右下・模様全面などの配置名を記録してください。配置確定後は再確認を繰り返さず、通常のJSON出力手順に進んでください。'
    ].join('\n'));
   }
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],
