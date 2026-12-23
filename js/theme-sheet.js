@@ -1,4 +1,4 @@
-import {sheetTalkGuide} from './background-guide.js';
+import {landscape,sheetTalkGuide} from './background-guide.js';
 import {components,splitArtwork,rememberWarning,sheetWarning} from './sheet-artwork.js';
 import {IMAGE_SLOTS,createProject} from './store.js';
 import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
@@ -11,8 +11,8 @@ import {deriveStateImage} from './production-images.js';
 import {offToneSliderValues} from './off-tone.js';
 
 export const SHEET_CONSULTATION=`着せかえシート用です。全体の設計で決まった要素をJSONに記録し、画像の生成は制作室の個別のシート指示が届いてから進めてください。
-トーク背景のモチーフの配置は必ず私と相談して決めてください。左下・中央下・右下などから、吹き出しに隠れず表示範囲に収まる候補を提案し、私の希望を必ず確認してください。
-配置が決まるまでJSONを確定せず、合意した配置名（左下・中央下・右下・模様全面など）を個別設計JSONの parts.talkBackground.placement に文字列で記録してください。`;
+トーク背景のモチーフの配置は必ず私と相談して決めてください。左下・中央下・右下・全面風景型などから、吹き出しに隠れず表示範囲に収まる候補を提案し、私の希望を必ず確認してください。
+配置が決まるまでJSONを確定せず、合意した配置名（左下・中央下・右下・全面風景型・模様全面など）を個別設計JSONの parts.talkBackground.placement に文字列で記録してください。`;
 
 export const DETAIL_SLOTS=['passcodeOff','passcodeOn','profilePersonal','profileGroup'];
 export const THEME_GROUPS=[
@@ -57,8 +57,12 @@ export function sheetTalkPrompt(project=createProject('新しい着せかえ'),c
  let part=saved;
  if(guide){
   const original=saved?.placement??'';
-  const placement=/左下|中央下|右下/.test(original)&&!/[％%]/.test(original)
-   ?original.replace(/左下|中央下|右下/g,guide.name):guide.name;
+  const savedLandscape=sheetTalkGuide(original)?.name===landscape;
+  let placement=guide.name;
+  if(savedLandscape&&guide.name===landscape)placement=original;
+  else if(!savedLandscape&&guide.name!==landscape&&/左下|中央下|右下/.test(original)&&!/[％%]/.test(original)){
+   placement=original.replace(/左下|中央下|右下/g,guide.name);
+  }
   part={...saved,placement};
  }
  return imagePrompt(project,slots.get('talkBackground'),{generate:true,part,guide}).text;

@@ -541,6 +541,6 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 #missing-design::backdrop {background:#221d1a99}
 #theme-sheet-single label {display:block;margin-block:8px}
 #theme-sheet-single input {max-width:100%}
-#theme-sheet-single fieldset {display:flex;gap:6px;min-width:0;margin:10px 0;padding:8px;border:1px solid #ded5cb;border-radius:10px}
+#theme-sheet-single fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;margin:10px 0;padding:8px;border:1px solid #ded5cb;border-radius:10px}
 #theme-sheet-single fieldset button {flex:1;min-width:0}
 #theme-sheet-single button[aria-pressed=true] {background:#382a21;color:#fff;font-weight:bold}

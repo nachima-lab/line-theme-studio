@@ -24,12 +24,22 @@ globalThis.Image=class extends Image{
  removeAttribute(){}
 };
 
-for(const position of ['左下','中央下','右下','メニュー']){
+for(const position of ['左下','中央下','右下','全面風景型','メニュー']){
  const link={};
  setupGuideButton(link,position==='メニュー'?'menuBackground':'talkBackground',position);
  download=null;
  await link.onclick();
  const image=await loadImage(download.href);
+ if(position!=='メニュー'){
+  const ctx=createCanvas(1024,1536).getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixel=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data);
+  assert.deepEqual(pixel(0,0),[255,255,255,255]);
+  for(const [x,y] of [[256,717],[767,1535]])assert.deepEqual(pixel(x,y),[0,0,255,255]);
+  if(position==='全面風景型'){
+   for(const [x,y] of [[291,891],[732,1463]])assert.deepEqual(pixel(x,y),[255,0,0,255]);
+  }
+ }
  const expected=download;
  download=null;
  navigator.canShare=({files})=>files[0].type==='image/png';

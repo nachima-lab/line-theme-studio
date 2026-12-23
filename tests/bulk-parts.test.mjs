@@ -112,3 +112,7 @@ test('シート取り込みより上に個別設計を配置し、狭い幅の�
  assert.match(css,/bulk-parts,#missing-design.*overflow-wrap:anywhere/);
  assert.match(css,/missing-design.*92vw.*border-box/);
 });
+
+test('トーク背景の小物の目安と全面風景型の範囲を分ける',()=>{
+ assert.match(bulkPrompt(common()),/ワンポイント型の小物.*幅16%・高さ10%.*全面風景型.*共通表示範囲（横28〜72%・縦58〜95%）/);
+});
