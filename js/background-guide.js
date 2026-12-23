@@ -49,3 +49,14 @@ export function setupGuideButton(button,id,placement){
   download.click();
  };
 }
+
+
+export const talkPositions=Object.keys(centers);
+
+// The sheet has a placement selector. An undecorated ground can still have a focal motif.
+export function sheetTalkGuide(placement='',choice){
+ const text=String(placement??'').replace(/\s/g,'');
+ if(/模様全面|全面(に)?(模様|柄)|総柄|敷き詰め|背景のみ|全体に模様|繰り返し柄|モチーフ(は|を)?(なし|無し|置かない|描かない|不要)/.test(text))return null;
+ const position=talkPositions.includes(choice)?choice:text.match(/左下|中央下|右下/)?.[0];
+ return backgroundGuide('talkBackground',position);
+}

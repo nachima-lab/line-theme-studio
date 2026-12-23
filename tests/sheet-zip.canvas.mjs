@@ -188,3 +188,9 @@ for(const version of [2,3,4,5]){
  assert.deepEqual(await restored.blob.arrayBuffer(),await single.blob.arrayBuffer());
 }
 console.log('Backup v2–v5 OK');
+
+const [[,talkOriginal]]=await themeSheetImages('talkBackground',original,project);
+assert.equal(talkOriginal.blob,original);
+const [[,band]]=await themeSheetImages('menuBackground',short,project);
+const bandImage=await loadImage(Buffer.from(await band.blob.arrayBuffer()));
+assert.deepEqual([bandImage.width,bandImage.height],[1472,150]);

@@ -1,3 +1,4 @@
+import {sheetTalkGuide} from './background-guide.js';
 import {components,splitArtwork,rememberWarning,sheetWarning} from './sheet-artwork.js';
 import {IMAGE_SLOTS,createProject} from './store.js';
 import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
@@ -50,6 +51,19 @@ export function hasSheetWorkspace(project,linkedId){
  return Object.keys(project.images).length>0;
 }
 
+export function sheetTalkPrompt(project=createProject('新しい着せかえ'),choice){
+ const saved=project.production.design?.parts?.talkBackground;
+ const guide=sheetTalkGuide(saved?.placement,choice);
+ let part=saved;
+ if(guide){
+  const original=saved?.placement??'';
+  const placement=/左下|中央下|右下/.test(original)&&!/[％%]/.test(original)
+   ?original.replace(/左下|中央下|右下/g,guide.name):guide.name;
+  part={...saved,placement};
+ }
+ return imagePrompt(project,slots.get('talkBackground'),{generate:true,part,guide}).text;
+}
+
 export function themePrompts(project=createProject('新しい着せかえ')){
  const text=id=>imagePrompt(project,slots.get(id),{generate:true}).text;
  return {
@@ -66,7 +80,7 @@ export function themePrompts(project=createProject('新しい着せかえ')){
    '【下段・プロフィール】',typeTemplate(project,'profile'),submissionAdvice(slots.get('profilePersonal')),
    ...DETAIL_SLOTS.map((id,index)=>'【'+(Math.floor(index/2)+1)+'行'+(index%2+1)+'列 '+slots.get(id).label+'】\n'+cellDesign(project.production.design?.parts[id]))
   ].join('\n\n'),
-  talkBackground:text('talkBackground'),
+  talkBackground:sheetTalkPrompt(project),
   menuBackground:'横長3:1を目安に原画を作成してください。提出用1472×150の帯は制作室で切り出します。\n\n'+text('menuBackground')
  };
 }

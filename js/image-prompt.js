@@ -31,8 +31,7 @@ const smallImageAdvice={
  profile:'個人・グループとも正方形の原画にしてください。提出は240×240px／247×247pxです。モチーフ全体を中央の直径65%の円内に収め、四隅まで背景を作品の固定色から選んだ単色で塗ってください。紙の質感・グラデーション・柄は入れないでください。'
 };
 
-export function submissionAdvice(slot,part){
- const guide=backgroundGuide(slot.id,part?.placement);
+export function submissionAdvice(slot,part,guide=backgroundGuide(slot.id,part?.placement)){
  const finish='赤枠と青枠の線は最終画像から消してください。ガイド画像の白い背景に引っ張られず、背景は全面に描いてください。';
  if(slot.id==='menuBackground')return '添付したガイド画像と同じ横長キャンバス（1536×512）で描いてください。青枠は提出用1472×150の帯の目安です。柄は赤枠の中に完全に収め、赤枠の外には柄を描かないでください。ラベルが読めるよう柄は薄めにしてください。'+finish;
  if(slot.id==='talkBackground'){
@@ -57,7 +56,7 @@ export function canUseReference(production,slotId,part){
   &&(production.referencePurpose==='style'||part?.characterIds?.length!==0));
 }
 
-export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false,menuPair,menuSet}={}){
+export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false,menuPair,menuSet,guide}={}){
  const {production:p}=project;
  if(slot.id==='characterSheet'&&p.referencePurpose==='style'){
   const details=Object.entries(templateValues(p)).filter(([,value])=>value.trim())
@@ -155,7 +154,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
   }
  }
  if(!consultation){
-  const advice=submissionAdvice(slot,part);
+  const advice=submissionAdvice(slot,part,guide);
   if(type==='icon'&&project.iconMode!=='box')texts.push('この作品の提出PNGは制作室の従来方式で加工します。加工用の正方形の原画を使い、重要な絵柄を中央の円内に収めてください。');
   if(type==='icon')texts.push('背景は透過にし、背景色や市松模様を画像に描き込まないでください。');
   if(type==='icon'&&slot.id.endsWith('-on')){

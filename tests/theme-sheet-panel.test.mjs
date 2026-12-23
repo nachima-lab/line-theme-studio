@@ -8,8 +8,11 @@ class Element {
  append(...children){this.children.push(...children);}
  prepend(...children){this.children.unshift(...children);}
  replaceChildren(...children){this.children=children;}
- setAttribute(){}
- querySelectorAll(){return [];}
+ setAttribute(key,value){this[key]=value;}
+ querySelectorAll(selector){
+  return this.children.flatMap(child=>child instanceof Element?
+   [...(selector==='input,button'&&['file','button'].includes(child.type)?[child]:[]),...child.querySelectorAll(selector)]:[]);
+ }
  addEventListener(name,fn){this[name]=fn;}
  before(node){this.previousElementSibling=node;this.nextElementSibling=null;}
  after(node){this.nextElementSibling=node;this.previousElementSibling=null;}
@@ -63,9 +66,13 @@ panel=setup();
 await panel.init(projects);
 assert.equal(get('theme-sheet-register').disabled,true);
 assert.match(note(),/別の作品の下書き/);
+const singleControls=()=>get('theme-sheet-single').querySelectorAll('input,button');
+assert.equal(singleControls().filter(control=>control.type==='file').length,3);
+assert.ok(singleControls().every(control=>control.disabled));
 assert.equal(panel.preview(),undefined);
 active=first;
 panel.render(projects);
+assert.ok(singleControls().every(control=>!control.disabled));
 assert.equal(get('theme-sheet-register').disabled,false);
 assert.equal(panel.preview().project.id,first.id);
 active=second;
@@ -95,10 +102,11 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 for(const [ids,title,button] of [
  [icons,'メニューアイコン9組','theme-sheet-register'],
- [DETAIL_SLOTS,'2列×2行','theme-sheet-check-apply']
+ [DETAIL_SLOTS,'2列×2行','theme-sheet-check-apply'],
+ [[...icons,...DETAIL_SLOTS,'mainImage','talkBackground','menuBackground'],'計25枚','theme-sheet-register']
 ]){
  const items=itemsFor(ids);
- stored={id:second.id,existing:true,items:{...items,...itemsFor(['talkBackground','mainImage','menuBackground'])}};
+ stored={id:second.id,existing:true,items};
  let saved,returned;
  const reopen=async()=>{
   panel=setupThemeSheetPanel({
@@ -120,8 +128,15 @@ for(const [ids,title,button] of [
   assert.ok(row.children[0].children[0].src.startsWith('blob:'));
   assert.ok(row.children[1]);
  }
- const changes=ids===icons?{iconSettings:{[ids[0]]:{scale:80}}}:{passcodeWidth:60};
- await panel.adjust(second,{...second,exportSettings:{...second.exportSettings,...changes}});
+ if(items.mainImage){
+  for(const label of ['メイン画像','トーク背景','メニュー背景'])assert.ok(summary.includes(label));
+  assert.ok(rows.some(row=>row.children[1]==='メイン画像'&&row.children[2].textContent==='今の画像と入れ替え'));
+ }
+ const changes=items.mainImage?{talkFrames:{'i_22.png':{zoom:50}},menuFrames:{'i_11.png':{zoom:120}}}:ids===icons?{iconSettings:{[ids[0]]:{scale:80}}}:{passcodeWidth:60};
+ const adjusting=panel.adjust(second,{...second,exportSettings:{...second.exportSettings,...changes}});
+ assert.ok(singleControls().every(control=>control.disabled));
+ await adjusting;
+ assert.ok(singleControls().every(control=>!control.disabled));
  assert.equal(saved,undefined);
  await reopen();
  assert.equal(panel.description(),summary);
@@ -130,7 +145,7 @@ for(const [ids,title,button] of [
  await get(button).click();
  assert.equal(returned,second.id);
  assert.deepEqual(saved.exportSettings,{...second.exportSettings,...changes});
- assert.equal(saved.images.mainImage,second.images.mainImage);
+ assert.equal(saved.images.mainImage,items.mainImage??second.images.mainImage);
  for(const id of ids)assert.equal(saved.images[id],items[id]);
  assert.equal(panel.preview(),undefined);
  await tick();
@@ -139,11 +154,12 @@ for(const [ids,title,button] of [
 
 const current=createProject('最新作品');
 active=current;
-current.images.passcodeOn=image('old');
-const targets=await captureTargets(current.images,['passcodeOn']);
-current.images.passcodeOn=image('new');
+const replaced=['passcodeOn','mainImage','talkBackground','menuBackground'];
+for(const id of replaced)current.images[id]=image('old');
+const targets=await captureTargets(current.images,replaced);
+for(const id of replaced)current.images[id]=image('new');
 for(const [baseline,reason] of [[targets,'取り込み後に変更'],[undefined,'確認できない']]){
- stored={id:current.id,existing:true,items:itemsFor(['passcodeOn']),targets:baseline};
+ stored={id:current.id,existing:true,items:itemsFor(replaced),targets:baseline};
  rememberWarning(stored.items.passcodeOn.blob,'端が切れている可能性があります');
  panel=setup();
  await panel.init([current]);
@@ -154,13 +170,14 @@ for(const [baseline,reason] of [[targets,'取り込み後に変更'],[undefined,
  globalThis.confirm=text=>{message=text;return false;};
  await get('theme-sheet-register').click();
  assert.ok(message.includes(reason)&&message.includes('パスコード ON')&&message.includes(current.name));
+ for(const name of ['メイン画像','トーク背景','メニュー背景'])assert.ok(message.includes(name));
  assert.equal(commits,0);
  assert.ok(panel.preview());
  globalThis.confirm=()=>true;
  get('theme-sheet-check-cancel').click();
  await tick();
  assert.equal(stored,undefined);
- assert.equal(await current.images.passcodeOn.blob.text(),'new');
+ for(const id of replaced)assert.equal(await current.images[id].blob.text(),'new');
 }
 
 // 保存済み作品の取り込みと、設計をシート側で仮保存している場合の両経路を通す。
@@ -205,3 +222,44 @@ assert.equal(get('bulk-total').textContent,'設定済み 2／25枠');
 assert.equal(stored.adjustments.passcodeWidth,79);
 assert.ok(stored.items.passcodeOn);
 assert.equal(get('theme-sheet-groups').children[0].children.filter(child=>child.children?.[1]?.type==='file').length,2);
+
+const choices=new Map();
+globalThis.localStorage={getItem:key=>choices.get(key),setItem:(key,value)=>choices.set(key,value)};
+let copied;
+navigator.clipboard={writeText:async text=>{copied=text;}};
+stored=undefined;
+active=createProject('ガイド選択');
+const talkSection=()=>get('theme-sheet-single').children[1];
+const positions=()=>talkSection().children[2].children.slice(1);
+const openTalk=async placement=>{
+ active.production.design={parts:{talkBackground:{placement}}};
+ panel=setup();
+ await panel.init([active]);
+};
+await openTalk('全面に無地の背景、左下に花');
+assert.deepEqual(positions().map(b=>b.textContent),['左下','中央下','右下']);
+assert.equal(positions()[0]['aria-pressed'],'true');
+positions()[2].click();
+await talkSection().children[1].click();
+assert.match(copied,/配置：全面に無地の背景、右下に花/);
+assert.match(copied,/添付した右下のガイド/);
+assert.doesNotMatch(copied,/左下/);
+await openTalk('全面に無地の背景、左下に花');
+assert.equal(positions()[2]['aria-pressed'],'true');
+await openTalk('中央下に小物');
+assert.equal(positions()[1]['aria-pressed'],'true');
+await openTalk('模様全面');
+assert.equal(talkSection().children.length,3);
+await talkSection().children[1].click();
+assert.doesNotMatch(copied,/ガイド画像/);
+
+for(const placement of ['総柄','モチーフなし','モチーフを置かない']){
+ await openTalk(placement);
+ assert.equal(talkSection().children.length,3);
+ await talkSection().children[1].click();
+ assert.doesNotMatch(copied,/ガイド画像/);
+}
+await openTalk('無地');
+assert.equal(positions()[1]['aria-pressed'],'true');
+await talkSection().children[1].click();
+assert.match(copied,/添付した中央下のガイド/);

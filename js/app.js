@@ -79,6 +79,14 @@ async function commitAdjustment(id,build,complete){
 let sheetView,sheetDialog=false;
 const sheetEdits=setupPreviewEdits({
  bar:document.getElementById('theme-sheet-edits'),
+ openFrame(project,id,os,button){
+  sheetDialog=true;
+  draftPreview=project;
+  partPanel.openFrame(project,id,os,button,()=>{
+   sheetDialog=false;
+   draftPreview=undefined;
+  });
+ },
  activeProject:()=>sheetView,
  savedProject:activeProject,
  openIcons:(...args)=>partPanel.openIcons(...args),

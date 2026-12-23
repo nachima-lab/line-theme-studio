@@ -199,11 +199,12 @@ export function setupBackgroundFraming(commit){
  function leave(){
   if(session.saving)return;
   if(session.drafts.size&&!confirm('確定していない調整を破棄しますか？'))return;
-  const {opener,decoded}=session;
+  const {opener,decoded,onClose}=session;
   session=null;
   decoded?.dispose();
   source.width=source.height=preview.width=preview.height=1;
   dialog.close();
+  onClose?.();
   if(opener?.isConnected)opener.focus();
  }
  get('cancel').addEventListener('click',leave);
@@ -239,12 +240,12 @@ export function setupBackgroundFraming(commit){
   });
  });
 
- return async (project,slot,device,opener=document.activeElement)=>{
+ return async (project,slot,device,opener=document.activeElement,onClose)=>{
   const blob=outputImage(project,slot)?.blob;
   if(!blob||session)return;
   const specs=CROP_FILES.filter(spec=>spec.slot===slot);
-  const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener};
-  editing.result=document.getElementById(device?'theme-sheet-check-status':'part-frame-result');
+  const editing={id:project.id,slot,specs,blob,settings:project.exportSettings,drafts:new Map(),opener,onClose};
+  editing.result=document.getElementById(onClose?'theme-sheet-status':device?'theme-sheet-check-status':'part-frame-result');
   editing.result.textContent='';
   session=editing;
   file.replaceChildren(...specs.map(spec=>
@@ -257,7 +258,7 @@ export function setupBackgroundFraming(commit){
   save.textContent='この設定で確定';
   get('title').textContent=(slot==='menuBackground'?'メニュー背景':'トーク背景')+'の切り出し枠';
   if(device&&slot==='talkBackground')file.value=device==='android'?'a_22.png':'i_22.png';
-  get('cancel').textContent=device?'確認に戻る':'キャンセル';
+  get('cancel').textContent=onClose?'下書きの一覧に戻る':device?'確認に戻る':'キャンセル';
   os.value=device==='ios26'?'ios26':'ios';get('step').value='normal';
   get('quality').textContent='';
   get('limits').textContent='';

@@ -1,13 +1,13 @@
 import {sheetWarning} from './sheet-artwork.js';
 import {bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
-import {setupGuideButton} from './background-guide.js';
-import {OUTPUT_FILES} from './export-spec.js';
+import {setupGuideButton,sheetTalkGuide,talkPositions} from './background-guide.js';
+import {OUTPUT_FILES,backgroundFrameField} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 import {captureTargets,confirmReplacement,reviewGroups,reviewText,sheetOnly} from './sheet-review.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {DESIGN_CONSULTATION} from './design-panel.js';
 import {createProject,IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
-import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,themeSheetImages} from './theme-sheet.js';
+import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,sheetTalkPrompt,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
 export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,activeProject,onDraftChange}){
@@ -227,10 +227,45 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   }
  }
 
+ const guideKey=id=>'line-theme-studio:sheet-talk-guide:'+(id??'new');
+ function addTalkGuides(section,project,copy){
+  const placement=project?.production.design?.parts?.talkBackground?.placement??'';
+  const guide=sheetTalkGuide(placement);
+  if(!guide)return;
+  const key=guideKey(project?.id);
+  let selected=guide.name;
+  try{
+   const stored=JSON.parse(localStorage.getItem(key));
+   if(stored?.placement===placement&&talkPositions.includes(stored.position))selected=stored.position;
+  }catch{/* Storage may be unavailable in private browsing. */}
+  const group=document.createElement('fieldset'),legend=document.createElement('legend');
+  legend.textContent='ガイド画像を保存';
+  group.append(legend);
+  const buttons=talkPositions.map(position=>{
+   const button=document.createElement('button');
+   button.type='button';
+   setupGuideButton(button,'talkBackground',position);
+   button.textContent=position;
+   button.addEventListener('click',()=>{
+    selected=position;
+    update();
+    try{localStorage.setItem(key,JSON.stringify({placement,position}));}catch{/* Keep the in-page choice. */}
+   });
+   group.append(button);
+   return button;
+  });
+  function update(){
+   buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(talkPositions[index]===selected)));
+   copy.text=sheetTalkPrompt(project,selected);
+  }
+  update();
+  section.append(group);
+ }
+
  function setWorking(value){
   working=value;
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
-  for(const control of [bulk('consult'),bulk('import'),bulkInput])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
+  for(const control of [bulk('consult'),bulk('import'),bulkInput,...get('single').querySelectorAll('input,button')])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
   updateRegistration();
  }
@@ -250,8 +285,23 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    if(draft?.existing&&!baseProject())throw new Error('画像を入れる作品がありません。');
    const entries=await themeSheetImages(id,file,target);
    const targets=await captureTargets(target.images,entries.map(([slot])=>slot));
+   if(!importingDraft?.id){
+    // First import assigns the new work its permanent ID.
+    try{
+     const choice=localStorage.getItem(guideKey());
+     if(choice){
+      localStorage.setItem(guideKey(target.id),choice);
+      localStorage.removeItem(guideKey());
+     }
+    }catch{/* Optional preference only. */}
+   }
    draft={...importingDraft,id:target.id,targetName:target.name,
     targets:{...importingDraft?.targets,...targets},items:{...importingDraft?.items,...Object.fromEntries(entries)}};
+   const field=backgroundFrameField(id);
+   if(field&&draft.adjustments){
+    draft.adjustments={...draft.adjustments};
+    delete draft.adjustments[field];
+   }
    restored=false;
    status.textContent='';
    void save();
@@ -278,7 +328,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   }
   showPartProgress(project);
   const prompts=themePrompts(project);
-  const signature=JSON.stringify([project?.id,prompts]);
+  const signature=JSON.stringify([project?.id,project?.production.design?.parts?.talkBackground?.placement,prompts]);
   if(signature!==displayedPrompts){
    fields.replaceChildren();
    get('single').replaceChildren();
@@ -294,22 +344,20 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
       const copy=document.createElement('button');
       copy.type='button';
       copy.textContent=caption+'の指示文をコピー';
-      copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompts[id]),openPartDesign));
+      const prompt={text:prompts[id]};
+      copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompt.text),openPartDesign));
       section.append(copy);
-      const guide=document.createElement('button');
-      guide.type='button';
-      setupGuideButton(guide,id,project?.production.design?.parts[id]?.placement);
-      if(!guide.hidden)section.append(guide);
-     }
-     if(!isSheet){
-      const note=document.createElement('p');
-      note.textContent='この画像は制作タブで1枚ずつ追加します。';
-      section.append(note);
-      continue;
+      if(id==='talkBackground')addTalkGuides(section,project,prompt);
+      if(id==='menuBackground'){
+       const guide=document.createElement('button');
+       guide.type='button';
+       setupGuideButton(guide,id);
+       section.append(guide);
+      }
      }
      const upload=document.createElement('label'),file=document.createElement('input');
      file.type='file';file.accept=IMAGE_ACCEPT;
-     upload.append(caption+'を取り込む ',file);
+     upload.append((isSheet?caption:label)+'を取り込む ',file);
      file.addEventListener('change',()=>{const image=file.files[0];file.value='';void selectImage(id,image);});
      section.append(upload);
     }

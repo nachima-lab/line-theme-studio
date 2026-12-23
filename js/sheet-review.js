@@ -5,7 +5,8 @@ const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
 const groups=[
  {title:'メニューアイコン9組（ON）',ids:themePreviewSlots([['on']])},
  {title:'メニューアイコン9組（OFF）',ids:themePreviewSlots([['off']])},
- {title:'パスコード・プロフィール（2列×2行）',ids:DETAIL_SLOTS}
+ {title:'パスコード・プロフィール（2列×2行）',ids:DETAIL_SLOTS},
+ ...['mainImage','talkBackground','menuBackground'].map(id=>({title:labels.get(id),ids:[id]}))
 ];
 const allowed=new Set(groups.flatMap(group=>group.ids));
 
@@ -14,6 +15,7 @@ export function sheetOnly(draft){
  const items=Object.fromEntries(Object.entries(draft.items).filter(([id])=>allowed.has(id)));
  const adjustments={};
  for(const [key,value] of Object.entries(draft.adjustments??{})){
+  if(key==='talkFrames'&&items.talkBackground||key==='menuFrames'&&items.menuBackground)adjustments[key]=value;
   if(['passcodeWidth','passcodeWhite','profileWhite','iconSettings'].includes(key))adjustments[key]=value;
  }
  return {...draft,items,adjustments};
@@ -25,7 +27,7 @@ export function reviewGroups(items){
 
 export function reviewText(name,items){
  const lines=reviewGroups(items).map(({title,ids})=>
-  title+' '+ids.length+'枚　'+ids.map(id=>labels.get(id).replace('メニューアイコン ','')).join('、'));
+  title+' '+ids.length+'枚'+(title===labels.get(ids[0])?'':'　'+ids.map(id=>labels.get(id).replace('メニューアイコン ','')).join('、')));
  return lines.length?'「'+name+'」の下書き（計'+Object.keys(items).length+'枚）\n'+lines.join('\n'):'';
 }
 
