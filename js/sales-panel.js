@@ -36,6 +36,22 @@ export function salesConsultationPrompt(project,skinName){
  ].join('\n');
 }
 
+export function salesNotice(sales,skinName){
+ const missing=[];
+ for(const [lang,label] of Object.entries(SALES_LANGUAGES)){
+  const fields=sales.texts[lang];
+  if(lang!=='en'&&!Object.values(fields).some(value=>value.trim()))continue;
+  for(const [key,field] of Object.entries(SALES_FIELDS)){
+   if(!fields[key].trim())missing.push(label+field.label);
+  }
+ }
+ if(!sales.coins)missing.push('販売価格');
+ if(sales.includesJapan==null)missing.push('日本での販売');
+ if(!skinName)missing.push('カラースキン');
+ if(!sales.copyright.trim())missing.push('コピーライト');
+ return missing.length?'まだ入っていないもの：'+missing.join('、')+'。販売情報の欄で確認してください。':'販売情報は入力済みです。';
+}
+
 export function setupSalesPanel({save}){
  const section=document.getElementById('sales-section');
  const find=id=>section.querySelector('#sales-'+id);
@@ -45,8 +61,16 @@ export function setupSalesPanel({save}){
 
  for(const [key,label] of Object.entries(SALES_LANGUAGES))language.add(new Option(label,key));
 
- async function copy(value){
+ const notice=document.createElement('p');
+ notice.setAttribute('role','status');
+ async function copy(value,button){
+  button.after(notice);
+  notice.textContent=salesNotice(sales,selectedSkinName);
   fallback.hidden=true;
+  if(!value.trim()){
+   notice.textContent='この欄は空です。'+notice.textContent;
+   return;
+  }
   try{
    await navigator.clipboard.writeText(value);
    status.textContent='コピーしました。';
@@ -74,23 +98,23 @@ export function setupSalesPanel({save}){
   help.id='sales-'+key+'-help';
   const button=document.createElement('button');
   button.type='button';button.textContent=label+'をコピー';
-  button.addEventListener('click',()=>copy(input.value));
+  button.addEventListener('click',()=>copy(input.value,button));
   input.addEventListener('input',()=>{
    const lang=language.value;
    update({texts:{...sales.texts,[lang]:{...sales.texts[lang],[key]:input.value}}});
   });
   group.append(caption,input,button,help);
   fields.append(group);
-  return {key,limit,input,help,button};
+  return {key,limit,input,help};
  });
 
  function render(){
+  if(notice.isConnected)notice.textContent=salesNotice(sales,selectedSkinName);
   const lang=language.value;
-  for(const {key,limit,input,help,button} of editors){
+  for(const {key,limit,input,help} of editors){
    const value=sales.texts[lang][key];
    if(input.value!==value)input.value=value;
    const result=salesTextStatus(value,limit,lang==='en');
-   button.disabled=!value.trim();
    help.textContent='参考 '+result.count+' / '+limit+'文字'+(result.warnings.length?' · '+result.warnings.join('、'):'');
   }
   const english=Object.entries(SALES_FIELDS).filter(([key])=>!sales.texts.en[key].trim()).map(([,field])=>field.label);
@@ -102,7 +126,6 @@ export function setupSalesPanel({save}){
   const count=Array.from(sales.copyright).length;
   if(count>50)copyIssues.push('上限超過');
   find('copyright-help').textContent=count+' / 50文字'+(copyIssues.length?' · '+copyIssues.join('、'):'');
-  find('copyright-copy').disabled=!sales.copyright.trim();
   coins.value=sales.coins??'';
   japan.value=sales.includesJapan===null?'':String(sales.includesJapan);
   const selected=SALES_PRICES.find(price=>price.coins===sales.coins);
@@ -115,12 +138,12 @@ export function setupSalesPanel({save}){
   coins.add(new Option(price.coins+'コイン'+(price.outsideJapan?'（通常は日本対象外）':''),price.coins));
  }
  find('consultation-copy').addEventListener('click',()=>{
-  if(project)copy(salesConsultationPrompt(project,selectedSkinName));
+  if(project)copy(salesConsultationPrompt(project,selectedSkinName),find('consultation-copy'));
  });
  language.value='ja';
- language.addEventListener('change',()=>{status.textContent='';fallback.hidden=true;render();});
+ language.addEventListener('change',()=>{notice.remove();status.textContent='';fallback.hidden=true;render();});
  copyright.addEventListener('input',()=>update({copyright:copyright.value}));
- find('copyright-copy').addEventListener('click',()=>copy(copyright.value));
+ find('copyright-copy').addEventListener('click',()=>copy(copyright.value,find('copyright-copy')));
  coins.addEventListener('change',()=>update({coins:coins.value?Number(coins.value):null}));
  japan.addEventListener('change',()=>update({includesJapan:japan.value?japan.value==='true':null}));
 
@@ -128,6 +151,7 @@ export function setupSalesPanel({save}){
   section.hidden=!next;
   if(!next){project=null;return;}
   if(project?.id!==next.id){
+   notice.remove();
    language.value='ja';
    status.textContent='';
    fallback.hidden=true;

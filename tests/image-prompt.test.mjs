@@ -185,11 +185,10 @@ test('9種類の相談は既存18枠と保存済みの個別設計を使い、�
  }
 });
 
-test('全面風景型は風景全体と文字の読みやすさを優先する',()=>{
+test('制作の旧風景指定は中央下のガイドに対応する',()=>{
  const project=createProject('文房具店');
  const talk=IMAGE_SLOTS.find(slot=>slot.id==='talkBackground');
- assert.match(imagePrompt(project,talk).text,/全面風景型も候補/);
  const prompt=imagePrompt(project,talk,{part:{placement:'全面風景型'},generate:true}).text;
- assert.match(prompt,/共通表示範囲.*赤枠内は特に淡く.*吹き出し・既読・時刻.*線は最終画像から消してください/);
- assert.doesNotMatch(prompt,/赤枠より大きくしない/);
+ assert.match(prompt,/添付した中央下/);
+ assert.doesNotMatch(prompt,/全面風景型/);
 });

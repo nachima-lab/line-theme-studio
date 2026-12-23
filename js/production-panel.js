@@ -78,7 +78,7 @@ export function setupProductionPanel({save,setImage}){
    input.setAttribute('aria-label',(index+1)+'番目の色コード');
    input.addEventListener('change',()=>{if(!setColor(input,index))input.value=code;});
    const discard=document.createElement('button');
-   discard.type='button';discard.textContent='削除';
+   discard.className='auxiliary';discard.type='button';discard.textContent='削除';
    discard.setAttribute('aria-label',(index+1)+'番目の固定色を削除');
    discard.addEventListener('click',()=>update({colors:project.production.colors.filter((_,i)=>i!==index)}));
    row.append(swatch,input,discard);
@@ -111,7 +111,7 @@ export function setupProductionPanel({save,setImage}){
   copyButton.type='button';copyButton.textContent='コピー';
   copyButton.addEventListener('click',()=>copy(templateText(project.production,key,initial)));
   const reset=document.createElement('button');
-  reset.type='button';reset.textContent='初期文面に戻す';
+  reset.className='auxiliary';reset.type='button';reset.textContent='初期文面に戻す';
   reset.addEventListener('click',()=>{
    const overrides={...project.production.templates};
    delete overrides[key];

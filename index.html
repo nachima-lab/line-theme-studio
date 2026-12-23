@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f5f1"><title>LINE着せかえ制作室</title><link rel="stylesheet" href="./css/style.css"></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f5f1"><title>LINE着せかえ制作室</title><link rel="stylesheet" href="./css/style.css"><link rel="stylesheet" href="./css/controls.css"></head>
 <body><header class="app-header"><div><h1>LINE着せかえ制作室</h1></div><div class="app-update"><small id="app-update-status" role="status" hidden></small><button type="button" id="app-update-button" hidden>新しい版があります</button></div></header>
 <main>
 <section id="method-picker" aria-labelledby="method-heading">
@@ -43,7 +43,7 @@
  </div>
  <div class="project-controls project-actions">
   <button type="button" id="rename-project" disabled>作品名を変更</button>
-  <button type="button" id="delete-project" disabled>作品を削除</button>
+  <button type="button" id="delete-project" disabled class="auxiliary">作品を削除</button>
   <button type="button" id="project-backup-toggle" aria-expanded="false" aria-controls="project-backup">バックアップと復元</button>
  </div>
  <p id="empty-projects" hidden>作品がありません。作品を作るか、バックアップから復元できます。</p>
@@ -74,7 +74,7 @@
  <h2 id="design-heading">企画を相談する</h2>
  <p>相談文をコピーしてChatGPTに貼り付けます。企画が決まったら、回答をここに貼り付けます。</p>
  <div class="production-controls">
-  <button type="button" id="design-copy">相談文をコピー</button>
+  <button type="button" id="design-copy" class="primary">相談文をコピー</button>
  </div>
  <textarea id="design-copy-text" aria-label="手動でコピーする内容" readonly hidden></textarea>
  <h3>決まった企画を取り込む</h3>
@@ -87,8 +87,8 @@
   <ul id="design-differences"></ul>
   <details id="design-additions"><summary>追加項目の詳細</summary><ul id="design-addition-list"></ul></details>
   <p>貼り付けた回答もバックアップに含まれます。</p>
-  <button type="button" id="design-apply" disabled>選んだ変更を保存</button>
-  <button type="button" id="design-cancel">確認を取り消す</button>
+  <button type="button" id="design-apply" disabled class="primary">選んだ変更を保存</button>
+  <button type="button" id="design-cancel" class="auxiliary">確認を取り消す</button>
  </div>
  <details>
   <summary>企画の内容を確認・修正</summary>
@@ -111,12 +111,12 @@
   <label for="design-notes">補足・禁止事項</label>
   <textarea id="design-notes" rows="3" maxlength="4000"></textarea>
   <button type="button" id="design-save">キャラクターなどを保存</button>
-  <button type="button" id="design-discard-edit">編集を取り消す</button>
+  <button type="button" id="design-discard-edit" class="auxiliary">編集を取り消す</button>
   <p id="design-edit-status" role="status"></p>
  </details>
  <a id="design-character-next" href="#character-reference" hidden>キャラ表を作る（任意）</a>
  <button type="button" id="design-bulk">シートで全画像の個別設計へ進む</button>
- <button type="button" id="design-start-production">画像制作へ進む</button>
+ <button type="button" id="design-start-production" class="primary">画像制作へ進む</button>
  <details><summary>企画の補助メニュー</summary>
  <details>
   <summary>別のチャットで相談を続ける</summary>
@@ -144,7 +144,7 @@
   <button type="button" id="production-choose-character">参照シートを登録・差し替え</button>
   <input type="file" id="production-character-input" hidden>
   <button type="button" id="production-download-character" hidden>参照シートを端末に保存</button>
-  <button type="button" id="production-remove-character" hidden>参照シートを外す</button>
+  <button type="button" id="production-remove-character" hidden class="auxiliary">参照シートを外す</button>
  </details>
  <details>
   <summary>画像の指示文のひな型を調整</summary>
@@ -167,7 +167,7 @@
  </div>
  <div id="asset-slots" class="asset-groups">
   <section class="asset-group"><h3>メイン画像・背景</h3><div id="asset-surfaces" class="asset-slots">
-   <article class="asset-card" data-slot="talkBackground"><h4>トーク背景</h4><div id="background-thumbnail" class="asset-preview">画像未登録</div><div class="background-actions"><span id="background-status" role="status">背景画像：未登録</span><button id="remove-background" type="button" hidden>背景を外す</button></div><p id="background-preview-error" class="notice" role="status" hidden></p><button class="upload-button" id="choose-background" type="button">背景画像を登録</button><input type="file" id="background-input" hidden></article>
+   <article class="asset-card" data-slot="talkBackground"><h4>トーク背景</h4><div id="background-thumbnail" class="asset-preview">画像未登録</div><div class="background-actions"><span id="background-status" role="status">背景画像：未登録</span><button id="remove-background" type="button" hidden class="auxiliary">背景を外す</button></div><p id="background-preview-error" class="notice" role="status" hidden></p><button class="upload-button" id="choose-background" type="button">背景画像を登録</button><input type="file" id="background-input" hidden></article>
   </div></section>
   <section class="asset-group"><h3>パスコード</h3><div id="asset-passcode" class="asset-slots"></div></section>
   <section class="asset-group"><h3>プロフィール</h3><div id="asset-profile" class="asset-slots"></div></section>
@@ -205,7 +205,7 @@
   <button id="derive-preview" type="button">OFF画像の仕上がりを見る</button>
   <p id="derive-status" role="status"></p>
   <div id="derive-grid"></div>
-  <button id="derive-apply" type="button" hidden>選んだ画像をまとめて登録</button>
+  <button id="derive-apply" type="button" hidden class="primary">選んだ画像をまとめて登録</button>
  </details>
 </section>
 <section class="production-section" id="production-tools" hidden> <details>
@@ -228,8 +228,8 @@
   <label id="production-threshold-field" hidden>白として取り除く範囲 <input id="production-threshold" type="range" min="0" max="255" step="1" value="248"> <output id="production-threshold-value">248</output></label>
   <div class="production-controls">
    <button type="button" id="production-preview-draft" disabled>加工結果を見る</button>
-   <button type="button" id="production-adopt-draft" disabled>加工結果を反映</button>
-   <button type="button" id="production-undo" hidden>透明にする前の画像に戻す</button>
+   <button type="button" id="production-adopt-draft" disabled class="primary">加工結果を反映</button>
+   <button type="button" id="production-undo" hidden class="auxiliary">透明にする前の画像に戻す</button>
   </div>
   <p id="production-draft-status" role="status"></p>
   <img id="production-draft" alt="加工後の下書き" hidden>
@@ -238,17 +238,19 @@
 <div class="workflow-panel" id="workflow-panel-sheet" role="tabpanel" aria-labelledby="workflow-sheet" hidden>
  <section id="theme-sheet-section">
   <h2>着せかえシート</h2>
-  <button id="theme-sheet-consult" type="button">相談文をコピー</button>
+  <button id="theme-sheet-consult" type="button" class="primary">① 共通設計の相談文をコピー</button>
   <details id="theme-sheet-planning">
-   <summary>ChatGPTの回答を取り込む</summary>
+   <summary>①の回答を取り込む</summary>
    <label>ChatGPTの回答 <textarea id="theme-sheet-json" rows="5"></textarea></label>
-   <button id="theme-sheet-import" type="button">ChatGPTの回答を取り込む</button>
+   <button id="theme-sheet-import" type="button">この回答を取り込む</button>
+   <p id="theme-sheet-import-result" role="status"></p>
+   <p id="theme-sheet-import-reason" role="status"></p>
   </details>
   <p id="theme-sheet-target"></p>
   <section id="bulk-parts" aria-labelledby="bulk-heading">
    <h3 id="bulk-heading" tabindex="-1">個別設計</h3>
    <p id="bulk-mode"></p>
-   <button type="button" id="bulk-consult">全画像の個別設計の相談文をコピー</button>
+   <button type="button" id="bulk-consult" class="primary">② 全画像の個別設計の相談文をコピー</button>
    <label>個別設計JSONを貼り付け
     <textarea id="bulk-input" rows="3" spellcheck="false" autocapitalize="off"></textarea>
    </label>
@@ -263,9 +265,9 @@
   <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
   <div id="theme-sheet-results"></div>
   <div id="theme-sheet-edits" hidden></div>
-  <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled>この内容で作品に入れる</button>
+  <button id="theme-sheet-register" type="button" aria-describedby="theme-sheet-register-note" disabled class="primary">この内容で作品に入れる</button>
   <p id="theme-sheet-register-note" role="status">下書きを読み込んでいます…</p>
-  <button id="theme-sheet-cancel" type="button" hidden>取り消す</button>
+  <button id="theme-sheet-cancel" type="button" hidden class="auxiliary">取り消す</button>
   <p id="theme-sheet-cancel-note" hidden>下書きの回答・個別設計と、まだ作品に入れていない画像を取り消します。作品とその中の画像は残ります。</p>
   </div>
   <div id="theme-sheet-single"></div>
@@ -280,11 +282,12 @@
  <h2>着せかえの見た目</h2>
  <p id="sheet-preview-note" role="status" hidden></p>
  <details id="theme-sheet-check-images" hidden><summary>下書きの画像一覧</summary></details>
- <button type="button" id="theme-sheet-check-apply" hidden>この内容で作品に入れる</button>
- <button type="button" id="theme-sheet-check-cancel" hidden>下書きを消す</button>
+ <button type="button" id="theme-sheet-check-apply" hidden class="primary">この内容で作品に入れる</button>
+ <button type="button" id="theme-sheet-check-cancel" hidden class="auxiliary">下書きを消す</button>
  <p id="theme-sheet-check-status" role="status"></p>
  <p>現在の配色：<span id="selected-name"></span></p>
  <button type="button" id="palette-toggle" aria-controls="palette-picker" aria-expanded="false">配色を変更</button>
+ <p id="palette-reason" hidden></p>
  <div id="palette-picker" class="picker-section" hidden><div class="picker-title" id="picker-title"><p>全50種類。左のTは相手、右のTは自分の吹き出しと文字色です。上下の色面は配色の見本です。</p></div><label class="skin-filter-label" for="skin-filter">色のグループ</label> <select id="skin-filter"><option value="">すべての系統</option></select><div id="skin-groups" class="skin-groups"></div></div>
  <label class="preview-platform">端末 <select id="preview-platform"><option value="ios">iOS（26未満）</option><option value="ios26">iOS 26以降</option><option value="android">Android</option></select></label>
  <p id="preview-os-color-note" class="notice" hidden></p>
@@ -417,7 +420,7 @@
   <div id="export-extra-settings"></div>
   <p class="backup-help">白判定の値を下げると、外周につながる白に近い領域がより広く処理されます。</p>
  </details>
- <button id="submission-generate" type="button">提出用の画像を作成</button>
+ <button id="submission-generate" type="button" class="primary">提出用の画像を作成</button>
  <a id="submission-download" hidden>提出用ZIPをダウンロード</a>
  <p id="submission-status" role="status" aria-live="polite"></p>
  <ul id="submission-missing" aria-label="未登録の原画" hidden></ul>
@@ -451,10 +454,18 @@
 </section>
 </div>
 </div>
+<dialog id="theme-sheet-answer" aria-labelledby="answer-title">
+ <form method="dialog">
+  <h2 id="answer-title">共通設計の回答を残して画像を入れますか？</h2>
+  <p id="theme-sheet-answer-note"></p>
+  <button type="submit" value="apply" class="primary">画像を作品に入れる（回答は残す）</button>
+  <button type="submit" value="cancel" class="auxiliary" autofocus>やめる</button>
+ </form>
+</dialog>
 <dialog id="missing-design" aria-labelledby="missing-design-title">
  <h2 id="missing-design-title">個別設計を確認してください</h2>
  <p></p>
- <button type="button" data-back>個別設計へ戻る</button>
+ <button type="button" data-back class="primary">個別設計へ戻る</button>
  <button type="button" data-copy>未設定のままコピーする</button>
 </dialog>
 <dialog id="preview-adjust" aria-labelledby="preview-adjust-title">
@@ -501,9 +512,9 @@
    <p id="talk-framing-status" role="status"></p>
   </div>
   <div class="talk-framing-actions">
-   <button type="button" id="talk-framing-reset">初期位置に戻す</button>
-   <button type="button" id="talk-framing-save">この設定で確定</button>
-   <button type="button" id="talk-framing-cancel">キャンセル</button>
+   <button type="button" id="talk-framing-reset" class="auxiliary">初期位置に戻す</button>
+   <button type="button" id="talk-framing-save" class="primary">この設定で確定</button>
+   <button type="button" id="talk-framing-cancel" class="auxiliary">キャンセル</button>
   </div>
  </fieldset>
 </dialog>
@@ -535,11 +546,11 @@
      <button type="button" value="-5" aria-label="左の余白を5%減らす">−5%</button><output>0%</output><button type="button" value="5" aria-label="左の余白を5%増やす">＋5%</button>
     </div>
     </div>
-    <button type="button" id="talk-padding-save" disabled>この余白で確定</button>
+    <button type="button" id="talk-padding-save" disabled class="primary">この余白で確定</button>
    </fieldset>
    <p id="talk-padding-status" role="status"></p>
   </div>
-  <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel">キャンセル</button></div>
+  <div class="talk-framing-actions"><button type="button" id="talk-padding-cancel" class="auxiliary">キャンセル</button></div>
  </div>
 </dialog>
 <dialog id="variant-dialog" aria-labelledby="variant-heading">
@@ -548,7 +559,7 @@
   <button type="button" id="variant-copy-consultation">色違いの相談文をコピー</button>
   <textarea id="variant-consultation-fallback" aria-label="手動でコピーする色違いの相談文" rows="4" readonly hidden></textarea>
   <label>ChatGPTの回答を貼り付け <textarea id="variant-answer" rows="4"></textarea></label>
-  <button type="button" id="variant-import-answer">取り込む</button>
+  <button type="button" id="variant-import-answer" class="primary">取り込む</button>
   <p id="variant-import-summary" hidden></p>
   <p id="variant-palette-suggestions" aria-live="polite" hidden></p>
   <details id="variant-manual">
@@ -568,16 +579,16 @@
   </section>
   </details>
   <p role="status" id="variant-status"></p>
-  <button id="variant-save" type="submit">保存</button>
-  <button id="variant-cancel" type="button">閉じる</button>
+  <button id="variant-save" type="submit" class="primary">保存</button>
+  <button id="variant-cancel" type="button" class="auxiliary">閉じる</button>
  </form>
 </dialog>
 <dialog id="variant-recolor-dialog" aria-labelledby="variant-recolor-heading">
  <h2 id="variant-recolor-heading">旧画像の色だけ変える</h2>
  <p id="variant-recolor-status" role="status"></p>
  <ul id="variant-recolor-list"></ul>
- <button type="button" id="variant-recolor-save" disabled>この色替えで保存</button>
- <button type="button" id="variant-recolor-cancel">やめる</button>
+ <button type="button" id="variant-recolor-save" disabled class="primary">この色替えで保存</button>
+ <button type="button" id="variant-recolor-cancel" class="auxiliary">やめる</button>
 </dialog>
 <dialog id="menu-icon-sheet-dialog" aria-labelledby="menu-icon-sheet-heading">
  <h2 id="menu-icon-sheet-heading">メニューアイコン9組をまとめて作る</h2>
@@ -600,16 +611,16 @@
   <ol aria-label="OFFの割り当てプレビュー"></ol>
  </fieldset>
  <p role="status"></p>
- <button type="button" id="menu-icon-sheet-apply" disabled>確認した画像を登録</button>
- <button type="button" id="menu-icon-sheet-cancel">キャンセル</button>
+ <button type="button" id="menu-icon-sheet-apply" disabled class="primary">確認した画像を登録</button>
+ <button type="button" id="menu-icon-sheet-cancel" class="auxiliary">キャンセル</button>
 </dialog>
 <dialog id="icon-autoplace-dialog" aria-labelledby="icon-autoplace-heading">
  <h2 id="icon-autoplace-heading">メニューアイコンの自動配置</h2>
  <div id="icon-autoplace-groups"></div>
  <p id="icon-autoplace-status" role="status"></p>
  <div class="production-controls">
-  <button type="button" id="icon-autoplace-cancel" autofocus>やめる</button>
-  <button type="button" id="icon-autoplace-apply" disabled>この配置にする</button>
+  <button type="button" id="icon-autoplace-cancel" autofocus class="auxiliary">やめる</button>
+  <button type="button" id="icon-autoplace-apply" disabled class="primary">この配置にする</button>
  </div>
 </dialog>
 <dialog id="icon-comparison" aria-labelledby="icon-comparison-heading">
@@ -618,8 +629,8 @@
  <div id="icon-comparison-rows"></div>
  <p id="icon-comparison-status" role="status"></p>
  <div class="production-controls">
-  <button type="button" id="icon-comparison-cancel" autofocus>キャンセル</button>
-  <button type="button" id="icon-comparison-apply" disabled>方式を切り替える</button>
+  <button type="button" id="icon-comparison-cancel" autofocus class="auxiliary">キャンセル</button>
+  <button type="button" id="icon-comparison-apply" disabled class="primary">方式を切り替える</button>
  </div>
 </dialog>
 <dialog id="part-dialog" aria-labelledby="part-heading"></dialog>
@@ -630,7 +641,7 @@
  <p id="part-draft-status" role="status"></p>
  <details id="part-conflict" hidden><summary>現在保存されている内容</summary><ul id="part-saved-values"></ul></details>
  <button type="button" id="part-rebase" hidden>保存内容を確認して編集を続ける</button>
- <button type="button" id="part-discard" hidden>未保存の入力を破棄</button>
+ <button type="button" id="part-discard" hidden class="auxiliary">未保存の入力を破棄</button>
  <section id="part-pair-options" hidden aria-labelledby="part-pair-options-title">
   <div id="icon-mode" hidden>
    <p id="icon-mode-notice">この作品は従来の丸い切り取り方式です。</p>
@@ -655,14 +666,14 @@
    <p id="part-import-target"></p>
    <p id="part-import-notice">まだ保存されていません。「この画像の設定を保存」を押すと保存されます。</p>
    <ul id="part-import-changes"></ul>
-   <button type="button" id="part-import-apply">この画像の設定を保存</button>
-   <button type="button" id="part-import-cancel">確認を取り消す</button>
+   <button type="button" id="part-import-apply" class="primary">この画像の設定を保存</button>
+   <button type="button" id="part-import-cancel" class="auxiliary">確認を取り消す</button>
   </div>
   <p id="part-import-status" role="status"></p>
  </details>
  <div id="part-prompt-actions">
-  <button type="button" id="part-copy">画像作成の指示をコピー</button>
-  <button type="button" id="part-copy-on" hidden>ON画像生成の指示をコピー</button>
+  <button type="button" id="part-copy" class="primary">画像作成の指示をコピー</button>
+  <button type="button" id="part-copy-on" hidden class="primary">ON画像生成の指示をコピー</button>
   <button type="button" id="part-talk-guide" hidden></button>
  </div>
  <details id="part-manual">
@@ -673,13 +684,13 @@
   <select id="part-character-selection"><option value="all">共通設計に合わせる</option><option value="specified">ここで選ぶ（選択なしなら登場させない）</option></select>
   <div id="part-characters" hidden></div>
  </div>
-  <button type="button" id="part-save" hidden>手入力した設定を保存</button>
+  <button type="button" id="part-save" hidden class="primary">手入力した設定を保存</button>
  </details>
  <label id="part-reference-field" hidden><input id="part-reference" type="checkbox"> 登録済みの参照シートを使う</label>
  </div>
  </div>
  <div class="production-controls">
-  <button type="button" id="part-close">閉じる</button>
+  <button type="button" id="part-close" class="auxiliary">閉じる</button>
  </div>
  <p id="part-status" role="status"></p>
  <button type="button" id="part-download-character" hidden>参照シートを端末に保存</button>
@@ -708,12 +719,12 @@
      <button type="button" data-icon-action="dx:-2">左へ</button><button type="button" data-icon-action="dx:2">右へ</button>
      <button type="button" data-icon-action="dy:-2">上へ</button><button type="button" data-icon-action="dy:2">下へ</button>
     </div>
-    <button type="button" data-icon-action="reset">最初の配置に戻す</button>
+    <button type="button" data-icon-action="reset" class="auxiliary">最初の配置に戻す</button>
     <button type="button" data-icon-action="match" id="icon-match-standard" hidden>iOS 26以降用を標準に合わせ直す</button>
    </fieldset>
    <p id="icon-status" role="status"></p>
-   <button type="button" id="icon-retry" hidden>保存を再試行</button>
-   <button type="button" id="icon-discard" hidden>未保存の調整を破棄</button>
+   <button type="button" id="icon-retry" hidden class="primary">保存を再試行</button>
+   <button type="button" id="icon-discard" hidden class="auxiliary">未保存の調整を破棄</button>
   </section>
   <button type="button" id="icon-open-menu-preview" hidden>メニュー全体で確認する</button>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">

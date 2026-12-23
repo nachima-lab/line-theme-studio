@@ -1,3 +1,4 @@
+import {updatePaletteAction,changedTargetMessage} from './sheet-review.js';
 import {setupPreviewEdits} from './preview-edit.js';
 import {setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
@@ -123,7 +124,7 @@ function refreshCheck(){
  note.hidden=!pending;
  note.textContent=pending?themeSheet.description():'';
  document.querySelector('.preview-section').hidden=!project;
- paletteToggle.hidden=Boolean(pending);
+ updatePaletteAction(paletteToggle,document.getElementById('palette-reason'),pending);
  document.getElementById('talk-color-settings').inert=Boolean(pending);
  renderTalkColor(project);
  if(project)chooseSkin(project.skinId,false);
@@ -480,8 +481,10 @@ async function registerThemeSheet(draft,before){
   try{
    if(saveError)throw saveError;
    const existing=collection.projects.find(project=>project.id===draft.id);
-   if(collection.activeId&&collection.activeId!==draft.id)throw new Error('開いている作品が変わりました。シート画面で作品を確認してください。');
-   if(existing!==before||draft.existing&&!existing)throw new Error('画像を入れる作品が変わりました。開き直してください。');
+   if((collection.activeId&&collection.activeId!==draft.id)||existing!==before||(draft.existing&&!existing)){
+    const name=existing?.name??before?.name??draft.targetName??'新しい作品';
+    throw new Error(changedTargetMessage(name,Boolean(existing)));
+   }
    let updated=themeProject(draft,existing);
    if(existing)updated=resetVariantPalette(existing,updated);
    updated=withSheetImages(updated,draft);

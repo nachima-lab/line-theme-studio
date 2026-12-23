@@ -1,5 +1,5 @@
 import {MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
-import {backgroundGuide,landscape} from './background-guide.js';
+import {backgroundGuide,talkPlacement} from './background-guide.js';
 import {CROP_ESTIMATES,cropLayout} from './export-spec.js';
 import {TEMPLATES,templateText,templateValues} from './production-data.js';
 
@@ -37,7 +37,6 @@ export function submissionAdvice(slot,part,guide=backgroundGuide(slot.id,part?.p
  if(slot.id==='talkBackground'){
   const tone='少し薄めの色で描き、既読表示や時刻が読みやすく、吹き出しの邪魔にならないようにしてください。';
   if(!guide)return '縦長1024×1536の全面に背景を描いてください。'+tone;
-  if(guide.name===landscape)return '添付した全面風景型のガイド画像と同じ縦長キャンバス（1024×1536）で描いてください。赤枠は全端末の共通表示範囲です。重要な風景は赤枠の中で成立させてください。青枠はいずれかの端末で見える範囲です。赤枠の外は風景の自然な続きを描いてください。特に青枠内で赤枠の外にある帯は端末によって見えます。モチーフの大きさ制限は適用しません。赤枠内は特に淡くし、色彩・輪郭・明暗差を控えめにして、吹き出し・既読・時刻の可読性を最優先してください。'+finish;
   return '添付した'+guide.name+'のガイド画像と同じ縦長キャンバス（1024×1536）で描いてください。青枠はいずれかの端末で画面に出る範囲の目安です。モチーフは赤枠の中に完全に収め、赤枠より大きくしないでください。'+finish+tone;
  }
  const estimate=CROP_ESTIMATES[slot.id];
@@ -57,8 +56,14 @@ export function canUseReference(production,slotId,part){
   &&(production.referencePurpose==='style'||part?.characterIds?.length!==0));
 }
 
+export function promptPart(slot,part){
+ if(slot.id!=='talkBackground'||!part?.placement)return part;
+ return {...part,placement:talkPlacement(part.placement)};
+}
+
 export function imagePrompt(project,slot,{part=project.production.design?.parts[slot.id],useReference=false,revise=false,generate=false,offReference=false,menuPair,menuSet,guide}={}){
  const {production:p}=project;
+ part=promptPart(slot,part);
  if(slot.id==='characterSheet'&&p.referencePurpose==='style'){
   const details=Object.entries(templateValues(p)).filter(([,value])=>value.trim())
    .map(([label,value])=>label+'：'+value);
@@ -177,9 +182,9 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  if(consultation){
   if(slot.id==='talkBackground'){
    texts.push([
-    '【トーク背景の構図と配置（ワンポイント配置・全面風景型）】',
-    '店内・街並み・室内・自然など空間全体で世界観を伝える場合は全面風景型も候補にしてください。採用時は placement に「全面風景型」と記録してください。ワンポイント型でモチーフが未定なら先にモチーフを相談してください。作品の世界観・背景色・モチーフ・会話の読みやすさを踏まえ、左下・中央下・右下・全面風景型などの配置候補と第一候補の理由を提案し、私の希望を確認してください。私がすでに配置を指定している場合や、保存済みの配置を変更しない相談では、配置を聞き直さないでください。',
-    '配置が決まるまでは個別設計JSONを確定しないでください。placement に左下・中央下・右下・全面風景型・模様全面などの配置名を記録してください。配置確定後は再確認を繰り返さず、通常のJSON出力手順に進んでください。'
+    '【トーク背景のワンポイント配置】',
+    'モチーフが未定なら先にモチーフを相談してください。作品の世界観・背景色・モチーフ・会話の読みやすさを踏まえ、左下・中央下・右下などの配置候補と第一候補の理由を提案し、私の希望を確認してください。私がすでに配置を指定している場合や、保存済みの配置を変更しない相談では、配置を聞き直さないでください。',
+    '配置が決まるまでは個別設計JSONを確定しないでください。placement に左下・中央下・右下・模様全面などの配置名を記録してください。配置確定後は再確認を繰り返さず、通常のJSON出力手順に進んでください。'
    ].join('\n'));
   }
   const examples={composition:'構図',characterIds:all.slice(0,1).map(character=>character.id),motifs:['モチーフ'],

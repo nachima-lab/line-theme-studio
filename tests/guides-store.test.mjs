@@ -91,7 +91,11 @@ test('構図・配置の詳細は初期状態で閉じ、コピーとガイド�
  assert.doesNotMatch(html,/ChatGPTを開く/);
 });
 
-test('手入力を保存値に戻すと変更なし。キャラクター指定なしと明示的な空選択を区別',async()=>{
+test('手入力を保存値に戻すと変更なし。キャラクター指定なしと明示的な空選択を区別',async t=>{
+ if(!globalThis.location){
+  globalThis.location={hostname:'localhost'};
+  t.after(()=>{delete globalThis.location;});
+ }
  const {manualChanged}=await import('../js/part-panel.js');
  const saved={composition:'正面',motifs:['花'],characterIds:['b','a']};
  assert.equal(manualChanged(undefined,undefined),false);
@@ -100,4 +104,13 @@ test('手入力を保存値に戻すと変更なし。キャラクター指定�
  assert.equal(manualChanged({...saved,characterIds:['a','b']},saved),false);
  assert.equal(manualChanged({characterIds:[]},undefined),true);
  assert.equal(manualChanged(undefined,saved),true);
+});
+
+test('旧風景指定の保存ボタンは青枠を是正した中央下に戻る',()=>{
+ const button={};
+ setupGuideButton(button,'talkBackground','全面風景型');
+ assert.equal(button.textContent,'中央下ガイド画像を保存');
+ const guide=backgroundGuide('talkBackground','全面風景型');
+ assert.deepEqual(guide.blue,[256,717,512,819]);
+ assert.deepEqual(guide.red,[464,1306,97,91]);
 });

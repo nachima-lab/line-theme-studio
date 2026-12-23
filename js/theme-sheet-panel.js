@@ -14,7 +14,18 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const checkApply=get('check-apply'),checkStatus=get('check-status');
- const registerNote=get('register-note');
+ const registerNote=get('register-note'),importResult=get('import-result');
+ const answerNote='シートタブ上部の①共通設計の回答はまだ取り込まれていません。画像は現在の設計で作品に入ります。貼った回答は①の欄に残り、後から取り込めます。';
+
+ function confirmAnswer(){
+  const dialog=get('answer');
+  get('answer-note').textContent=answerNote;
+  dialog.returnValue='';
+  return new Promise(resolve=>{
+   dialog.addEventListener('close',()=>resolve(dialog.returnValue==='apply'),{once:true});
+   dialog.showModal();
+  });
+ }
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
  const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
  let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),historyUrls=[];
@@ -71,11 +82,12 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
   checkApply.disabled=apply.disabled=Boolean(reason);
   apply.hidden=!Object.keys(draft?.items??{}).length;
-  registerNote.textContent=reason||(unimported()?'未反映の回答があります。企画に反映する場合は先に回答を取り込んでください。':'一覧の画像を確認して、作品に入れるか取り消すかを選んでください。');
+  registerNote.textContent=reason||(unimported()?answerNote:'一覧の画像を確認して、作品に入れるか取り消すかを選んでください。');
   registerNote.hidden=!registerNote.textContent;
  }
 
  function resetInput(){
+  importResult.textContent='';
   input.value=draft?.input??draft?.raw??'';
   get('planning').open=Boolean(draft?.planning||draft?.id||input.value);
   fallback.hidden=true;
@@ -135,6 +147,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  }));
  input.addEventListener('input',()=>{
   if(!ready)return;
+  importResult.textContent='';
   draft={...draft,input:input.value,planning:true};
   updateRegistration();
   void save();
@@ -155,13 +168,24 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
     ['characters','motifs','notes','parts'].some(key=>
      JSON.stringify(previous.production.design?.[key])!==JSON.stringify(proposed.production.design?.[key])));
    if(resetImages&&Object.keys(draft?.items??{}).length&&
-    !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？'))return;
+    !confirm('設計を取り込み直すと、確認中のシート画像を外します。続けますか？')){
+    importResult.textContent='取り込みをやめました。貼った回答は欄に残っています。';
+    return;
+   }
    if(resetImages){next.items={};delete next.adjustments;}
    draft=next;
-   void save();
+   const saved=save();
+   saved.catch(()=>{
+    if(draft===next)importResult.textContent='共通設計はこの画面に反映しましたが、下書きを保存できませんでした。画面を閉じる前に回答を控えてください。';
+   });
    renderDraft();
-   status.textContent='設計を取り込みました。対象作品：'+planned().name;
-  }catch(error){status.textContent=error.message;}
+   importResult.textContent=status.textContent='共通設計を取り込みました。対象作品は「'+planned().name+'」です。';
+  }catch(error){
+   const reason=error.message.includes('JSONとして読み取れません')
+    ?'回答の形式が壊れています。ChatGPTに完全なJSONをもう一度出すよう頼んでください。':error.message;
+   importResult.textContent=status.textContent=input.value.trim()
+    ?'取り込めていません。貼った内容は欄に残っています。'+reason:reason;
+  }
  });
 
  get('cancel').addEventListener('click',cancel);
@@ -264,6 +288,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
 
  function setWorking(value){
   working=value;
+  get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':targetConflict()?targetGuidance():'';
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
   for(const control of [bulk('consult'),bulk('import'),bulkInput,...get('single').querySelectorAll('input,button')])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
@@ -378,10 +403,11 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  async function applySheet(){
   if(apply.disabled||working||targetConflict())return;
   const keepInput=unimported();
-  if(keepInput&&!confirm('未反映の回答は下書きに残し、現在の設計で画像を作品に入れますか？'))return;
+  let failure;
   const pending=draft,current=baseProject();
   setWorking(true);
   try{
+   if(keepInput&&!await confirmAnswer())return;
    if(!await confirmReplacement(pending,current))return;
    // 登録は作品保存のコミットを先に完了させる。
    await commit(pending,current);
@@ -391,8 +417,13 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    void save();
    await checkProject(pending.id);
    checkStatus.textContent=status.textContent='画像と調整内容を作品に入れました。';
-  }catch(error){checkStatus.textContent=status.textContent=error.message;}
-  finally{setWorking(false);}
+  }catch(error){
+   checkStatus.textContent=status.textContent=error.message;
+   failure=error.message;
+  }finally{
+   setWorking(false);
+   if(failure)registerNote.textContent=failure;
+  }
  }
 
  function listProjects(next){
@@ -445,7 +476,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
     draft={id:draft.id,existing:true};
     await save();
    }
-  }catch{status.textContent='シートの下書きを読み込めませんでした。';}
+  }catch{status.textContent='下書きを読み込めませんでした。作品の画像を確認し、下書きにしかない画像はもう一度取り込んでください。';}
   finally{ready=true;resetInput();renderDraft();setWorking(false);}
  }
 

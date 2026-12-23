@@ -1,0 +1,108 @@
+/* Shared actions, including controls created after an image is loaded.
+   Keep component layout and visibility rules in their original stylesheets. */
+:root {
+ --action-ink:#382a21;
+ --action-border:1px solid #b8afa4;
+}
+body :where(button:not(.skin-tile,.profile-image,.new-methods *,#recent-projects *,
+ .passcode-positions *,.passcode-keys *,.menu-preview-items *),
+ label:has(> input[type=file]:not([hidden])),#submission-download) {
+ box-sizing:border-box;
+ min-height:48px!important;
+ min-width:44px;
+ max-width:100%;
+ padding:6px 9px!important;
+ font-family:inherit!important;
+ font-size:15px!important;
+ line-height:1.35!important;
+ font-weight:400!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere;
+ color:var(--action-ink)!important;
+ background:white!important;
+ border:var(--action-border)!important;
+ border-radius:10px!important;
+ text-align:center;
+ text-decoration:none!important;
+ cursor:pointer;
+}
+body button.primary {
+ display:block;
+ width:100%;
+ min-height:58px!important;
+ padding:6px 4px!important;
+ background:var(--action-ink)!important;
+ border-color:var(--action-ink)!important;
+ color:white!important;
+ border-radius:12px!important;
+ font-size:16px!important;
+ font-weight:700!important;
+}
+body button.auxiliary,body button.asset-remove {color:#a12b26!important}
+body :is(.preview-tabs,.workflow-tabs,.talk-view-controls,#theme-sheet-single fieldset) button {
+ min-width:0;
+ padding-inline:2px!important;
+}
+body :is(.preview-tabs,.workflow-tabs,.talk-view-controls,#theme-sheet-single fieldset) button:is([aria-pressed=true],[aria-selected=true]) {
+ color:white!important;
+ background:var(--action-ink)!important;
+ border-color:var(--action-ink)!important;
+ font-weight:700!important;
+}
+body .preview-tabs button {font-size:clamp(11px,3vw,15px)!important}
+body button:disabled:not(.profile-image,.phone-frame *,#recent-projects *,.new-methods *,.skin-tile),
+label:has(> input[type=file]:disabled) {opacity:.5;cursor:default}
+body label:has(> input[type=file]:not([hidden])) {
+ position:relative;
+ display:flex!important;
+ align-items:center;
+ justify-content:center;
+}
+label > input[type=file]:not([hidden]) {
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ opacity:0;
+ cursor:pointer;
+}
+label:has(> input[type=file]:focus-visible) {outline:2px solid var(--action-ink)}
+body summary {
+ box-sizing:border-box;
+ min-height:48px!important;
+ padding-block:12px!important;
+ font-size:15px!important;
+ list-style-type:disclosure-closed;
+ cursor:pointer;
+}
+details[open]>summary {list-style-type:disclosure-open}
+body :is(.workflow-shortcuts a,#design-character-next,#image-diagnostic-link) {
+ display:inline-flex;
+ align-items:center;
+ min-height:44px;
+ text-decoration:underline;
+}
+body :is(select,textarea,input:not([type=file],[type=checkbox],[type=radio],[type=hidden])) {
+ box-sizing:border-box;
+ min-height:48px!important;
+ min-width:0;
+ max-width:100%;
+ border:var(--action-border)!important;
+ border-radius:10px!important;
+ font-size:16px!important;
+}
+body label:has(input:is([type=checkbox],[type=radio])) {
+ display:flex;
+ align-items:center;
+ min-height:48px!important;
+ gap:6px;
+}
+body input:is([type=checkbox],[type=radio]) {flex-shrink:0;accent-color:var(--action-ink)}
+#theme-sheet-single fieldset {grid-template-columns:repeat(3,minmax(0,1fr))}
+#theme-sheet-answer {max-width:min(92vw,26rem);border:0;border-radius:12px}
+#theme-sheet-answer button {width:100%;margin-top:8px}
+#theme-sheet-answer::backdrop {background:#221d1a99}
+#theme-sheet-import-result:empty,#theme-sheet-import-reason:empty {display:none}
+#theme-sheet-import-reason,#palette-reason {color:#83402b}
+#talk-framing .talk-framing-actions {grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}
+#talk-padding .talk-framing-actions {grid-template-columns:1fr}

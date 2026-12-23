@@ -1,19 +1,20 @@
 const centers={'左下':410,'中央下':512,'右下':614};
 
-export const landscape='全面風景型';
-const talkCanvas={width:1024,height:1536,blue:[256,717,512,819]};
+// Legacy compositions remain in the project. Only the guide and prompt use this fallback.
+export function talkPlacement(value){
+ return String(value??'').replace(/\s/g,'').includes('全面風景型')?'中央下':value;
+}
 
 export function backgroundGuide(id,placement=''){
  if(id==='menuBackground')return {
   name:'メニュー背景',width:1536,height:512,blue:[0,262,1536,157],red:[0,262,660,157]
  };
  if(id!=='talkBackground')return;
- placement=String(placement??'').replace(/\s/g,'');
- if(placement.includes(landscape))return {...talkCanvas,name:landscape,red:[291,891,442,573]};
+ placement=String(talkPlacement(placement)??'').replace(/\s/g,'');
  if(/全面|総柄|敷き詰め|背景のみ|無地|全体に模様|繰り返し柄|モチーフ(は|を)?(なし|無し|置かない|描かない|不要)/.test(placement))return;
  const name=placement.match(/左下|右下|中央下/)?.[0]??'中央下';
  // 1024×1536の16%×10%を実機で確認した59%に縮小。
- return {name,...talkCanvas,red:[centers[name]-48,1306,97,91]};
+ return {name,width:1024,height:1536,blue:[256,717,512,819],red:[centers[name]-48,1306,97,91]};
 }
 
 export function setupGuideButton(button,id,placement){
@@ -55,12 +56,11 @@ export function setupGuideButton(button,id,placement){
 }
 
 
-export const talkPositions=[...Object.keys(centers),landscape];
+export const talkPositions=Object.keys(centers);
 
 // The sheet has a placement selector. An undecorated ground can still have a focal motif.
 export function sheetTalkGuide(placement='',choice){
- const text=String(placement??'').replace(/\s/g,'');
- if(text.includes(landscape))return backgroundGuide('talkBackground',talkPositions.includes(choice)?choice:landscape);
+ const text=String(talkPlacement(placement)??'').replace(/\s/g,'');
  if(/模様全面|全面(に)?(模様|柄)|総柄|敷き詰め|背景のみ|全体に模様|繰り返し柄|モチーフ(は|を)?(なし|無し|置かない|描かない|不要)/.test(text))return null;
  const position=talkPositions.includes(choice)?choice:text.match(/左下|中央下|右下/)?.[0];
  return backgroundGuide('talkBackground',position);

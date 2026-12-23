@@ -254,7 +254,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
    wrapper.append(label,control);row.append(wrapper);
   }
   const remove=document.createElement('button');
-  remove.type='button';remove.textContent='このキャラクターを外す';
+  remove.className='auxiliary';remove.type='button';remove.textContent='このキャラクターを外す';
   remove.addEventListener('click',()=>{row.remove();editDirty=true;});
   row.append(remove);characterList.append(row);
  }

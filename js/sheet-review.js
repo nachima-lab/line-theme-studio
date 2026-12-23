@@ -60,3 +60,17 @@ export async function confirmReplacement(draft,project){
  if(unchanged.length)lines.push('入れ替える画像　'+unchanged.join('、'));
  return !lines.length||confirm('「'+project.name+'」\n'+lines.join('\n')+'\nこの内容で作品に入れますか？');
 }
+
+export function updatePaletteAction(button,note,pending){
+ button.hidden=false;
+ button.disabled=Boolean(pending);
+ note.hidden=!pending;
+ note.textContent=pending?'シートの下書きを作品に入れると、配色を変更できます。':'';
+}
+
+export function changedTargetMessage(name,exists){
+ const retained='シートの下書きはこの画面に残っています。';
+ if(!exists)return '「'+name+'」が作品一覧に見つかりません。'+retained+'画面を閉じずに「作品一覧・管理」で対象の作品を確認してください。';
+ return '「'+name+'」の画像を入れる前に作品が変わりました。'+retained+
+  '画面を閉じずに「作品一覧・管理」から「'+name+'」を開き、シートタブで「この内容で作品に入れる」を押してください。';
+}

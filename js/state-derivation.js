@@ -103,7 +103,7 @@ export function setupStateDerivation(slots,commit){
    return image.src;
   });
   const button=document.createElement('button');
-  button.type='button';button.textContent='このペアを採用';button.disabled=true;
+  button.className='primary';button.type='button';button.textContent='このペアを採用';button.disabled=true;
   const row={...pair,items,selected,urls,article,button};
   button.addEventListener('click',()=>adopt([row]));
   article.append(heading,label,images,button);
