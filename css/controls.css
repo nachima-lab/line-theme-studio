@@ -6,7 +6,7 @@
 }
 body :where(button:not(.skin-tile,.profile-image,.new-methods *,#recent-projects *,
  .passcode-positions *,.passcode-keys *,.menu-preview-items *),
- label:has(> input[type=file]:not([hidden])),#submission-download) {
+ label.file-action,label:has(> input[type=file]:not([hidden])),#submission-download) {
  box-sizing:border-box;
  min-height:48px!important;
  min-width:44px;
@@ -26,7 +26,7 @@ body :where(button:not(.skin-tile,.profile-image,.new-methods *,#recent-projects
  text-decoration:none!important;
  cursor:pointer;
 }
-body button.primary {
+body button.primary,body button.part-primary {
  display:block;
  width:100%;
  min-height:58px!important;
@@ -52,7 +52,7 @@ body :is(.preview-tabs,.workflow-tabs,.talk-view-controls,#theme-sheet-single fi
 body .preview-tabs button {font-size:clamp(11px,3vw,15px)!important}
 body button:disabled:not(.profile-image,.phone-frame *,#recent-projects *,.new-methods *,.skin-tile),
 label:has(> input[type=file]:disabled) {opacity:.5;cursor:default}
-body label:has(> input[type=file]:not([hidden])) {
+body label.file-action,body label:has(> input[type=file]:not([hidden])) {
  position:relative;
  display:flex!important;
  align-items:center;
@@ -65,6 +65,15 @@ label > input[type=file]:not([hidden]) {
  height:100%;
  opacity:0;
  cursor:pointer;
+}
+/* The label activates its native file input, which stays keyboard accessible. */
+#menu-icon-sheet-dialog .file-action > input[type=file] {
+ position:absolute;
+ width:1px;
+ height:1px;
+ min-height:0;
+ clip-path:inset(50%);
+ opacity:0;
 }
 label:has(> input[type=file]:focus-visible) {outline:2px solid var(--action-ink)}
 body summary {

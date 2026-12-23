@@ -36,15 +36,21 @@ export function salesConsultationPrompt(project,skinName){
  ].join('\n');
 }
 
-export function salesNotice(sales,skinName){
+function missingTextFields(sales,requiredOnly=false){
  const missing=[];
  for(const [lang,label] of Object.entries(SALES_LANGUAGES)){
   const fields=sales.texts[lang];
-  if(lang!=='en'&&!Object.values(fields).some(value=>value.trim()))continue;
+  const required=lang==='ja'||lang==='en';
+  if(!required&&(requiredOnly||!Object.values(fields).some(value=>value.trim())))continue;
   for(const [key,field] of Object.entries(SALES_FIELDS)){
    if(!fields[key].trim())missing.push(label+field.label);
   }
  }
+ return missing;
+}
+
+export function salesNotice(sales,skinName){
+ const missing=missingTextFields(sales);
  if(!sales.coins)missing.push('販売価格');
  if(sales.includesJapan==null)missing.push('日本での販売');
  if(!skinName)missing.push('カラースキン');
@@ -117,8 +123,8 @@ export function setupSalesPanel({save}){
    const result=salesTextStatus(value,limit,lang==='en');
    help.textContent='参考 '+result.count+' / '+limit+'文字'+(result.warnings.length?' · '+result.warnings.join('、'):'');
   }
-  const english=Object.entries(SALES_FIELDS).filter(([key])=>!sales.texts.en[key].trim()).map(([,field])=>field.label);
-  find('required').textContent=english.length?'英語の必須項目が未入力：'+english.join('、'):'';
+  const required=missingTextFields(sales,true);
+  find('required').textContent=required.length?'必須項目が未入力：'+required.join('、'):'';
   if(copyright.value!==sales.copyright)copyright.value=sales.copyright;
   const copyIssues=[];
   if(!sales.copyright.trim())copyIssues.push('未入力');
