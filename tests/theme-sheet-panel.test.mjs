@@ -299,3 +299,6 @@ await tick();
 assert.equal(commits,beforeApply+1);
 assert.equal(stored.input,'後から取り込む回答');
 assert.equal(answer.value,stored.input);
+
+assert.deepEqual(get('theme-sheet-single').children.map(section=>section.children[1].textContent),
+ ['メイン画像の指示文をコピー','トーク背景の指示文をコピー','メニュー背景の指示文をコピー']);

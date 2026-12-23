@@ -2,12 +2,13 @@ import {drawReducedTalk} from './talk-zoom.js';
 import {backgroundFrame,backgroundFrameField,backgroundZoomLimits,cropBounds,CROP_FILES} from './export-spec.js';
 import {loadDecodedImage,loadImageFromCopy} from './image-preview.js';
 import {outputImage} from './talk-padding.js';
-import {talkDisplayLayout,talkPngRectangle} from './talk-display.js';
+import {recommendedTalkZoom,talkDisplayLayout,talkPngRectangle} from './talk-display.js';
 
 export function setupBackgroundFraming(commit){
  const get=id=>document.getElementById('talk-framing'+(id?'-'+id:''));
  const dialog=get(), controls=dialog.querySelector('fieldset'), file=get('file'), os=get('os');
  const fileLabel=get('file-label'),visibleCaption=get('visible-caption');
+ const advice=get('advice'),recommend=get('recommend'),zoomNote=get('zoom-note');
  const slider=get('zoom'), status=get('status'), save=get('save');
  const bottom=get('bottom'),both=get('both'),range=get('range');
  const source=get('source'), preview=get('preview');
@@ -30,8 +31,13 @@ export function setupBackgroundFraming(commit){
   const image=session.decoded.image;
   const width=image.naturalWidth,height=image.naturalHeight;
   const changed=session.drafts.has(spec.name);
-  const frame=changed?session.drafts.get(spec.name):backgroundFrame(spec,session.settings);
-  const settings=changed?draftSettings(session.settings,spec.name,frame):session.settings;
+  const saved=backgroundFrame(spec,session.settings);
+  let frame=changed?session.drafts.get(spec.name):saved;
+  const recommended=spec.slot==='talkBackground'?recommendedTalkZoom(width,height,spec,frame??undefined):null;
+  // An automatic preview is not a manual edit on the other device.
+  const automatic=!changed&&!saved&&spec.name===file.value&&recommended!==null;
+  if(automatic)frame={x:.5,y:1,zoom:recommended};
+  const settings=changed||automatic?draftSettings(session.settings,spec.name,frame):session.settings;
   const limits=backgroundZoomLimits(width,height,spec);
   const fit=Math.ceil(100*width*spec.height/spec.width/height);
   // 原画内に収まる倍率がないときも、縮小側で調整を続けられるようにする。
@@ -42,7 +48,7 @@ export function setupBackgroundFraming(commit){
   const needsFrame=!frame&&width*spec.height/spec.width>height;
   const previewSettings=needsFrame?draftSettings(settings,spec.name,{x:.5,y:.5,zoom}):settings;
   const bounds=cropBounds(width,height,spec,previewSettings);
-  return {image,width,height,spec,frame,limits,zoom,bounds,needsFrame,previewSettings};
+  return {image,width,height,spec,frame,automatic,recommended,limits,zoom,bounds,needsFrame,previewSettings};
  }
 
  function outline(context,x,y,width,height,color){
@@ -60,7 +66,7 @@ export function setupBackgroundFraming(commit){
   get('os-label').hidden=file.value!=='i_22.png';
   visibleCaption.hidden=session.slot!=='talkBackground';
   try{
-   const {image,width,height,spec,limits,zoom,bounds,needsFrame,previewSettings}=state();
+   const {image,width,height,spec,limits,zoom,bounds,needsFrame,previewSettings,automatic,recommended}=state();
    const scale=Math.min(1,320/Math.max(width,height));
    source.width=Math.max(1,Math.round(width*scale));source.height=Math.max(1,Math.round(height*scale));
    const original=source.getContext('2d');
@@ -124,10 +130,21 @@ export function setupBackgroundFraming(commit){
    get('limits').textContent='倍率 '+limits.min+'〜'+limits.max+'%。'+
     (session.slot==='talkBackground'?'100%未満では原画の端の背景を折り返して余白を埋めます。':'原画の端を越える移動・縮小と、画質を保てる範囲を超える拡大はできません。');
    bottom.disabled=false;
-   save.disabled=!session.applyBoth&&!session.drafts.has(spec.name)&&!needsFrame;
+   advice.hidden=recommended===null;
+   if(!advice.hidden){
+    recommend.hidden=automatic;
+    recommend.disabled=zoom>=recommended;
+    recommend.textContent='おすすめ '+recommended+'%';
+    if(automatic)zoomNote.textContent='おすすめ倍率（'+recommended+'%）で表示しています。「この設定で確定」を押すと保存されます。';
+    else if(zoom<recommended)zoomNote.textContent='この倍率では、折り返しの縞がLINE画面の端に見える場合があります（おすすめ '+recommended+'%）。';
+    else zoomNote.textContent='おすすめ'+recommended+'%以上です。';
+    zoomNote.classList.toggle('zoom-warning',zoom<recommended);
+   }
+   save.disabled=!automatic&&!session.applyBoth&&!session.drafts.has(spec.name)&&!needsFrame;
    save.textContent=session.applyBoth?'両方の設定を確定':'この設定で確定';
    if(needsFrame)get('limits').textContent+=' 旧設定は原画に収まらないため、調整用の枠を仮表示しています。';
   }catch(error){
+   advice.hidden=true;
    source.width=preview.width=1;
    get('quality').textContent=range.textContent='';
    bottom.disabled=true;
@@ -159,6 +176,13 @@ export function setupBackgroundFraming(commit){
   const [x,y]={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[button.dataset.move];
   button.addEventListener('click',()=>adjust(x,y));
  }
+ recommend.addEventListener('click',()=>{
+  const {frame,recommended,spec,zoom}=state();
+  if(recommended===null||zoom>=recommended)return;
+  session.drafts.set(spec.name,{...frame,zoom:recommended});
+  status.textContent='';
+  render();
+ });
  slider.addEventListener('input',()=>adjust(0,0,slider.valueAsNumber));
  get('minus').addEventListener('click',()=>adjust(0,0,state().zoom-5));
  get('plus').addEventListener('click',()=>adjust(0,0,state().zoom+5));
@@ -217,8 +241,8 @@ export function setupBackgroundFraming(commit){
    !confirm('もう一方の端末の未確定の変更を破棄して、表示中の設定だけを確定しますか？'))return;
   let next=editing.settings;
   for(const filename of names){
-   const {needsFrame,zoom}=state(editing.specs.find(spec=>spec.name===filename));
-   next=draftSettings(next,filename,needsFrame?{x:.5,y:.5,zoom}:editing.drafts.get(filename));
+   const {needsFrame,zoom,frame}=state(editing.specs.find(spec=>spec.name===filename));
+   next=draftSettings(next,filename,needsFrame?{x:.5,y:.5,zoom}:frame);
   }
   editing.saving=true;controls.disabled=true;
   status.textContent='設定を保存中…';
@@ -251,6 +275,8 @@ export function setupBackgroundFraming(commit){
   file.replaceChildren(...specs.map(spec=>
    new Option(spec.name==='i_22.png'?'iOS用':spec.name==='a_22.png'?'Android用':'メニュー背景',spec.name)));
   fileLabel.hidden=file.options.length<2;
+  advice.hidden=true;
+  get('source-caption').hidden=slot!=='talkBackground';
   get('menu-legend').hidden=slot!=='menuBackground';
   get('legend').hidden=get('bottom-controls').hidden=get('direction').hidden=slot!=='talkBackground';
   both.checked=false;

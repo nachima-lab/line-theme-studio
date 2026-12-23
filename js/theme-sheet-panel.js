@@ -368,7 +368,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
      if(prompts[id]){
       const copy=document.createElement('button');
       copy.type='button';
-      copy.textContent=caption+'の指示文をコピー';
+      copy.textContent=(isSheet?caption:label)+'の指示文をコピー';
       const prompt={text:prompts[id]};
       copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompt.text),openPartDesign));
       section.append(copy);

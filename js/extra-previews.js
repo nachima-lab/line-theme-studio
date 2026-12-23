@@ -72,6 +72,7 @@ export function setupExtraPreviews(editors){
  const lineFrame=document.getElementById('talk-line-frame');
  const fullPanel=document.getElementById('talk-full-panel');
  const fullImage=document.getElementById('talk-full-image');
+ const visibleFrame=document.getElementById('talk-full-visible');
  const fullNote=document.getElementById('talk-full-note');
  let selectedSkin,showFull=false;
  lineButton.addEventListener('click',()=>{showFull=false;updateView();});
@@ -201,7 +202,14 @@ export function setupExtraPreviews(editors){
   fullImage.hidden=!source||!showFull;
   if(fullImage.hidden)fullImage.removeAttribute('src');
   else if(fullImage.getAttribute('src')!==source)fullImage.src=source;
-  fullNote.textContent=source?rect.file.width+'×'+rect.file.height+'px（提出PNG全体）':
+  visibleFrame.hidden=fullImage.hidden;
+  if(!fullImage.hidden){
+   Object.assign(visibleFrame.style,{
+    left:100*rect.x/rect.file.width+'%',top:100*rect.y/rect.file.height+'%',
+    width:100*rect.width/rect.file.width+'%',height:100*rect.height/rect.file.height+'%'
+   });
+  }
+  fullNote.textContent=source?rect.file.width+'×'+rect.file.height+'px（提出PNG全体）。黄色枠の中がLINE画面で見える範囲です。枠の外は、端末によっては見えない部分です。':
    assets.get('talkBackground')?.error?'提出用画像を表示できません。':
     hasBackground?'提出用画像を読み込み中です。':'トーク背景の画像がありません。';
   menuScroll.style.backgroundImage=url('menuBackground')?'url("'+url('menuBackground')+'")':'none';

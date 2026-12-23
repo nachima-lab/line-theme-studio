@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {talkDisplayLayout,talkSafeAreaText} from '../js/talk-display.js';
+import {recommendedTalkZoom,talkPngRectangle,talkDisplayLayout,talkSafeAreaText} from '../js/talk-display.js';
 import {missingImages,submissionSpecs} from '../js/submission-export.js';
 
 test('提出に残る帯と両OSの画面で見える範囲を分け、実寸と調整値を反映する',()=>{
@@ -130,4 +130,20 @@ test('余白の四隅まで端の質感を折り返し、境目の色が一致�
   assert.equal(colors[i*width+199],colors[i*width+200]);
   assert.equal(colors[199*width+i],colors[200*width+i]);
  }
+});
+
+test('おすすめ倍率はiOSの両表示とAndroidの各可視範囲を覆う最小の整数',()=>{
+ const ios=talkPngRectangle('ios').file;
+ const android=talkPngRectangle('android').file;
+ assert.equal(recommendedTalkZoom(1024,1536,ios),50);
+ assert.equal(recommendedTalkZoom(1024,1536,android),54);
+ assert.equal(recommendedTalkZoom(1024,1536,ios,{x:0,y:1}),75);
+ assert.equal(recommendedTalkZoom(1024,1536,ios,{x:1,y:1}),75);
+ assert.equal(recommendedTalkZoom(1024,1536,ios,{x:.5,y:0}),61);
+ assert.equal(recommendedTalkZoom(1024,1536,android,{x:.5,y:.5}),58);
+ assert.equal(recommendedTalkZoom(1024,1024,ios),73);
+ assert.equal(recommendedTalkZoom(1024,1024,android),80);
+ assert.equal(recommendedTalkZoom(1024,512,ios),null);
+ assert.equal(recommendedTalkZoom(1024,512,android),null);
+ assert.equal(recommendedTalkZoom(1024,1536,{name:'i_11.png'}),null);
 });

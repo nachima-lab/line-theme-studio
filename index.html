@@ -322,7 +322,7 @@
    </div>
    <div class="talk-footer" aria-label="入力欄の参考表示"><span aria-label="追加">＋</span><span aria-label="カメラ">📷︎</span><span aria-label="写真">▧</span><div class="input-mock" aria-label="テキスト入力"> <span aria-label="顔文字">☺</span></div><span aria-label="マイク">🎙︎</span></div>
   </div>
-  <figure id="talk-full-panel" hidden><img id="talk-full-image" alt="提出用トーク背景PNGの全体" hidden><figcaption id="talk-full-note"></figcaption></figure>
+  <figure id="talk-full-panel" hidden><div class="talk-full-art"><img id="talk-full-image" alt="提出用トーク背景PNGの全体" hidden><span id="talk-full-visible" aria-hidden="true" hidden></span></div><figcaption id="talk-full-note"></figcaption></figure>
 <section id="talk-color-settings" class="project-section" hidden aria-labelledby="talk-color-heading">
  <h2 id="talk-color-heading">トーク背景色</h2>
  <label class="talk-color-toggle"><input type="checkbox" id="talk-color-enabled"> 背景色を指定する</label>
@@ -482,8 +482,8 @@
     <label id="talk-framing-os-label">LINE表示の目安 <select id="talk-framing-os"><option value="ios">iOS 26未満</option><option value="ios26">iOS 26以降</option></select></label>
    </div>
    <div class="talk-framing-views">
-    <figure><figcaption>原画（白枠）</figcaption><canvas id="talk-framing-source" role="img" aria-label="原画と切り出し位置"></canvas></figure>
-    <figure><figcaption>提出PNG<span id="talk-framing-visible-caption">（黄色枠）</span></figcaption><canvas id="talk-framing-preview" role="img" aria-label="提出PNGとLINEの可視範囲"></canvas></figure>
+    <figure><figcaption>原画（白枠<span id="talk-framing-source-caption">＝提出PNGになる範囲</span>）</figcaption><canvas id="talk-framing-source" role="img" aria-label="原画と切り出し位置"></canvas></figure>
+    <figure><figcaption>提出PNG<span id="talk-framing-visible-caption">（黄色枠＝LINEで見える範囲）</span></figcaption><canvas id="talk-framing-preview" role="img" aria-label="提出PNGとLINEの可視範囲"></canvas></figure>
    </div>
    <div class="talk-framing-controls">
     <button type="button" data-move="up">上へ</button><button type="button" data-move="left">左へ</button>
@@ -493,6 +493,11 @@
    <div class="talk-framing-controls talk-framing-scale">
     <input type="range" id="talk-framing-zoom" step="1" aria-label="枠の倍率（100%は原画の全幅）">
     <button type="button" id="talk-framing-minus">縮小</button><output id="talk-framing-percent" for="talk-framing-zoom"></output><button type="button" id="talk-framing-plus">拡大</button>
+   </div>
+   <div id="talk-framing-advice" hidden>
+    <button type="button" id="talk-framing-recommend"></button>
+    <p id="talk-framing-zoom-note" role="status"></p>
+    <p>おすすめは折り返しの縞が見えない目安です。原画の端が無地なら、さらに縮小しても縞が目立たない場合があります。</p>
    </div>
    <button type="button" id="talk-framing-native">補間拡大なしの枠に合わせる</button>
    <div id="talk-framing-bottom-controls" class="talk-framing-controls" hidden>

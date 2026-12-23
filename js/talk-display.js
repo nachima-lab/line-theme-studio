@@ -46,3 +46,20 @@ export function talkSafeAreaText(area,width,height){
  const percent=(n,total)=>Math.round(n/total*100);
  return '縦画面の参考モデルで両OSに見える目安は、原画の左から'+percent(area.x,width)+'〜'+percent(area.x+area.width,width)+'%、上から'+percent(area.y,height)+'〜'+percent(area.y+area.height,height)+'%です。端末・LINEの版によって変わります。';
 }
+
+// Test the original image footprint in submission pixels, before edge reflection.
+export function recommendedTalkZoom(width,height,file,{x=.5,y=1}={}){
+ const views=Object.keys(TALK_DISPLAY_MODELS)
+  .filter(os=>TALK_DISPLAY_MODELS[os].file===file.name)
+  .map(talkPngRectangle);
+ if(!views.length)return null;
+ const epsilon=1e-7;
+ for(let zoom=25;zoom<=100;zoom++){
+  const w=file.width*zoom/100;
+  const h=w*height/width;
+  const left=x*(file.width-w),top=y*(file.height-h);
+  if(views.every(view=>left<=view.x+epsilon&&top<=view.y+epsilon
+   &&left+w+epsilon>=view.x+view.width&&top+h+epsilon>=view.y+view.height))return zoom;
+ }
+ return null;
+}
