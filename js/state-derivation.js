@@ -157,7 +157,7 @@ export function setupStateDerivation(slots,commit){
   const changedProject=project?.id!==next?.id;
   const previousTone=presetTone(project?.production.design);
   const nextTone=presetTone(next?.production.design);
-  if(previousTone!==nextTone||changedProject&&nextTone!==undefined)resetSliders(nextTone);
+  if(previousTone!==nextTone||changedProject)resetSliders(nextTone);
   const colors=next?.production.colors??[];
   const paletteChanged=changedProject||JSON.stringify(colors)!==JSON.stringify(project?.production.colors??[]);
   if(changedProject||paletteChanged||project?.colorVariant!==next?.colorVariant||generate.disabled&&project?.images!==next?.images)clear();

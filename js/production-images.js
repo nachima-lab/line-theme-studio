@@ -27,7 +27,7 @@ export function replaceColor(blob,from,to,tolerance){
 
 // 出力寸法を変えず、元画像のアルファを使って状態違いを作る。
 export function deriveStatePixels({data,width,height},settings){
- const {mode,saturation=.25,lightness=.12,opacity=.85,color='#382A21',marker='disc'}=settings;
+ const {mode,saturation=.25,lightness=.12,opacity=1,color='#382A21',marker='disc'}=settings;
  const tint=rgb(color);
  const radius=Math.min(width,height)*.4;
  for(let i=0;i<data.length;i+=4){

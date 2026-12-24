@@ -56,7 +56,7 @@ const adapters={
  recolor:async blob=>item('recolor:'+await blob.text()).blob,
  preview:async()=>undefined,
  derive:async(blob,tone)=>{
-  assert.deepEqual(tone,{mode:'muted',saturation:.7,lightness:.1,opacity:.65});
+  assert.deepEqual(tone,{mode:'muted',saturation:.55,lightness:.18,opacity:1});
   return item('derived:'+await blob.text()).blob;
  }
 };

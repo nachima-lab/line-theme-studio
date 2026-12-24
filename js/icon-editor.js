@@ -1,3 +1,4 @@
+import {scaleAllIcons} from './icon-scale.js';
 import {setupIconAutoplace} from './icon-autoplace-panel.js';
 import {ICON_BOXES,OUTPUT_FILES,iconPlacement,readIconSettings} from './export-spec.js';
 import {IMAGE_SLOTS} from './store.js';
@@ -25,7 +26,11 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
   previewUrl=undefined;
  }
 
+ const bulk=get('bulk');
+ const target=()=>platform.value==='ios26'?'iOS 26以降':'標準';
  function renderPreview(){
+  bulk.disabled=saving||Boolean(draft);
+  get('bulk-label').textContent=target()+'の倍率（'+(platform.value==='ios26'?'iOS 26以降のみ':'iOS 26未満・Android共通')+'）';
   const art=project?.images[slot.value]?.blob;
   const spec=variants.find(file=>file.slot===slot.value&&file.width===(platform.value==='ios26'?80:128));
   const enabled=!editor.hidden&&Boolean(art&&spec);
@@ -91,12 +96,24 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
    saving=false;
    if(draft===pending){
     if(success)draft=undefined;
-    status.textContent=success?'保存しました。':(error?.message??'保存できませんでした。')+' 調整内容は画面に残っています。';
+    status.textContent=success?(pending.message??'保存しました。'):(error?.message??'保存できませんでした。')+' 調整内容は画面に残っています。';
    }
    renderPreview();
   });
  }
 
+ bulk.addEventListener('click',event=>{
+  const delta=Number(event.target.closest('[data-scale]')?.dataset.scale);
+  if(!delta||saving||draft||project?.iconMode!=='box')return;
+  const settings=scaleAllIcons(project.exportSettings,platform.value==='ios26',delta);
+  if(!settings){
+   status.textContent='倍率が50〜400%の範囲を超える画像があるため、変更しませんでした。';
+   return;
+  }
+  draft={id:project.id,slot:slot.value,blob:project.images[slot.value]?.blob,
+   before:project.exportSettings,settings,message:target()+'を全部5%'+(delta<0?'小さく':'大きく')+'しました。'};
+  persist();
+ });
  tools.addEventListener('click',event=>{
   const action=event.target.closest('[data-icon-action]')?.dataset.iconAction;
   if(!action||!project||saving||!project.images[slot.value]?.blob)return;
@@ -131,6 +148,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  const openPreview=get('open-menu-preview');
  openPreview.addEventListener('click',()=>openMenuPreview(slot.value,platform.value));
  function changeOutput(){
+  if(!draft)status.textContent='';
   renderPreview();
   selectOutput(slot.value,platform.value==='ios26'?80:128);
  }

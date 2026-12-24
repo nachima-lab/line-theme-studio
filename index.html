@@ -198,7 +198,7 @@
   <div id="derive-muted">
    <label>彩度 <input id="derive-saturation" type="range" min="0" max="100" value="25"> <output>25%</output></label>
    <label>明度 <input id="derive-lightness" type="range" min="-50" max="50" value="12"> <output>+12%</output></label>
-   <label>不透明度 <input id="derive-opacity" type="range" min="1" max="100" value="85"> <output>85%</output></label>
+   <label>不透明度 <input id="derive-opacity" type="range" min="1" max="100" value="100"> <output>100%</output></label>
   </div>
   <div id="derive-tint" hidden><label>色 <select id="derive-color"></select></label></div>
   <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option></select></label>
@@ -726,6 +726,13 @@
     </div>
     <button type="button" data-icon-action="reset" class="auxiliary">最初の配置に戻す</button>
     <button type="button" data-icon-action="match" id="icon-match-standard" hidden>iOS 26以降用を標準に合わせ直す</button>
+   </fieldset>
+   <fieldset id="icon-bulk">
+    <legend id="icon-bulk-label"></legend>
+    <div class="production-controls">
+     <button type="button" data-scale="-5">全部まとめて小さく</button>
+     <button type="button" data-scale="5">全部まとめて大きく</button>
+    </div>
    </fieldset>
    <p id="icon-status" role="status"></p>
    <button type="button" id="icon-retry" hidden class="primary">保存を再試行</button>

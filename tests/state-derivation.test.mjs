@@ -13,8 +13,8 @@ const at=(p,x,y)=>[...p.data.slice((y*p.width+x)*4,(y*p.width+x+1)*4)];
 test('彩度落としは半透明の相対関係と輪郭を保ち、既定の不透明度を適用する',()=>{
  const p=pixels();
  deriveStatePixels(p,{mode:'muted'});
- assert.equal(at(p,6,6)[3],170);
- assert.equal(at(p,7,6)[3],217);
+ assert.equal(at(p,6,6)[3],200);
+ assert.equal(at(p,7,6)[3],255);
  assert.equal(at(p,0,0)[3],0);
  assert.ok(Math.max(...at(p,6,6).slice(0,3))-Math.min(...at(p,6,6).slice(0,3))<170);
  assert.deepEqual([p.width,p.height,p.data.length],[12,12,12*12*4]);
