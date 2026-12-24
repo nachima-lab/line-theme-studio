@@ -11,6 +11,16 @@ import {createProject,IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,sheetTalkPrompt,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
+function hasCommonDesign(production){
+ if(!production)return false;
+ const {world,style,colors,design}=production;
+ const hasText=value=>Boolean(value?.trim());
+ return [world,style,design?.notes,design?.menuIconMode].some(hasText)
+  ||colors.some(hasText)
+  ||Boolean(design?.motifs?.some(hasText))
+  ||Boolean(design?.characters?.some(({name,description})=>hasText(name)||hasText(description)));
+}
+
 export function workConsultation(project){
  const example={
   sheetVersion:1,workName:'作品名',worldview:'世界観',style:'画風',colors:['#112233'],
@@ -22,7 +32,9 @@ export function workConsultation(project){
  example.parts.talkBackground.placement='中央下';
  example.parts.passcodeOff.stateNotes='閉じる';
  example.parts.passcodeOn.stateNotes='開く';
- const current=project?[commonBlock(project),'現在のメニュー方式：'+modeLabel(project.production.design)]:[];
+ const current=hasCommonDesign(project?.production)
+  ?[commonBlock(project),'現在のメニュー方式：'+modeLabel(project.production.design)]
+  :[];
  return [
   '【前半：作品の共通設計】',
   commonConsultation('「全画像の個別設計へ進もうか？」'),

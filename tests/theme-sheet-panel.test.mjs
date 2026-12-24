@@ -343,3 +343,32 @@ await panel.init([active]);
 await get('theme-sheet-consult').click();
 assert.match(copied,/星空の店[\s\S]*星明かり[\s\S]*色味落とし方式[\s\S]*passcodeOn　パスコード ON　設定済み.*開く/);
 assert.deepEqual(active,snapshot);
+
+const currentBlock=/【共通設計】|作品名：作品 1|キャラクター：なし|補足・禁止事項：なし|現在のメニュー方式：/;
+for(const name of ['作品 1','名前だけ決めた作品']){
+ active=createProject(name);
+ stored=undefined;
+ panel=setup();
+ await panel.init([active]);
+ await get('theme-sheet-consult').click();
+ assert.doesNotMatch(copied,currentBlock);
+}
+
+const {workConsultation}=await import('../js/theme-sheet-panel.js');
+const blank=createProject('作品 1');
+blank.production.design={notes:'　',motifs:[],characters:[],parts:{mainImage:{composition:'花と月'}}};
+const partOnly=workConsultation(blank);
+assert.doesNotMatch(partOnly,currentBlock);
+assert.match(partOnly,/mainImage　メイン画像　設定済み.*花と月/);
+for(const [field,value] of [
+ ['world','夕暮れ'],['style','水彩'],['colors',['#123456']],['motifs',['花']],
+ ['characters',[{id:'cat',name:'ねこ',description:'白い耳'}]],['notes','文字なし'],
+ ['menuIconMode','derived'],['menuIconMode','separate']
+]){
+ const project=structuredClone(blank);
+ const target=['world','style','colors'].includes(field)?project.production:project.production.design;
+ target[field]=value;
+ const prompt=workConsultation(project);
+ assert.match(prompt,/【共通設計】\n作品名：作品 1[\s\S]*現在のメニュー方式：/,field);
+ assert.match(prompt,/設定済みの枠は維持[\s\S]*mainImage　メイン画像　設定済み.*花と月/);
+}
