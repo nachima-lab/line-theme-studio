@@ -30,18 +30,32 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
  const framingButton=get('talk-framing-open');
  framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
  let previewSlots;
- function openIcons(body,ids,os){
+ function openIcons(ids,os,label,done){
+  const body=document.getElementById('icon-page');
+  const studio=document.getElementById('studio');
+  const back=document.getElementById('icon-return');
+  const scroll=window.scrollY;
+  back.textContent=label;
+  studio.hidden=true;
+  body.hidden=false;
   const editor=document.getElementById('icon-editor');
   const marker=document.createComment('icon-editor');
   editor.replaceWith(marker);
   body.append(editor);
   previewSlots=ids.map(id=>slots.find(item=>item.id===id));
   document.getElementById('icon-platform').value=os;
-  renderIcons(editingProject(),previewSlots);
-  return ()=>{
+  renderIcons(editingProject(),previewSlots,ids.find(id=>id.endsWith('-on')));
+  back.focus();
+  window.scrollTo(0,0);
+  back.onclick=()=>{
+   back.onclick=null;
+   body.hidden=true;
+   studio.hidden=false;
    previewSlots=null;
    marker.replaceWith(editor);
    renderIcons();
+   done();
+   window.scrollTo(0,scroll);
   };
  }
  function refreshSubmission(preferred,width){

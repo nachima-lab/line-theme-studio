@@ -17,9 +17,11 @@
   <p id="save-status" class="save-status" role="status">保存状態を確認中…</p>
  <p id="load-error" class="error" role="alert" hidden></p>
  <a id="image-diagnostic-link" href="./diagnostic.html" target="_blank" rel="noopener" hidden>読み込みエラーを診断する</a>
+<section id="icon-page" hidden>
+ <button type="button" id="icon-return">確認に戻る</button>
+</section>
 <div id="studio" hidden>
 <div class="studio-controls">
- <button type="button" id="choose-method">作り方を選び直す</button>
  <details id="projects">
   <summary>作品一覧・管理 <span id="current-project"></span></summary>
 <div class="workflow-context">
@@ -376,7 +378,6 @@
   <label class="preview-source-controls"><input type="checkbox" id="preview-menu-badges" aria-describedby="preview-menu-badge-note" checked> 通知バッジを表示</label>
   <p id="preview-menu-badge-note" class="notice">バッジの位置・数値は参考表示です。実際のLINEでの表示とは異なる場合があります。</p>
   <p id="menu-background-state" class="notice"></p>
-  <p id="menu-autoplace-guide" hidden>アイコンの大きさ・位置は「制作」タブのペア画面で「自動配置」から調整できます。</p>
   <label class="preview-source-controls">メニューの表示例
    <select id="preview-menu-example">
     <option value="default">制作室の標準表示</option>
@@ -652,7 +653,6 @@
    <p id="icon-mode-notice">この作品は従来の丸い切り取り方式です。</p>
    <button type="button" id="icon-switch"></button>
   </div>
-  <button type="button" id="icon-autoplace-shortcut" hidden>自動配置</button>
   <h3 id="part-pair-options-title">構図の相談・個別設計</h3>
   <details id="part-pair-manual"><summary>構図・配置の詳細</summary><div id="part-pair-saved"></div></details>
  </section>
@@ -705,8 +705,14 @@
   <p id="part-pair-review" role="status" hidden>登録済みのONをOFFと見比べ、必要なら作り直してください。</p>
   <div id="part-image-card"></div>
   <section id="icon-editor" hidden aria-labelledby="icon-editor-title">
-   <button type="button" id="icon-autoplace">自動配置</button>
    <h4 id="icon-editor-title">メニューアイコンの提出位置・倍率</h4>
+   <fieldset id="icon-bulk">
+    <legend id="icon-bulk-label"></legend>
+    <div class="production-controls">
+     <button type="button" data-scale="-5">全部まとめて小さく</button>
+     <button type="button" data-scale="5">全部まとめて大きく</button>
+    </div>
+   </fieldset>
    <label>画像 <select id="icon-slot"></select></label>
    <label>端末 <select id="icon-platform"><option value="ios">iOS 26未満</option><option value="android">Android</option><option value="ios26">iOS 26以降</option></select></label>
    <label><input type="checkbox" id="icon-guides" checked> 内容箱・バッジ・接触域のガイドを表示</label>
@@ -717,7 +723,7 @@
    <p id="icon-missing">調整する画像を登録してください。</p>
    <p id="icon-independent" hidden>iOS 26以降用の個別設定があります。</p>
    <fieldset id="icon-tools">
-    <legend>倍率と位置</legend>
+    <legend>1つずつの倍率と位置</legend>
     <output id="icon-values"></output>
     <div class="production-controls">
      <button type="button" data-icon-action="scale:-5">−5%</button><button type="button" data-icon-action="scale:5">＋5%</button>
@@ -727,16 +733,17 @@
     <button type="button" data-icon-action="reset" class="auxiliary">最初の配置に戻す</button>
     <button type="button" data-icon-action="match" id="icon-match-standard" hidden>iOS 26以降用を標準に合わせ直す</button>
    </fieldset>
-   <fieldset id="icon-bulk">
-    <legend id="icon-bulk-label"></legend>
-    <div class="production-controls">
-     <button type="button" data-scale="-5">全部まとめて小さく</button>
-     <button type="button" data-scale="5">全部まとめて大きく</button>
-    </div>
-   </fieldset>
+   <button type="button" id="icon-reset-all" class="auxiliary">全部最初の配置に戻す</button>
+   <details id="icon-auto-options">
+    <summary>自動配置（キャラクターが小さいとき）</summary>
+    <button type="button" id="icon-autoplace">自動配置</button>
+    <p id="icon-auto-result" role="status"></p>
+   </details>
+   <div id="icon-feedback">
    <p id="icon-status" role="status"></p>
    <button type="button" id="icon-retry" hidden class="primary">保存を再試行</button>
    <button type="button" id="icon-discard" hidden class="auxiliary">未保存の調整を破棄</button>
+   </div>
   </section>
   <button type="button" id="icon-open-menu-preview" hidden>メニュー全体で確認する</button>
   <section id="part-submission" hidden aria-labelledby="part-submission-heading">

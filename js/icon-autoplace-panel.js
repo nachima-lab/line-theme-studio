@@ -65,7 +65,10 @@ export function setupIconAutoplace(commit){
    pending.saving=false;
    apply.disabled=cancel.disabled=false;
    groups.querySelectorAll('fieldset').forEach(field=>{field.disabled=false;});
-   if(success)close();
+   if(success){
+    document.getElementById('icon-auto-result').textContent=pending.slots[0].label+'の配置を保存しました。';
+    close();
+   }
    else status.textContent=error?.message??'配置を保存できませんでした。';
   });
  });

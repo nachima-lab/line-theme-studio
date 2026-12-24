@@ -27,14 +27,22 @@ export function setupPreviewEdits({activeProject,savedProject=activeProject,open
  const body=dialog.querySelector('div');
  dialog.querySelector('button').onclick=()=>dialog.close();
  function open(edit,os,button){
-  if(!edit.keys&&!edit.icons){
+  if(edit.icons){
+   onOpen?.();
+   openIcons(edit.icons,os,onOpen?'下書きの一覧に戻る':'確認に戻る',()=>{
+    onClose?.();
+    button.focus();
+   });
+   return;
+  }
+  if(!edit.keys){
    openFrame(activeProject(),edit.id,os,button);
    return;
   }
   dialog.querySelector('button').textContent=onOpen?'下書きの一覧に戻る':'確認に戻る';
   onOpen?.();
   dialog.querySelector('h2').textContent=edit.label+'を直す';
-  const restore=edit.icons?openIcons(body,edit.icons,os):moveSettings(body,edit.keys,activeProject().exportSettings,savedProject);
+  const restore=moveSettings(body,edit.keys,activeProject().exportSettings,savedProject);
   dialog.onclose=()=>{
    restore();
    onClose?.();

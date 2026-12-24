@@ -6,16 +6,41 @@ import {submissionImageKey,submissionImages} from './submission-images.js';
 
 const variants=OUTPUT_FILES.filter(file=>file.kind==='icon');
 
-export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
+const menuSlots=IMAGE_SLOTS.filter(item=>item.id.startsWith('menu-'));
+
+export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=setupIconAutoplace(commit)}){
  const get=id=>document.getElementById('icon-'+id);
  const editor=get('editor'),mode=get('mode'),modeNotice=get('mode-notice'),switchButton=get('switch');
  const slot=get('slot'),platform=get('platform'),image=get('image'),frame=get('frame'),guides=get('guides');
  const status=get('status'),retry=get('retry'),tools=get('tools');
  const comparison=get('comparison'),comparisonRows=get('comparison-rows'),apply=get('comparison-apply');
- const autoplace=setupIconAutoplace(commit),autoButton=get('autoplace'),autoShortcut=get('autoplace-shortcut');
- let project, pair, currentSlots=[], draft, saving=false, previewId=0, previewUrl, previewKey, previewBlob, comparisonSession;
+ const autoButton=get('autoplace'),resetAll=get('reset-all');
+ let project, pair, draft, saving=false, previewId=0, previewUrl, previewKey, previewBlob, comparisonSession;
 
- for(const button of [autoButton,autoShortcut])button.addEventListener('click',()=>autoplace(project,currentSlots));
+ const feedback=get('feedback');
+ const selectedIcon=()=>menuSlots.find(item=>item.id===slot.value);
+ autoButton.addEventListener('click',()=>{
+  get('auto-result').textContent='';
+  feedback.hidden=true;
+  autoplace(project,[selectedIcon()]);
+ });
+
+ function showFeedback(control){
+  control.after(feedback);
+  feedback.hidden=false;
+  get('auto-result').textContent='';
+ }
+
+ resetAll.addEventListener('click',()=>{
+  if(saving||draft||project?.iconMode!=='box')return;
+  if(!confirm('メニューアイコン18枠すべての倍率と位置を最初の配置に戻しますか？'))return;
+  showFeedback(resetAll);
+  const settings={...project.exportSettings};
+  delete settings.iconSettings;
+  draft={id:project.id,slot:slot.value,blob:project.images[slot.value]?.blob,
+   before:project.exportSettings,settings,message:'標準とiOS 26以降のすべての画像を最初の配置に戻しました。'};
+  persist();
+ });
 
  function clearPreview(){
   previewId++;
@@ -41,7 +66,10 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
   get('discard').hidden=!draft||saving;
   slot.disabled=Boolean(draft);
   switchButton.disabled=Boolean(draft);
-  autoShortcut.disabled=autoButton.disabled=saving||Boolean(draft);
+  resetAll.disabled=bulk.disabled;
+  get('return').disabled=bulk.disabled;
+  autoButton.disabled=!enabled||bulk.disabled;
+  autoButton.textContent=selectedIcon().label+'を自動配置';
   if(!enabled){clearPreview();return;}
   const settings=draft?.settings??project.exportSettings;
   const placement=iconPlacement(spec,settings);
@@ -105,6 +133,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  bulk.addEventListener('click',event=>{
   const delta=Number(event.target.closest('[data-scale]')?.dataset.scale);
   if(!delta||saving||draft||project?.iconMode!=='box')return;
+  showFeedback(bulk);
   const settings=scaleAllIcons(project.exportSettings,platform.value==='ios26',delta);
   if(!settings){
    status.textContent='倍率が50〜400%の範囲を超える画像があるため、変更しませんでした。';
@@ -117,6 +146,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  tools.addEventListener('click',event=>{
   const action=event.target.closest('[data-icon-action]')?.dataset.iconAction;
   if(!action||!project||saving||!project.images[slot.value]?.blob)return;
+  showFeedback(tools);
   const id=slot.value, settings=draft?.settings??project.exportSettings;
   const entries={...settings?.iconSettings};
   const entry=readIconSettings(entries[id]);
@@ -149,6 +179,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  openPreview.addEventListener('click',()=>openMenuPreview(slot.value,platform.value));
  function changeOutput(){
   if(!draft)status.textContent='';
+  get('auto-result').textContent='';
   renderPreview();
   selectOutput(slot.value,platform.value==='ios26'?80:128);
  }
@@ -234,17 +265,19 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput}){
  return (next,slots=[],selected)=>{
   const newPair=slots.map(item=>item.id).join(',');
   const changed=project?.id!==next?.id||pair!==newPair;
-  project=next;pair=newPair;currentSlots=slots;
+  project=next;pair=newPair;
   mode.hidden=!next||!slots.length;
   openPreview.hidden=mode.hidden;
-  autoShortcut.hidden=editor.hidden=mode.hidden||next.iconMode!=='box';
+  editor.hidden=mode.hidden||next.iconMode!=='box';
   if(mode.hidden){clearPreview();return;}
   modeNotice.hidden=next.iconMode==='box';
   switchButton.textContent=next.iconMode==='box'?'従来方式に戻す':'新方式の見え方を確認する';
   if(changed){
    draft=undefined;
    status.textContent='';
-   slot.replaceChildren(...slots.map(item=>new Option(item.label,item.id)));
+   get('auto-options').open=false;
+   get('auto-result').textContent='';
+   slot.replaceChildren(...menuSlots.map(item=>new Option(item.label,item.id)));
    slot.value=selected??slots[0].id;
   }
   renderPreview();

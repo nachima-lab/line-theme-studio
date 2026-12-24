@@ -65,15 +65,6 @@ export function setupWorkflowTabs(onSelect){
   window.scrollTo(0,0);
  }
 
- get('choose-method').addEventListener('click',()=>{
-  studio.hidden=true;
-  picker.hidden=false;
-  delete state.workflowStage;
-  onSelect(null);
-  get('start-'+state.method).focus();
-  delete state.method;
-  window.scrollTo(0,0);
- });
  for(const tab of tabs){
   tab.addEventListener('click',()=>open(tab.id.slice(9)));
   tab.addEventListener('keydown',event=>{
