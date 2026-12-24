@@ -115,7 +115,7 @@
   <p id="design-edit-status" role="status"></p>
  </details>
  <a id="design-character-next" href="#character-reference" hidden>キャラ表を作る（任意）</a>
- <button type="button" id="design-bulk">シートで全画像の個別設計へ進む</button>
+ <button type="button" id="design-bulk">シートで個別設計の修正欄を開く</button>
  <button type="button" id="design-start-production" class="primary">画像制作へ進む</button>
  <details><summary>企画の補助メニュー</summary>
  <details>
@@ -238,19 +238,19 @@
 <div class="workflow-panel" id="workflow-panel-sheet" role="tabpanel" aria-labelledby="workflow-sheet" hidden>
  <section id="theme-sheet-section">
   <h2>着せかえシート</h2>
-  <button id="theme-sheet-consult" type="button" class="primary">① 共通設計の相談文をコピー</button>
+  <button id="theme-sheet-consult" type="button" class="primary">作品の相談文をコピー</button>
   <details id="theme-sheet-planning">
-   <summary>①の回答を取り込む</summary>
+   <summary>ChatGPTの回答を取り込む</summary>
    <label>ChatGPTの回答 <textarea id="theme-sheet-json" rows="5"></textarea></label>
    <button id="theme-sheet-import" type="button">この回答を取り込む</button>
    <p id="theme-sheet-import-result" role="status"></p>
    <p id="theme-sheet-import-reason" role="status"></p>
   </details>
   <p id="theme-sheet-target"></p>
-  <section id="bulk-parts" aria-labelledby="bulk-heading">
-   <h3 id="bulk-heading" tabindex="-1">個別設計</h3>
+  <details id="bulk-parts">
+   <summary id="bulk-heading">個別設計だけ直すとき</summary>
    <p id="bulk-mode"></p>
-   <button type="button" id="bulk-consult" class="primary">② 全画像の個別設計の相談文をコピー</button>
+   <button type="button" id="bulk-consult" class="primary">個別設計の修正相談文をコピー</button>
    <label>個別設計JSONを貼り付け
     <textarea id="bulk-input" rows="3" spellcheck="false" autocapitalize="off"></textarea>
    </label>
@@ -259,7 +259,7 @@
    <strong id="bulk-total"></strong>
    <ul id="bulk-progress"></ul>
    <details id="bulk-missing"><summary>未設定の画像を見る</summary><p id="bulk-names"></p></details>
-  </section>
+  </details>
   <div id="theme-sheet-groups"></div>
   <div id="theme-sheet-review">
   <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
@@ -456,7 +456,7 @@
 </div>
 <dialog id="theme-sheet-answer" aria-labelledby="answer-title">
  <form method="dialog">
-  <h2 id="answer-title">共通設計の回答を残して画像を入れますか？</h2>
+  <h2 id="answer-title">相談の回答を残して画像を入れますか？</h2>
   <p id="theme-sheet-answer-note"></p>
   <button type="submit" value="apply" class="primary">画像を作品に入れる（回答は残す）</button>
   <button type="submit" value="cancel" class="auxiliary" autofocus>やめる</button>

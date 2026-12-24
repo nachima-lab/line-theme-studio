@@ -1,6 +1,6 @@
 import {rememberWarning} from '../js/sheet-artwork.js';
 import assert from 'node:assert/strict';
-import {createProject} from '../js/store.js';
+import {createProject,IMAGE_SLOTS} from '../js/store.js';
 
 globalThis.location={hostname:'localhost'};
 class Element {
@@ -281,7 +281,7 @@ assert.equal(answer.value,'{broken');
 answer.value=raw;
 answer.input();
 get('theme-sheet-import').click();
-assert.match(importResult.textContent,/共通設計を取り込みました/);
+assert.match(importResult.textContent,/設計を取り込みました/);
 await tick();
 
 stored={id:active.id,existing:true,items:itemsFor(['passcodeOn']),input:'後から取り込む回答'};
@@ -292,7 +292,7 @@ dialog.showModal=()=>dialog.close();
 const beforeApply=commits;
 await get('theme-sheet-register').click();
 assert.equal(commits,beforeApply);
-assert.match(get('theme-sheet-answer-note').textContent,/①共通設計.*現在の設計.*後から取り込めます/);
+assert.match(get('theme-sheet-answer-note').textContent,/相談の回答.*現在の設計.*後から取り込めます/);
 dialog.showModal=()=>{dialog.returnValue='apply';dialog.close();};
 await get('theme-sheet-register').click();
 await tick();
@@ -302,3 +302,44 @@ assert.equal(answer.value,stored.input);
 
 assert.deepEqual(get('theme-sheet-single').children.map(section=>section.children[1].textContent),
  ['メイン画像の指示文をコピー','トーク背景の指示文をコピー','メニュー背景の指示文をコピー']);
+
+stored=active=undefined;
+panel=setup();
+await panel.init([]);
+await get('theme-sheet-consult').click();
+assert.match(copied,/前半：作品の共通設計[\s\S]*7項目[\s\S]*後半：全画像の個別設計[\s\S]*最後：全体の了承後/);
+assert.doesNotMatch(copied,/追加・変更する枠だけ|共通設計は含めず/);
+for(const word of ['未相談','HEX','offTonePercent','menuIconMode','25枠','16枠','枠数を数え','64 KiB','stateNotes','parts.talkBackground.placement','例の値をそのまま使わず']){
+ assert.ok(copied.includes(word),word);
+}
+const example=JSON.parse(copied.trim().split('\n').at(-1));
+assert.deepEqual(Object.keys(example.parts),IMAGE_SLOTS.map(slot=>slot.id));
+for(const [mode,total] of [['separate',25],['derived',16]]){
+ stored=undefined;
+ panel=setup();
+ await panel.init([]);
+ const parts=Object.fromEntries(Object.entries(example.parts).filter(([id])=>mode==='separate'||!id.endsWith('-off')));
+ answer.value=JSON.stringify({...example,workName:'星空の店',worldview:'星明かり',menuIconMode:mode,parts});
+ answer.input();
+ get('theme-sheet-import').click();
+ await tick();
+ assert.equal(importResult.textContent,'設計を取り込みました。対象作品は「星空の店」です。');
+ panel=setup();
+ await panel.init([]);
+ assert.equal(get('bulk-total').textContent,'設定済み '+total+'／'+total+'枠');
+ await get('theme-sheet-consult').click();
+ assert.match(copied,/星空の店[\s\S]*星明かり[\s\S]*設定済みの枠は維持/);
+ for(const id of Object.keys(parts))assert.ok(copied.includes(id+'　'+IMAGE_SLOTS.find(slot=>slot.id===id).label+'　設定済み'));
+ await get('bulk-consult').click();
+ assert.match(copied,/追加・変更する枠だけ/);
+}
+
+const {themeProject}=await import('../js/theme-sheet.js');
+active=themeProject({id:'existing',raw:stored.raw});
+stored=undefined;
+const snapshot=structuredClone(active);
+panel=setup();
+await panel.init([active]);
+await get('theme-sheet-consult').click();
+assert.match(copied,/星空の店[\s\S]*星明かり[\s\S]*色味落とし方式[\s\S]*passcodeOn　パスコード ON　設定済み.*開く/);
+assert.deepEqual(active,snapshot);

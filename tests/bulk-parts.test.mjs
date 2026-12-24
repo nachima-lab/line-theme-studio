@@ -108,7 +108,9 @@ test('対象のみ警告し、戻ると未コピー、続行で1回コピー',t=
 test('シート取り込みより上に個別設計を配置し、狭い幅の折り返しとダイアログ幅を指定',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const css=await readFile(new URL('../css/style.css',import.meta.url),'utf8');
- assert.match(html,/id="bulk-parts"[\s\S]*id="theme-sheet-groups"/);
+ assert.match(html,/<details id="bulk-parts">\s*<summary id="bulk-heading">個別設計だけ直すとき<\/summary>[\s\S]*id="bulk-total"[\s\S]*id="bulk-missing"[\s\S]*<\/details>\s*<div id="theme-sheet-groups"/);
+ assert.match(html,/作品の相談文をコピー/);
+ assert.doesNotMatch(html,/[①②]/);
  assert.match(css,/bulk-parts,#missing-design.*overflow-wrap:anywhere/);
  assert.match(css,/missing-design.*92vw.*border-box/);
 });

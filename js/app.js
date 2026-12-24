@@ -152,6 +152,7 @@ const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCo
 function openPartDesign(){
  if(document.body.dataset.method!=='sheet')openStage.resume('sheet');
  else if(document.body.dataset.workflowStage!=='sheet')openStage('sheet');
+ document.getElementById('bulk-parts').open=true;
  const heading=document.getElementById('bulk-heading');
  heading.focus({preventScroll:true});
  heading.scrollIntoView({block:'start'});

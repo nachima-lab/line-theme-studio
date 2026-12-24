@@ -1,21 +1,55 @@
 import {sheetWarning} from './sheet-artwork.js';
-import {bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
+import {commonBlock,modeLabel,partProposal,bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
 import {setupGuideButton,sheetTalkGuide,talkPositions} from './background-guide.js';
 import {OUTPUT_FILES,backgroundFrameField} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 import {captureTargets,confirmReplacement,reviewGroups,reviewText,sheetOnly} from './sheet-review.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
-import {DESIGN_CONSULTATION} from './design-panel.js';
+import {commonConsultation} from './design-panel.js';
+import {MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
 import {createProject,IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
 import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,sheetTalkPrompt,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
+
+export function workConsultation(project){
+ const example={
+  sheetVersion:1,workName:'作品名',worldview:'世界観',style:'画風',colors:['#112233'],
+  motifs:['題材'],characters:[{id:'hero',name:'名前',description:'造形'}],notes:'補足・禁止事項',
+  menuIconMode:'separate',
+  parts:Object.fromEntries(IMAGE_SLOTS.map(({id,label})=>[id,{composition:label+'の構図'}]))
+ };
+ example.parts.mainImage={composition:'構図',motifs:['題材'],characterIds:['hero'],expression:'表情'};
+ example.parts.talkBackground.placement='中央下';
+ example.parts.passcodeOff.stateNotes='閉じる';
+ example.parts.passcodeOn.stateNotes='開く';
+ const current=project?[commonBlock(project),'現在のメニュー方式：'+modeLabel(project.production.design)]:[];
+ return [
+  '【前半：作品の共通設計】',
+  commonConsultation('「全画像の個別設計へ進もうか？」'),
+  MENU_ICON_MODE_GUIDANCE,
+  ...current,
+  'ここではJSONを出さず、7項目とメニューの方針を確認し、未相談がなくなったら、同じ会話で後半へ進んでください。',
+  '【後半：全画像の個別設計を一覧で提案】',
+  SHEET_CONSULTATION,
+  '以下の描画条件は設計の参考です。ガイド画像は生成時に渡します。以下は両方式を含む全枠の一覧です。合意した方式の対象だけを提案し、色味落とし方式ではメニューOFFを除いてください。',
+  partProposal(project??createProject('新しい着せかえ'),{allModes:true}),
+  '【最後：全体の了承後に一度だけ出力】',
+  '私が一覧を了承したら、共通設計と対象全枠の個別設計（parts）を1つのJSONにまとめ、64 KiB以内で1回だけ出力してください。新規作品では作品名（workName）を必ず決めてください。',
+  '別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠です。どちらもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
+  '出力前に自分でpartsの枠数を数え、対象IDと照合し、全枠が重複なく揃ったことを確認してください。足りない内容は相談してから出力してください。',
+  '保留した共通項目は省略し、決まった方向性だけをnotesに残してください。colorsは#付き6桁のHEX文字列のみ。キャラクターなしはcharactersを空配列にします。',
+  '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。',
+  '以下は別画像方式の構造例です。例の値をそのまま使わず、合意した方式・配置・内容に置き換えてください。',
+  JSON.stringify(example)
+ ].join('\n\n');
+}
 
 export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const checkApply=get('check-apply'),checkStatus=get('check-status');
  const registerNote=get('register-note'),importResult=get('import-result');
- const answerNote='シートタブ上部の①共通設計の回答はまだ取り込まれていません。画像は現在の設計で作品に入ります。貼った回答は①の欄に残り、後から取り込めます。';
+ const answerNote='シートタブ上部に貼った相談の回答はまだ取り込まれていません。画像は現在の設計で作品に入ります。貼った回答は「ChatGPTの回答を取り込む」欄に残り、後から取り込めます。';
 
  function confirmAnswer(){
   const dialog=get('answer');
@@ -118,13 +152,12 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   try{
    const project=planned()??createProject('新しい着せかえ');
    const changes=readParts(bulkInput.value,project);
-   const count=Object.keys(changes).length;
    setWorking(true);
    if(draft?.existing&&!draft.raw&&!draft.partUpdates){
     await commitDesign(project.id,current=>mergeParts(current,changes),(ok,error)=>{
      if(!ok)throw error??new Error('保存が終わってからもう一度取り込んでください。');
     });
-    bulkStatus.textContent=count+'枠の個別設計を作品に保存しました。';
+    bulkStatus.textContent='個別設計を作品に保存しました。';
    }else{
     const previous=draft;
     const partUpdates={...draft?.partUpdates};
@@ -133,14 +166,14 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
     try{await save();}
     catch(error){draft=previous;throw error;}
     renderDraft();
-    bulkStatus.textContent=count+'枠を下書きに保存しました。シート画像と一緒に作品に入ります。';
+    bulkStatus.textContent='個別設計を下書きに保存しました。シート画像と一緒に作品に入ります。';
    }
    bulkInput.value='';
   }catch(error){bulkStatus.textContent=error.message;}
   finally{setWorking(false);}
  });
 
- get('consult').addEventListener('click',()=>ready&&copyText(DESIGN_CONSULTATION+'\n\n' + SHEET_CONSULTATION,()=>{
+ get('consult').addEventListener('click',()=>ready&&copyText(workConsultation(registrationTarget),()=>{
   get('planning').open=true;
   draft={...draft,planning:true};
   void save();
@@ -176,10 +209,10 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    draft=next;
    const saved=save();
    saved.catch(()=>{
-    if(draft===next)importResult.textContent='共通設計はこの画面に反映しましたが、下書きを保存できませんでした。画面を閉じる前に回答を控えてください。';
+    if(draft===next)importResult.textContent='設計はこの画面に反映しましたが、下書きを保存できませんでした。画面を閉じる前に回答を控えてください。';
    });
    renderDraft();
-   importResult.textContent=status.textContent='共通設計を取り込みました。対象作品は「'+planned().name+'」です。';
+   importResult.textContent=status.textContent='設計を取り込みました。対象作品は「'+planned().name+'」です。';
   }catch(error){
    const reason=error.message.includes('JSONとして読み取れません')
     ?'回答の形式が壊れています。ChatGPTに完全なJSONをもう一度出すよう頼んでください。':error.message;

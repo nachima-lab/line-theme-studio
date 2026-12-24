@@ -88,27 +88,32 @@ export function cellDesign(part){
  }).join('\n')||'個別設計は未設定です。';
 }
 
-export function bulkPrompt(project){
+export function partProposal(project,{allModes=false}={}){
  const design=project.production.design;
  const lines=[
   '全画像の個別設計を相談します。まず一覧で案を提案し、画像生成や最終JSONの出力はまだ行わないでください。',
-  commonBlock(project),'メニューアイコンのOFF／ON方式：'+modeLabel(design),
   '作品全体のバランスと統一感、小さな画面での視認性を確認し、題材・配色・シルエットの重複を避けてください。機能名は登録先です。機能に関連づけるかは合意した方針を優先し、未決定なら相談してください。',
   '設定済みの枠は維持し、変更が必要なら理由を示して了承を得てください。パスコードはメニューの方式から独立した2枚です。OFFからONへの表情・動き・装飾などの状態変化を提案し、各枠のstateNotesに記録してください。',
-  'メニューは3×3の白背景で各セル中央の約80%に配置。別画像方式はONとOFFの対応を揃えます。2×2のパスコードは純白背景、プロフィールは直径65%の中央の円に収め、四隅と上端15%は背景だけにします。',
+  'メニューは3×3の白背景で各セル中央の約80%に配置。別画像方式はONとOFFの対応を揃えます。2×2のパスコードは純白背景、プロフィールは作品の固定色から選んだ単色背景で、直径65%の中央の円に収め、四隅と上端15%は背景だけにします。',
   'トーク背景の提出はiOS 1482×1334px、Android 1300×1300px。トーク背景は左下・中央下・右下・模様全面などを必ず相談しplacementに記録してください。小物は横28〜72%・縦58〜95%の下方に幅16%・高さ10%以内が目安。メニュー背景の柄は左43%以内。ガイドは生成時の条件です。'
  ];
  const seen=new Set();
- for(const group of partGroups(project)){
+ for(const group of partGroups(allModes?undefined:project)){
   for(const slot of group.slots){
    const type=templateForSlot(slot.id),part=promptPart(slot,design?.parts?.[slot.id]);
    if(!seen.has(type)){
     seen.add(type);
-    lines.push('【'+group.label+'／'+TEMPLATES.find(([key])=>key===type)[1]+'の用途・提出条件】',typeTemplate(project,type),submissionAdvice(slot,part));
+    const guide=allModes&&slot.id==='talkBackground'?{name:'相談で決めた配置'}:undefined;
+    lines.push('【'+group.label+'／'+TEMPLATES.find(([key])=>key===type)[1]+'の用途・提出条件】',typeTemplate(project,type),submissionAdvice(slot,part,guide));
    }
    lines.push(slot.id+'　'+slot.label+'　'+(filled(part)?'設定済み '+JSON.stringify(part):'未設定'));
   }
  }
+ return lines.join('\n');
+}
+
+export function bulkPrompt(project){
+ const lines=[commonBlock(project),'メニューアイコンのOFF／ON方式：'+modeLabel(project.production.design),partProposal(project)];
  lines.push('私の了承後、追加・変更する枠だけを64 KiB以内のJSONで返してください。共通設計は含めず、上記の枠IDを使用してください。各枠の項目は省略可能です。characterIdsは上記の既存IDの配列で、登場なしは空配列、共通に合わせる場合は省略。motifsは文字列の配列、ほかは文字列です。',
   JSON.stringify({sheetVersion:1,parts:{mainImage:{composition:'構図・配色',motifs:['題材'],placement:'配置・余白',expression:'表情',characterIds:[],stateNotes:'状態の違い'}}}));
  return lines.join('\n');

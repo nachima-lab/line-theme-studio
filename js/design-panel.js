@@ -1,7 +1,8 @@
 import {readPartState,writePartState} from './part-workspace-state.js';
 import {MENU_ICON_MODE_GUIDANCE, MENU_ICON_MODES, parseDesignSheet,designDiff,applyDesignDiff,validateDesign,serializeDesignSheet} from './design-sheet.js';
 
-export const DESIGN_CONSULTATION=`LINE着せかえの企画を一緒に考えてください。
+export function commonConsultation(nextStep){
+ return `LINE着せかえの企画を一緒に考えてください。
 
 決まった順番にこだわらず、私のアイデアや好みを聞きながら自由に相談してください。
 
@@ -21,7 +22,7 @@ export const DESIGN_CONSULTATION=`LINE着せかえの企画を一緒に考えて
 
 私が答えていない項目を、あなたの判断で決めて先に進めないでください。分からない点や選択肢がある場合は、決めつけずに質問してください。
 
-「制作室用にまとめようか？」と提案するときは、その前に7項目それぞれの状態（確定／相談したうえで保留／未相談）と内容を一覧で示してください。一覧に「未相談」が1つでもある場合は、提案せず、その項目の相談を続けてください。
+${nextStep}と提案するときは、その前に7項目それぞれの状態（確定／相談したうえで保留／未相談）と内容を一覧で示してください。一覧に「未相談」が1つでもある場合は、提案せず、その項目の相談を続けてください。
 
 固定色は色の方向性だけで終わらせず、具体的なHEXコードを提案して確認してください。提案の際は、LINEのカラースキンとの相性も一言添えてください。ただし、私が保留を希望した場合は無理に確定しないでください。
 
@@ -43,7 +44,10 @@ OFF／ONの作り方（別々の画像にするか、片方から派生させる
 
 【企画相談の完了条件】
 
-7項目すべてが「確定」または「相談したうえで保留」になり、企画全体の方向性に矛盾がないことを確認してください。
+7項目すべてが「確定」または「相談したうえで保留」になり、企画全体の方向性に矛盾がないことを確認してください。`;
+}
+
+export const DESIGN_CONSULTATION=`${commonConsultation('「制作室用にまとめようか？」')}
 
 その段階で自然に一度だけ「制作室用にまとめようか？」と提案してください。
 
