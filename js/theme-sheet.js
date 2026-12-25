@@ -105,8 +105,36 @@ async function pngItem(canvas,id){
  return {name:id+'.png',blob,preview:await makeWorkingPreview(blob)};
 }
 
+// Sheet dividers are long, light runs near an edge. Limit removal to the
+// detected band and a small margin for the JPEG fringe.
+function clearProfileDividers({width,height,data},color){
+ const edgeWidth=Math.max(1,Math.floor(Math.min(width,height)*.05));
+ const fringe=Math.max(2,Math.ceil(Math.min(width,height)*.007));
+ for(const vertical of [true,false]){
+  const across=vertical?width:height,along=vertical?height:width;
+  const offset=(line,pos)=>4*(vertical?pos*width+line:line*width+pos);
+  const lines=new Set();
+  const lightFloor=Math.max(155,Math.max(...color)+45);
+  for(let line=0;line<across;line++){
+   if(line>=edgeWidth&&line<across-edgeWidth)continue;
+   let matches=0;
+   for(let pos=0;pos<along;pos++){
+    const i=offset(line,pos);
+    const low=Math.min(data[i],data[i+1],data[i+2]);
+    const high=Math.max(data[i],data[i+1],data[i+2]);
+    if(data[i+3]&&low>=lightFloor&&high-low<=40)matches++;
+   }
+   if(matches<along*.75)continue;
+   for(let next=Math.max(0,line-fringe);next<=Math.min(across-1,line+fringe);next++)lines.add(next);
+  }
+  for(const line of lines){
+   for(let pos=0;pos<along;pos++)data.set(color,offset(line,pos));
+  }
+ }
+}
+
 // Use the perimeter colour as the backdrop, keeping enclosed areas of the same colour.
-function backgroundArtwork(pixels,profile=false){
+function backgroundArtwork(pixels,profile=false,sheet=false){
  const {width,height,data}=pixels;
  const channels=[[],[],[]];
  function sample(x,y){
@@ -126,6 +154,7 @@ function backgroundArtwork(pixels,profile=false){
   }
  }
  const color=channels.map(values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)]);
+ if(sheet)clearProfileDividers(pixels,color);
  if(profile&&Math.min(...color)<242){
   const white=exteriorMask(pixels,242);
   for(let p=0;p<white.length;p++){
@@ -263,7 +292,7 @@ export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork
 }
 
 export function profileSurface(pixels,reposition=true){
- const artwork=backgroundArtwork(pixels,true);
+ const artwork=backgroundArtwork(pixels,true,reposition);
  const placement=reposition&&detailPlacement(pixels,true,artwork);
  const background=new Uint8ClampedArray(pixels.data.length);
  const [r,g,b]=artwork.color;

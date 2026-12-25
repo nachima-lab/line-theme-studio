@@ -264,13 +264,22 @@ jpegCtx.beginPath();
 jpegCtx.arc(140,448,90,0,2*Math.PI);
 jpegCtx.fill();
 jpegCtx.fillRect(358,415,180,68);
+// Pure-white divider with a softer border after generation and JPEG encoding.
+jpegCtx.fillStyle='#c6c6c6';
+jpegCtx.fillRect(293,300,14,300);
+jpegCtx.fillStyle='#fff';
+jpegCtx.fillRect(296,300,8,300);
+jpegCtx.fillRect(0,300,600,4);
 const jpegSheet=new File([jpegCanvas.toBuffer('image/jpeg',.82)],'glow.jpg',{type:'image/jpeg'});
 const jpegEntries=await themeSheetImages('details',jpegSheet,project);
 for(const [id,item] of jpegEntries.slice(2)){
  const {data,side}=await measure(item);
  let left=side,right=0,top=side,bottom=0;
  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-  if(data[(y*side+x)*4]<160)continue;
+  const i=(y*side+x)*4;
+  const r=data[i];
+  if(x<50||x>=250||y<50||y>=250)assert.ok(r<90,id+' divider at '+x+','+y);
+  if(r<160)continue;
   left=Math.min(left,x);right=Math.max(right,x);
   top=Math.min(top,y);bottom=Math.max(bottom,y);
  }
