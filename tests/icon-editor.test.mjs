@@ -66,3 +66,34 @@ test('全体リセットは中止で元の設定を保ち、了承で標準・iO
  }
  assert.equal(get('icon-reset-all').feedback,get('icon-feedback'));
 });
+
+test('一括倍率は選択中の画像・端末・リセット・保存後の値に追従する',t=>{
+ const {state,render,get}=editorFixture(t);
+ const home='menu-home-on';
+ state.project.exportSettings.iconSettings[home].scale=136;
+ const show=()=>render(state.project,icons,home);
+ const current=()=>get('icon-bulk-current').textContent;
+ const shrink=()=>{
+  get('icon-bulk').click({target:{closest:()=>({dataset:{scale:'-5'}})}});
+  show();
+ };
+ show();
+ assert.equal(current(),'今：ホームON 136%（画像ごとに違います）');
+ shrink();shrink();shrink();
+ assert.equal(current(),'今：ホームON 121%（画像ごとに違います）');
+ assert.match(get('icon-status').textContent,/ホームONは121%/);
+ const slot=get('icon-slot'),platform=get('icon-platform');
+ slot.value='menu-talk-off';
+ slot.change();
+ assert.match(current(),/トークOFF 75%/);
+ platform.value='ios26';
+ platform.change();
+ assert.equal(current(),'今：全部80%');
+ globalThis.confirm=()=>true;
+ get('icon-reset-all').click();
+ show();
+ assert.equal(current(),'今：全部100%');
+ shrink();shrink();shrink();
+ assert.equal(current(),'今：全部85%');
+ assert.match(get('icon-status').textContent,/全部85%/);
+});

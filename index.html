@@ -439,6 +439,10 @@
  <button type="button" id="sales-consultation-copy">ChatGPTへの販売情報相談文をコピー</button>
  <p id="sales-status" role="status"></p>
  <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
+ <label for="sales-json">ChatGPTの販売情報JSONを貼り付ける</label>
+ <textarea id="sales-json" rows="5" spellcheck="false"></textarea>
+ <button type="button" id="sales-import">販売情報を取り込む</button>
+ <p id="sales-import-result" role="status"></p>
  <label>販売情報の言語 <select id="sales-language"></select></label>
  <p id="sales-required"></p>
  <div id="sales-fields"></div>
@@ -708,6 +712,7 @@
    <h4 id="icon-editor-title">メニューアイコンの提出位置・倍率</h4>
    <fieldset id="icon-bulk">
     <legend id="icon-bulk-label"></legend>
+    <output id="icon-bulk-current"></output>
     <div class="production-controls">
      <button type="button" data-scale="-5">全部まとめて小さく</button>
      <button type="button" data-scale="5">全部まとめて大きく</button>

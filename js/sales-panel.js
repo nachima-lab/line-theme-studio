@@ -31,9 +31,31 @@ export function salesConsultationPrompt(project,skinName){
   '',
   '【出力形式】',
   '8項目それぞれに言語・項目名・確認した文字数をコードブロックの外に表示し、本文だけを入れた個別のコードブロックを1つずつ用意してください。',
+  '続いて「制作室取り込み用JSON」として、次の形式のJSONだけを1つのコードブロックに入れてください。...は完成した本文に置き換えてください。',
+  '{"sales":{"ja":{"title":"...","description":"..."},"en":{"title":"...","description":"..."},"zh-Hant":{"title":"...","description":"..."},"th":{"title":"...","description":"..."}}}',
   '最後に「販売情報一括コピー（Muse用）」として、同じ完成文を言語ごとにまとめ、各言語のタイトルと説明文を明記した単一のコードブロックを用意してください。',
-  '修正を依頼された場合も、完成版の8項目の文字数を再確認し、個別出力と一括コピーの文面を揃えてください。'
+  '修正を依頼された場合も、完成版の8項目の文字数を再確認し、個別出力、取り込み用JSON、販売情報一括コピー（Muse用）の文面を揃えてください。'
  ].join('\n');
+}
+
+export function importSalesTexts(raw,current){
+ const text=raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1');
+ let data;
+ try{data=JSON.parse(text);}
+ catch{throw new Error('販売情報のJSONとして読み取れませんでした。ChatGPTの「制作室取り込み用JSON」を貼り付けてください。');}
+ const texts={...current.texts};
+ for(const [lang,name] of Object.entries(SALES_LANGUAGES)){
+  const entry=data?.sales?.[lang];
+  texts[lang]={...texts[lang]};
+  for(const key of ['title','description']){
+   const value=entry?.[key];
+   if(typeof value!=='string'||!value.trim()){
+    throw new Error(name+SALES_FIELDS[key].label+'が読み取れません。4言語分の回答を確認してください。');
+   }
+   texts[lang][key]=value;
+  }
+ }
+ return texts;
 }
 
 function missingTextFields(sales,requiredOnly=false){
@@ -146,6 +168,24 @@ export function setupSalesPanel({save}){
  find('consultation-copy').addEventListener('click',()=>{
   if(project)copy(salesConsultationPrompt(project,selectedSkinName),find('consultation-copy'));
  });
+ const json=find('json'),result=find('import-result');
+ json.addEventListener('input',()=>{result.textContent='';});
+ find('import').addEventListener('click',()=>{
+  if(!project)return;
+  try{
+   const texts=importSalesTexts(json.value,sales);
+   const hasText=Object.values(sales.texts).some(({title,description})=>title.trim()||description.trim());
+   if(hasText&&!confirm('入力済みのタイトルと説明文を、4言語分まとめて上書きしますか？')){
+    result.textContent='取り込みをキャンセルしました。';
+    return;
+   }
+   update({texts});
+   json.value='';
+   result.textContent='4言語のタイトルと説明文を取り込みました。';
+  }catch(error){
+   result.textContent='取り込めませんでした。'+error.message;
+  }
+ });
  language.value='ja';
  language.addEventListener('change',()=>{notice.remove();status.textContent='';fallback.hidden=true;render();});
  copyright.addEventListener('input',()=>update({copyright:copyright.value}));
@@ -157,6 +197,8 @@ export function setupSalesPanel({save}){
   section.hidden=!next;
   if(!next){project=null;return;}
   if(project?.id!==next.id){
+   json.value='';
+   result.textContent='';
    notice.remove();
    language.value='ja';
    status.textContent='';

@@ -53,7 +53,21 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
 
  const bulk=get('bulk');
  const target=()=>platform.value==='ios26'?'iOS 26以降':'標準';
+ function scaleSummary(settings){
+  const width=platform.value==='ios26'?80:128;
+  const selected=selectedIcon();
+  const {scale}=iconPlacement({slot:selected.id,width},settings);
+  const same=menuSlots.every(item=>iconPlacement({slot:item.id,width},settings).scale===scale);
+  const name=selected.label.replace('メニューアイコン ','').replace(' ','');
+  return {
+   current:same?'全部'+scale+'%':name+' '+scale+'%（画像ごとに違います）',
+   result:same?'全部'+scale+'%':name+'は'+scale+'%'
+  };
+ }
+
  function renderPreview(){
+  const settings=draft?.settings??project?.exportSettings;
+  get('bulk-current').textContent='今：'+scaleSummary(settings).current;
   bulk.disabled=saving||Boolean(draft);
   get('bulk-label').textContent=target()+'の倍率（'+(platform.value==='ios26'?'iOS 26以降のみ':'iOS 26未満・Android共通')+'）';
   const art=project?.images[slot.value]?.blob;
@@ -71,7 +85,6 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
   autoButton.disabled=!enabled||bulk.disabled;
   autoButton.textContent=selectedIcon().label+'を自動配置';
   if(!enabled){clearPreview();return;}
-  const settings=draft?.settings??project.exportSettings;
   const placement=iconPlacement(spec,settings);
   get('values').textContent=placement.scale+'% ／ 横 '+placement.dx+'px ／ 縦 '+placement.dy+'px';
   const entry=settings?.iconSettings?.[slot.value];
@@ -140,7 +153,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
    return;
   }
   draft={id:project.id,slot:slot.value,blob:project.images[slot.value]?.blob,
-   before:project.exportSettings,settings,message:target()+'を全部5%'+(delta<0?'小さく':'大きく')+'しました。'};
+   before:project.exportSettings,settings,message:target()+'を全部5%'+(delta<0?'小さく':'大きく')+'しました（'+scaleSummary(settings).result+'）'};
   persist();
  });
  tools.addEventListener('click',event=>{
