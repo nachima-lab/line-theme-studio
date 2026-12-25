@@ -26,6 +26,7 @@ export function readSales(value){
   throw new Error('販売情報の形式が正しくありません');
  }
  const sales=emptySales();
+ if(typeof value.registrationId==='string'&&value.registrationId.trim())sales.registrationId=value.registrationId;
  sales.copyright=value.copyright;
  sales.coins=value.coins;
  sales.includesJapan=value.includesJapan;
@@ -47,4 +48,8 @@ export function salesTextStatus(value,limit,required){
  if(count>limit)warnings.push('上限超過（参考カウント）');
  if(emoji.test(value))warnings.push('絵文字は使用できません');
  return {count,warnings};
+}
+
+export function japaneseSalesReady(sales){
+ return Boolean(sales?.texts.ja.title.trim()&&sales.texts.ja.description.trim());
 }

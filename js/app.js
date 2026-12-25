@@ -1,6 +1,6 @@
 import {updatePaletteAction,changedTargetMessage} from './sheet-review.js';
 import {setupPreviewEdits} from './preview-edit.js';
-import {setupRecent} from './studio-home.js';
+import {projectLabel,setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
 import {importProfile,applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
@@ -369,6 +369,7 @@ function updateProject(changes){
  renderDesign(updated);
  productionList.render(updated);
  partPanel.sync(updated);
+ if(changes.sales&&list.selectedOptions[0])list.selectedOptions[0].text=projectLabel(updated);
  renderSales(updated,skins.find(s=>s.id===updated.skinId)?.displayName);
 }
 
@@ -616,7 +617,7 @@ function tile(skin){
 }
 function renderCollection(){
  recent.render(collection);
- list.replaceChildren(...collection.projects.map(project=>new Option(project.name,project.id)));
+ list.replaceChildren(...collection.projects.map(project=>new Option(projectLabel(project),project.id)));
  const project=activeProject();
  list.value=project?.id??'';
  document.getElementById('current-project').textContent=project?.name??'';

@@ -64,15 +64,17 @@ test('メイン画像の高さが不足した提出先だけに上下の余白�
 test('保存順を読み戻し、サムネイルを押すとその作品と作り方を開く',async t=>{
  const {setupRecent}=await import('../js/studio-home.js');
  const list={replaceChildren(){this.children=[];},append(button){this.children.push(button);}};
+ const search={value:"",parentElement:{},addEventListener(key,fn){this[key]=fn;}};
  const more={},previous=globalThis.document,storage=globalThis.localStorage;
  let stored,opened;
  t.after(()=>{globalThis.document=previous;globalThis.localStorage=storage;});
  globalThis.localStorage={getItem:()=>stored,setItem:(_,value)=>{stored=value;}};
  globalThis.document={
-  getElementById:id=>id==='recent-projects'?list:more,
+  getElementById:id=>id==='recent-projects'?list:id==='recent-search'?search:more,
   createElement:tag=>({tag,append(...children){this.children=children;}})
  };
  const projects=['A','B','C','D'].map(id=>({name:id,id,images:{mainImage:{blob:new Blob([id])}}}));
+ projects[2].sales={registrationId:'00123'};
  const recent=setupRecent(()=>{});
  recent.saved({projects,activeId:'B'},'single');
  recent.saved({projects,activeId:'A'},'sheet');
@@ -82,6 +84,9 @@ test('保存順を読み戻し、サムネイルを押すとその作品と作�
  assert.equal(list.children[0].children[0].tag,'img');
  list.children[0].onclick();
  assert.deepEqual(opened,['A','sheet']);
+ search.value='00123';
+ search.input();
+ assert.deepEqual(list.children.map(button=>button.children[1]),['C（登録ID：00123）']);
 });
 
 test('構図・配置の詳細は初期状態で閉じ、コピーとガイドは外に並べる',async()=>{

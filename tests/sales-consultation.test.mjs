@@ -21,27 +21,21 @@ test('企画情報が未登録なら空欄の見出しを追加しない',()=>{
  assert.match(prompt,/【作品情報】\n作品名：作品 1\n\n【作成する販売情報】/);
 });
 
-test('相談文の取り込み例と同じ形式で4言語の本文だけを更新し、保存後にも保持する',()=>{
+test('取り込み例は日本語のみで、旧4言語の回答も日本語だけ反映する',()=>{
  const prompt=salesConsultationPrompt({name:'庭'});
  assert.match(prompt,/修正を依頼された場合.*取り込み用JSON.*販売情報一括コピー/);
  const example=JSON.parse(prompt.split('\n').find(line=>line.startsWith('{"sales":')));
- const current={...emptySales(),coins:150,includesJapan:false,copyright:'Creator'};
+ assert.deepEqual(example,{sales:{ja:{title:'...',description:'...'}}});
+ const current={...emptySales(),registrationId:'001',coins:150,includesJapan:false,copyright:'Creator'};
+ for(const entry of Object.values(current.texts))Object.assign(entry,{creatorName:'作者',title:'既存',description:'元'});
  const expected=structuredClone(current);
- for(const lang of Object.keys(current.texts)){
-  current.texts[lang].creatorName='作者'+lang;
-  const fields={title:lang+' title',description:lang+' description'};
-  example.sales[lang]={...fields,creatorName:'上書き不可'};
-  expected.texts[lang]={...current.texts[lang],...fields};
- }
- example.sales.coins=50;
- example.sales.includesJapan=true;
- example.sales.copyright='上書き不可';
- const before=structuredClone(current);
- const json=JSON.stringify(example);
- for(const input of [json,'```json\n'+json+'\n```']){
-  const texts=importSalesTexts(input,current);
+ const ja={title:'月',description:'庭'};
+ Object.assign(expected.texts.ja,ja);
+ const old=Object.fromEntries(Object.keys(current.texts).map(lang=>[lang,{title:'New',description:'New'}]));
+ for(const sales of [{ja},{...old,ja:{...ja,creatorName:'変更'},registrationId:'別'}]){
+  const texts=importSalesTexts(JSON.stringify({sales}),current);
   assert.deepEqual(readSales({...current,texts}),expected);
-  assert.deepEqual(current,before);
+  assert.equal(current.texts.ja.title,'既存');
  }
 });
 
@@ -52,8 +46,8 @@ test('形式不正や欠けた回答では既存の販売情報を部分更新�
  const sales=Object.fromEntries(Object.keys(current.texts).map(lang=>[lang,{title:'新',description:'説明'}]));
  assert.throws(()=>importSalesTexts('{',current),/JSON/);
  for(const value of [null,undefined,'  ',123]){
-  sales.th.description=value;
-  assert.throws(()=>importSalesTexts(JSON.stringify({sales}),current),/タイ語説明文/);
+  sales.ja.description=value;
+  assert.throws(()=>importSalesTexts(JSON.stringify({sales}),current),/日本語タイトルと説明文/);
   assert.deepEqual(current,before);
  }
 });
@@ -74,7 +68,7 @@ test('販売情報取り込みは不正時・中止時に保存せず、了承�
  globalThis.document={getElementById:()=>({querySelector:find}),createElement:element};
  globalThis.Option=class {};
  const project={id:'test',sales:emptySales(),skinId:'blue'};
- project.sales.texts.en.description='original';
+ project.sales.texts.ja.description='original';
  let saves=0;
  const render=setupSalesPanel({save:sales=>{
   saves++;
@@ -93,7 +87,7 @@ test('販売情報取り込みは不正時・中止時に保存せず、了承�
  globalThis.confirm=()=>false;
  submit();
  assert.equal(saves,0);
- assert.equal(project.sales.texts.en.description,'original');
+ assert.equal(project.sales.texts.ja.description,'original');
  assert.match(find('#sales-required').textContent,/日本語タイトル/);
  globalThis.confirm=()=>true;
  submit();
@@ -102,4 +96,30 @@ test('販売情報取り込みは不正時・中止時に保存せず、了承�
  assert.doesNotMatch(find('#sales-required').textContent,/タイトル|説明文/);
  assert.equal(project.skinId,'blue');
  assert.match(result.textContent,/取り込みました/);
+ const registration=find('#sales-registration');
+ registration.value='000782';
+ registration.input();
+ const saved=JSON.parse(JSON.stringify(project));
+ render({id:'other',sales:emptySales()},'Blue');
+ assert.equal(registration.value,'');
+ render(saved,'Blue');
+ assert.equal(registration.value,'000782');
+ assert.equal(find('#sales-title').value,'ja');
+ assert.equal(find('#sales-description').value,'説明');
+});
+
+test('登録IDと非表示の販売情報をバックアップから復元し、複製はIDを引き継がない',async()=>{
+ const {createProject,defineCollection,duplicateProject}=await import('../js/store.js');
+ const {exportZip,importZip}=await import('../js/backup-zip.js');
+ const project=createProject('庭'),other=createProject('旧作品');
+ project.sales.registrationId='001234';
+ project.sales.texts.en.creatorName='Creator';
+ project.sales.texts.ja.title='日本語';
+ other.sales.texts.th.title='旧';
+ const skins=[project.skinId];
+ const zip=await exportZip(defineCollection([project,other],project.id),skins);
+ const {collection}=await importZip(zip,skins);
+ assert.deepEqual(collection.projects.map(p=>p.sales),[project.sales,other.sales]);
+ assert.equal(duplicateProject(project).sales.registrationId,undefined);
+ assert.equal(project.sales.registrationId,'001234');
 });

@@ -28,18 +28,14 @@ test('共通回答の結果は実行直下、画像の確認は結果を示す�
  assert.match(html,/画像を作品に入れる（回答は残す）[\s\S]*?やめる/);
 });
 
-test('日英と入力を始めた言語を照合し、日本対象外も選択済みと扱う',()=>{
+test('登録IDと固定情報や他言語の有無にかかわらず日本語の文面だけを確認する',()=>{
  const sales=emptySales();
- assert.match(salesNotice(sales,''),/英語タイトル、英語説明文、英語クリエイター名、販売価格、日本での販売、カラースキン、コピーライト/);
- Object.assign(sales,{coins:150,copyright:'Cafe',includesJapan:false});
- sales.texts.en={title:'Cafe',description:'Shop',creatorName:'Creator'};
- assert.match(salesNotice(sales,'Blue'),/もの：日本語タイトル、日本語説明文、日本語クリエイター名。/);
+ assert.equal(salesNotice(sales),'まだ入っていないもの：日本語タイトル、日本語説明文。');
  sales.texts.ja.title='喫茶';
- assert.match(salesNotice(sales,'Blue'),/もの：日本語説明文、日本語クリエイター名。/);
- sales.texts.ja={title:'喫茶',description:'お店',creatorName:'作者'};
- assert.equal(salesNotice(sales,'Blue'),'販売情報は入力済みです。');
+ assert.equal(salesNotice(sales),'まだ入っていないもの：日本語説明文。');
+ sales.texts.ja.description='お店';
  sales.texts.th.title='Cafe';
- assert.match(salesNotice(sales,'Blue'),/もの：タイ語説明文、タイ語クリエイター名。/);
+ assert.equal(salesNotice(sales),'販売情報は入力済みです。');
 });
 
 test('販売情報の不足があっても入力済みのタイトルをコピーし、押した場所に不足を表示する',async t=>{
@@ -73,18 +69,8 @@ test('販売情報の不足があっても入力済みのタイトルをコピ�
  const button=nodes.get('#sales-fields').children[0].children[2];
  await button.click();
  assert.equal(copied,'喫茶店');
- assert.match(button.notice.textContent,/英語タイトル.*販売価格/);
- assert.doesNotMatch(button.notice.textContent,/日本語タイトル|カラースキン/);
- sales.texts.ja.title='';
- sales.texts.en={title:'Cafe',description:'Shop',creatorName:'Creator'};
- Object.assign(sales,{coins:150,copyright:'Cafe',includesJapan:true});
- nodes.get('#sales-language').value='en';
- render({id:'cafe',sales},'Beige');
- await button.click();
- assert.equal(copied,'Cafe');
- assert.match(button.notice.textContent,/日本語タイトル、日本語説明文、日本語クリエイター名/);
- assert.doesNotMatch(button.notice.textContent,/入力済み/);
- assert.match(nodes.get('#sales-required').textContent,/日本語タイトル/);
+ assert.match(button.notice.textContent,/日本語説明文/);
+ assert.doesNotMatch(button.notice.textContent,/クリエイター名|コピーライト|英語/);
 });
 
 test('次の画像・ペアはおすすめのときだけ主ボタンの共通スタイルを使う',()=>{

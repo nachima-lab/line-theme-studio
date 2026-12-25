@@ -10,6 +10,7 @@
  </div>
  <section class="recent-works">
   <h2>続きから作る</h2>
+  <label>作品を検索 <input id="recent-search" type="search" placeholder="作品名・登録ID"></label>
   <div id="recent-projects"></div>
   <button id="more-projects" type="button" hidden>作品一覧・管理</button>
  </section>
@@ -435,7 +436,9 @@
 </section>
 <section id="sales-section" class="production-section" aria-labelledby="sales-heading" hidden>
  <h2 id="sales-heading">販売情報を入力する</h2>
- <p>現在の配色：<span id="sales-skin"></span></p>
+ <label>登録ID <input id="sales-registration" type="text" autocomplete="off"></label>
+ <div id="sales-fields"></div>
+ <p id="sales-required" role="status"></p>
  <button type="button" id="sales-consultation-copy">ChatGPTへの販売情報相談文をコピー</button>
  <p id="sales-status" role="status"></p>
  <textarea id="sales-fallback" aria-label="手動でコピーする販売情報" readonly hidden></textarea>
@@ -443,19 +446,6 @@
  <textarea id="sales-json" rows="5" spellcheck="false"></textarea>
  <button type="button" id="sales-import">販売情報を取り込む</button>
  <p id="sales-import-result" role="status"></p>
- <label>販売情報の言語 <select id="sales-language"></select></label>
- <p id="sales-required"></p>
- <div id="sales-fields"></div>
- <p class="backup-help">全角を2文字として数えた参考値です。結合文字などの扱いは申請画面で確認してください。</p>
- <label>コピーライト <input id="sales-copyright" type="text" aria-describedby="sales-copyright-help"></label>
- <button type="button" id="sales-copyright-copy">コピーライトをコピー</button>
- <p id="sales-copyright-help"></p>
- <label>日本を販売対象に含める
-  <select id="sales-japan"><option value="">未設定</option><option value="true">含める</option><option value="false">含めない</option></select>
- </label>
- <label>販売価格 <select id="sales-coins"><option value="">未設定</option></select></label>
- <p id="sales-price-help"></p>
- <p class="backup-help">最新の価格はCreators Marketで確認してください。</p>
 </section>
 </div>
 </div>

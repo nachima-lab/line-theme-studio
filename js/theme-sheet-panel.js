@@ -1,3 +1,4 @@
+import {projectLabel} from './studio-home.js';
 import {sheetWarning} from './sheet-artwork.js';
 import {commonBlock,modeLabel,partProposal,bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
 import {setupGuideButton,sheetTalkGuide,talkPositions} from './background-guide.js';
@@ -482,7 +483,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   history.replaceChildren(...next.map(project=>{
    const row=document.createElement('li'),open=document.createElement('button'),check=document.createElement('button');
    open.type=check.type='button';
-   open.textContent=project.name+'をシートで開く';
+   open.textContent=projectLabel(project)+'をシートで開く';
    const item=project.images.mainImage??Object.values(project.images)[0];
    if(item){
     const img=document.createElement('img');
