@@ -123,3 +123,14 @@ test('登録IDと非表示の販売情報をバックアップから復元し、
  assert.equal(duplicateProject(project).sales.registrationId,undefined);
  assert.equal(project.sales.registrationId,'001234');
 });
+
+test('Muse用の先頭には選択中の配色を指定し、取り込み用JSONは日本語文面だけにする',()=>{
+ for(const skin of ['Beige 01','Blue 02']){
+  const prompt=salesConsultationPrompt({name:'庭'},skin);
+  assert.ok(prompt.includes('Muse用コードブロックの1行目には必ず「カラースキン：'+skin+'」'));
+  assert.match(prompt,/作品情報の「選択中のカラースキン」をそのまま使い、推測で変更しない/);
+  assert.match(prompt,/取り込み用JSONにはカラースキンを含めない/);
+  assert.deepEqual(JSON.parse(prompt.split('\n').find(line=>line.startsWith('{"sales":'))),
+   {sales:{ja:{title:'...',description:'...'}}});
+ }
+});
