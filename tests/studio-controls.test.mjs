@@ -93,3 +93,15 @@ test('9組のON・OFFは副ボタンのラベル内に選択可能なファイ�
  assert.match(css,/label\.file-action[^{}]*\{[^}]*min-height:48px!important[^}]*background:white!important/);
  assert.match(css,/#menu-icon-sheet-dialog \.file-action > input\[type=file\] \{[^}]*clip-path:inset\(50%\)[^}]*opacity:0/);
 });
+
+test('申請の販売情報欄は相談、取り込み、文面、登録IDの順に並ぶ',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const section=html.match(/<section id="sales-section"[^>]*>([\s\S]*?)<\/section>/)[1];
+ const ids=[...section.matchAll(/id="([^"]+)"/g)].map(([,id])=>id);
+ assert.equal(ids[1],'sales-consultation-copy');
+ assert.match(section,/<button[^>]*id="sales-consultation-copy" class="primary"/);
+ assert.deepEqual(ids.filter(id=>!['sales-heading','sales-status','sales-fallback'].includes(id)),[
+  'sales-consultation-copy','sales-json','sales-import','sales-import-result',
+  'sales-fields','sales-required','sales-registration'
+ ]);
+});
