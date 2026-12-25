@@ -93,13 +93,8 @@ export function detailCells(width,height){
   const col=index%2,row=Math.floor(index/2);
   const x=Math.round(col*width/2),y=Math.round(row*height/2);
   const cellWidth=Math.round((col+1)*width/2)-x,cellHeight=Math.round((row+1)*height/2)-y;
+  if(row===1)return {id,x,y,width:cellWidth,height:cellHeight};
   const inset=Math.floor(Math.min(cellWidth,cellHeight)*.05);
-  if(row===1&&inset>0){
-   // Leave extra clearance at the shared seam while retaining the lower margin.
-   const top=Math.floor(cellHeight*.12);
-   const side=Math.min(cellWidth-2*inset,cellHeight-top-inset);
-   return {id,x:x+Math.floor((cellWidth-side)/2),y:y+top,width:side,height:side};
-  }
   return {id,x:x+inset,y:y+inset,width:cellWidth-2*inset,height:cellHeight-2*inset};
  });
 }
@@ -213,24 +208,27 @@ export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork
  const bounds=profile?artwork.bounds:opaqueBounds(pixels);
  if(!bounds)return null;
  const cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
- let scale=side*.78/Math.max(bounds.width,bounds.height);
+ let size=side;
  if(profile){
-  // Trim sparse fringe pixels when measuring the radius, but keep them in the artwork.
-  const histogram=new Uint32Array(side*2+2);
-  let count=0,outside=0;
-  for(let y=bounds.y;y<bounds.y+bounds.height;y++)for(let x=bounds.x;x<bounds.x+bounds.width;x++){
-   if(data[(y*side+x)*4+3]<128)continue;
-   const dx=Math.abs(x+.5-cx)+.5,dy=Math.abs(y+.5-cy)+.5;
-   histogram[Math.ceil(Math.sqrt(dx*dx+dy*dy))]++;
-   count++;
-   if((x+.5-side/2)**2+(y+.5-side/2)**2>side*side/4)outside++;
+  // Measure the outer corners of every retained pixel about the artwork centre.
+  let radiusSquared=0;
+  for(let y=bounds.y;y<bounds.y+bounds.height;y++){
+   const dy=Math.abs(y+.5-cy)+.5;
+   for(let x=bounds.x;x<bounds.x+bounds.width;x++){
+    if(!data[(y*side+x)*4+3])continue;
+    const dx=Math.abs(x+.5-cx)+.5;
+    radiusSquared=Math.max(radiusSquared,dx*dx+dy*dy);
+   }
   }
-  if(outside<=count*.001)return null;
-  let radius=0,inside=0;
-  while(inside<count*.998)inside+=histogram[++radius];
-  scale=Math.min(1,side*.325/radius);
+  const radius=Math.sqrt(radiusSquared);
+  const limit=side*.325;
+  // Allow for rounding the translated image to whole pixels.
+  const offset=Math.hypot((side/2-cx)%1,(side/2-cy)%1);
+  if(radius+offset>limit)size=Math.max(1,Math.floor(side*(limit-1)/radius));
+ }else{
+  const scale=side*.78/Math.max(bounds.width,bounds.height);
+  size=Math.max(1,Math.round(side*scale));
  }
- const size=Math.max(1,Math.round(side*scale));
  return {x:Math.round(side/2-cx*size/side),y:Math.round(side/2-cy*size/side),size};
 }
 

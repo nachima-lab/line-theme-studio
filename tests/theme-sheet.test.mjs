@@ -71,12 +71,10 @@ test('登録プレビューの対象はプロフィールと背景を含む25枠
  assert.equal(displayed.get('talkBackground').blob,items.talkBackground.blob);
 });
 
-test('下段のプロフィールは上段が10%はみ出しても混ざらない',()=>{
- const profiles=detailCells(1000,1000).slice(2);
- for(const cell of profiles){
-  assert.ok(cell.y>550);
-  assert.equal(cell.width,cell.height);
- }
+test('プロフィールは下段セル全体を使い、パスコードの余白は維持する',()=>{
+ assert.deepEqual(detailCells(1000,1000).map(({x,y,width,height})=>[x,y,width,height]),[
+  [25,25,450,450],[525,25,450,450],[0,500,500,500],[500,500,500,500]
+ ]);
 });
 
 test('パスコードは外周の白を消して内部の白とベージュを残す',()=>{
@@ -165,14 +163,26 @@ test('プロフィールの背景を単色にし、外周の白帯とモチー�
  assert.equal(texture.size,1);
 });
 
-test('円内に収まるモチーフは中心からずれていても再配置しない',()=>{
- const side=100,data=new Uint8ClampedArray(side*side*4);
- for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-  const motif=Math.hypot(x-45,y-54)<37;
-  data.set(motif?[32,64,50,255]:[231,210,185,255],(y*side+x)*4);
+test('暗い背景の明るいプロフィールを拡大せず中央に置き、横長の角も直径65%以内に収める',()=>{
+ const side=300;
+ for(const [width,height] of [[120,100],[180,120],[180,180]]){
+  const data=new Uint8ClampedArray(side*side*4);
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+   const motif=x>=48&&x<48+width&&y>=60&&y<60+height;
+   data.set(motif?[255,245,180,255]:[12,24,36,255],(y*side+x)*4);
+  }
+  const surface=profileSurface({width:side,height:side,data});
+  const scale=surface.size/side;
+  assert.ok(scale<=1);
+  if(width===120)assert.equal(scale,1);
+  assert.ok(Math.abs(surface.x+(48+width/2)*scale-150)<=.5);
+  assert.ok(Math.abs(surface.y+(60+height/2)*scale-150)<=.5);
+  for(const x of [48,48+width])for(const y of [60,60+height]){
+   assert.ok(Math.hypot(surface.x+x*scale-150,surface.y+y*scale-150)<=97.5);
+  }
+  assert.deepEqual([...surface.background.slice(0,4)],[12,24,36,255]);
+  assert.equal(new Set(new Uint32Array(surface.background.buffer)).size,1);
  }
- const surface=profileSurface({width:side,height:side,data});
- assert.deepEqual([surface.x,surface.y,surface.size],[0,0,side]);
 });
 
 test('取り込み前の全グループに最新の標準指示文がある',()=>{

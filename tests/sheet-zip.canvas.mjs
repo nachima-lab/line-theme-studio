@@ -202,3 +202,41 @@ assert.equal(talkOriginal.blob,original);
 const [[,band]]=await themeSheetImages('menuBackground',short,project);
 const bandImage=await loadImage(Buffer.from(await band.blob.arrayBuffer()));
 assert.deepEqual([bandImage.width,bandImage.height],[1472,150]);
+
+// 2×2シートから書き出したPNGで中心・半径・色を測る。
+const darkSheet=fixture(600,ctx=>{
+ ctx.fillRect(80,80,140,140);
+ ctx.fillRect(380,80,140,140);
+ ctx.fillStyle='#0c1824';
+ ctx.fillRect(0,300,600,300);
+ ctx.fillStyle='#fff5b4';
+ ctx.beginPath();
+ ctx.arc(145,460,90,0,2*Math.PI);
+ ctx.fill();
+ ctx.fillRect(370,365,180,120);
+});
+const darkEntries=await themeSheetImages('details',darkSheet,project);
+for(const [id,item] of darkEntries.slice(2)){
+ const {data,side}=await measure(item);
+ assert.equal(side,300);
+ let left=side,right=0,top=side,bottom=0,radius=0;
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const i=(y*side+x)*4;
+  if(data[i]===12){
+   assert.equal(data[i+1],24);
+   assert.equal(data[i+2],36);
+   continue;
+  }
+  radius=Math.max(radius,Math.hypot(x+.5-150,y+.5-150));
+  left=Math.min(left,x);right=Math.max(right,x);
+  top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ const center=(side/2*side+side/2)*4;
+ assert.deepEqual([...data.slice(center,center+4)],[255,245,180,255]);
+ assert.ok(radius<=97.5,id+' radius '+radius);
+ assert.ok(Math.abs(left+right+1-side)<=2);
+ assert.ok(Math.abs(top+bottom+1-side)<=2);
+ if(id==='profilePersonal')assert.equal(right-left+1,180);
+ else assert.ok(Math.abs((right-left+1)/(bottom-top+1)-1.5)<.03);
+ console.log(id,{radius,left,right,top,bottom});
+}
