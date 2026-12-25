@@ -240,3 +240,41 @@ for(const [id,item] of darkEntries.slice(2)){
  else assert.ok(Math.abs((right-left+1)/(bottom-top+1)-1.5)<.03);
  console.log(id,{radius,left,right,top,bottom});
 }
+
+// JPEG compression, uneven dark lighting, and a broad glow around both motifs.
+const jpegCanvas=createCanvas(600,600);
+const jpegCtx=jpegCanvas.getContext('2d');
+jpegCtx.fillStyle='#fff';
+jpegCtx.fillRect(0,0,600,600);
+jpegCtx.fillStyle='#184773';
+jpegCtx.fillRect(80,80,140,140);
+jpegCtx.fillRect(380,80,140,140);
+const texture=jpegCtx.createImageData(600,300);
+for(let y=0;y<300;y++)for(let x=0;x<600;x++){
+ const dx=x%300-150,dy=y-150;
+ const glow=42*Math.exp(-(dx*dx+dy*dy)/18000);
+ const grain=(x*17+y*31)%11-5;
+ const wash=12*Math.sin(x/29)*Math.cos(y/41);
+ texture.data.set([16+glow+grain+wash,22+glow+grain,35+glow+grain-wash],(y*600+x)*4);
+ texture.data[(y*600+x)*4+3]=255;
+}
+jpegCtx.putImageData(texture,0,300);
+jpegCtx.fillStyle='#f7e9b1';
+jpegCtx.beginPath();
+jpegCtx.arc(140,448,90,0,2*Math.PI);
+jpegCtx.fill();
+jpegCtx.fillRect(358,415,180,68);
+const jpegSheet=new File([jpegCanvas.toBuffer('image/jpeg',.82)],'glow.jpg',{type:'image/jpeg'});
+const jpegEntries=await themeSheetImages('details',jpegSheet,project);
+for(const [id,item] of jpegEntries.slice(2)){
+ const {data,side}=await measure(item);
+ let left=side,right=0,top=side,bottom=0;
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  if(data[(y*side+x)*4]<160)continue;
+  left=Math.min(left,x);right=Math.max(right,x);
+  top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ assert.ok(Math.abs(right-left+1-180)<=2,id+' width '+(right-left+1));
+ assert.ok(Math.abs(left+right+1-side)<=2);
+ assert.ok(Math.abs(top+bottom+1-side)<=2);
+}

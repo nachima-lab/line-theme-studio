@@ -203,14 +203,44 @@ async function fitMenuBackground(blob){
  }
 }
 
+// Measure the solid artwork separately from the pixels kept for compositing.
+function profileMeasurement(pixels,background){
+ const {width,height,data}=pixels;
+ const contrast=new Uint8Array(width*height),histogram=new Uint32Array(256);
+ for(let p=0;p<contrast.length;p++){
+  const i=p*4;
+  if(!data[i+3])continue;
+  const distance=Math.max(Math.abs(data[i]-background[0]),
+   Math.abs(data[i+1]-background[1]),Math.abs(data[i+2]-background[2]));
+  contrast[p]=distance;
+  histogram[distance]++;
+ }
+ // A small area of strong contrast establishes the subject's contrast without
+ // letting isolated highlights raise the threshold for the rest of the subject.
+ const support=Math.ceil(contrast.length*.015);
+ let peak=255,count=0;
+ while(peak>0&&(count+=histogram[peak])<support)peak--;
+ if(peak<64)return pixels;
+ const threshold=Math.round(peak*.45);
+ const mask={width,height,data:new Uint8ClampedArray(data.length)};
+ for(let p=0;p<contrast.length;p++)if(contrast[p]>=threshold)mask.data[p*4+3]=255;
+ components(mask,(points,size)=>{
+  if(size<contrast.length*.0005){
+   for(let i=0;i<size;i++)mask.data[points[i]*4+3]=0;
+  }
+ });
+ return mask;
+}
+
 export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork(pixels,true):null){
- const {width:side,data}=pixels;
- const bounds=profile?artwork.bounds:opaqueBounds(pixels);
+ const measured=profile?profileMeasurement(pixels,artwork.color):pixels;
+ const {width:side,data}=measured;
+ const bounds=opaqueBounds(measured);
  if(!bounds)return null;
  const cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
  let size=side;
  if(profile){
-  // Measure the outer corners of every retained pixel about the artwork centre.
+  // Measure the outer corners of every measured pixel about the artwork centre.
   let radiusSquared=0;
   for(let y=bounds.y;y<bounds.y+bounds.height;y++){
    const dy=Math.abs(y+.5-cy)+.5;
