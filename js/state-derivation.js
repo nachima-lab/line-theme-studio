@@ -35,7 +35,9 @@ export function setupStateDerivation(slots,commit){
   clear();
   get('muted').hidden=mode.value!=='muted';
   get('tint').hidden=mode.value==='muted';
-  get('marker').hidden=mode.value!=='marker';
+  get('marker').hidden=!['marker','inverted'].includes(mode.value);
+  get('inverted').hidden=mode.value!=='inverted';
+  get('shape-size').nextElementSibling.value=get('shape-size').value+'%';
   for(const input of ranges)input.nextElementSibling.value=(input.id==='derive-lightness'&&input.valueAsNumber>0?'+':'')+input.value+'%';
  }
  function presetTone(design){
@@ -51,7 +53,7 @@ export function setupStateDerivation(slots,commit){
    resetSliders(presetTone(project.production.design));
   }else optionsChanged();
  });
- for(const input of [mode,color,shape,...ranges])input.addEventListener('input',optionsChanged);
+ for(const input of [mode,color,shape,get('icon-color'),get('shape-size'),...ranges])input.addEventListener('input',optionsChanged);
 
  function adopt(selected){
   if(!selected.length||saving||generate.disabled||!project)return;
@@ -115,7 +117,7 @@ export function setupStateDerivation(slots,commit){
   if(!project||saving)return;
   clear();
   const token=request,snapshot=project;
-  const settings={mode:mode.value,marker:shape.value,color:color.value,
+  const settings={mode:mode.value,marker:shape.value,color:color.value,iconColor:get('icon-color').value,shapeSize:get('shape-size').valueAsNumber/100,
    saturation:ranges[0].valueAsNumber/100,lightness:ranges[1].valueAsNumber/100,opacity:ranges[2].valueAsNumber/100};
   const errors=[];
   generate.disabled=true;
@@ -124,7 +126,7 @@ export function setupStateDerivation(slots,commit){
   for(const pair of targets){
    if(token!==request)return;
    const beforeOff=snapshot.images[pair.off],beforeOn=snapshot.images[pair.on];
-   const marker=settings.mode==='marker';
+   const marker=['marker','inverted'].includes(settings.mode);
    const source=marker?beforeOff:beforeOn??beforeOff;
    if(!source){errors.push(pair.label+'：原画なし');continue;}
    try{

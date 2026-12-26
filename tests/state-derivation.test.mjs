@@ -39,3 +39,12 @@ test('円盤・リングは元画像の背後にだけ重ねて範囲外の透�
   assert.deepEqual([p.width,p.height,p.data.length],[12,12,12*12*4]);
  }
 });
+
+
+test('反転は絵柄を指定色にし背後に円形背景を合成する',()=>{
+ const p=pixels();
+ deriveStatePixels(p,{mode:'inverted',color:'#65536E',iconColor:'#FFFFFF',shapeSize:.84});
+ assert.deepEqual(at(p,7,6),[255,255,255,255]);
+ assert.deepEqual(at(p,6,2),[101,83,110,255]);
+ assert.equal(at(p,0,0)[3],0);
+});
