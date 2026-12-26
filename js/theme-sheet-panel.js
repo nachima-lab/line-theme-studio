@@ -94,6 +94,10 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  const bulkInput=bulk('input'),bulkStatus=bulk('status');
  let bulkProjectId;
  const cancelNote=get('cancel-note');
+ const service=get('service');
+ try{service.value=localStorage.getItem('line-theme-studio:service')||'chatgpt';}catch{}
+ service.addEventListener('change',()=>{try{localStorage.setItem('line-theme-studio:service',service.value);}catch{} displayedPrompts=undefined;renderDraft();});
+ const flowRatio=id=>({mainImage:'2:3（ポスター）',talkBackground:'2:3（ポスター）',menuBackground:'4:1（パノラマ）',on:'1:1（プロフィール）',off:'1:1（プロフィール）',details:'1:1（プロフィール）'})[id];
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
  const hasDraftContent=()=>Boolean(draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
@@ -408,7 +412,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   }
   showPartProgress(project);
   const prompts=themePrompts(project);
-  const signature=JSON.stringify([project?.id,project?.production.design?.parts?.talkBackground?.placement,prompts]);
+  const signature=JSON.stringify([project?.id,project?.production.design?.parts?.talkBackground?.placement,prompts,service.value,project?.production.colors]);
   if(signature!==displayedPrompts){
    fields.replaceChildren();
    get('single').replaceChildren();
@@ -427,6 +431,25 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
       const prompt={text:prompts[id]};
       copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompt.text),openPartDesign));
       section.append(copy);
+      if(service.value==='flow'&&flowRatio(id)){
+       const note=document.createElement('p');
+       note.textContent='Google Flowでは '+flowRatio(id)+' を選んでください。';
+       section.append(note);
+      }
+      if(['talkBackground','menuBackground'].includes(id)){
+       const colors=project?.production.colors??[];
+       const solid=document.createElement('button');solid.type='button';solid.textContent='単色で作る';
+       const pick=document.createElement('select');
+       pick.replaceChildren(...(colors.length?colors:['#FFFFFF']).map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex;return o;}));
+       solid.addEventListener('click',async()=>{
+        const [w,h]=id==='talkBackground'?[1024,1536]:[1536,512];
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');ctx.fillStyle=pick.value;ctx.fillRect(0,0,w,h);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(blob)void selectImage(id,new File([blob],id+'-solid.png',{type:'image/png'}));
+       });
+       section.append(pick,solid);
+      }
       if(id==='talkBackground')addTalkGuides(section,project,prompt);
       if(id==='menuBackground'){
        const guide=document.createElement('button');
