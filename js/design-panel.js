@@ -184,7 +184,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
     const item=document.createElement('li');
     const label=document.createElement('label');
     const box=document.createElement('input');
-    box.type='checkbox';box.value=row.key;box.checked=row.suggested&&!removed;
+    box.type='checkbox';box.value=row.key;box.checked=row.key!=='workName';
     label.append(box,document.createTextNode(row.label+'を反映'));
     const describeMode=value=>row.key==='menuIconMode'?(MENU_ICON_MODES[value]??value):value;
     item.append(label,displayValue('現在 ',describeMode(row.before)),displayValue('取り込み案 ',describeMode(row.after)));
