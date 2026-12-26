@@ -234,7 +234,7 @@ navigator.clipboard={writeText:async text=>{copied=text;}};
 stored=undefined;
 active=createProject('ガイド選択');
 const talkSection=()=>get('theme-sheet-single').children[1];
-const positions=()=>talkSection().children[2].children.slice(1);
+const positions=()=>talkSection().children[4].children.slice(1);
 const openTalk=async placement=>{
  active.production.design={parts:{talkBackground:{placement}}};
  panel=setup();
@@ -253,13 +253,13 @@ assert.equal(positions()[2]['aria-pressed'],'true');
 await openTalk('中央下に小物');
 assert.equal(positions()[1]['aria-pressed'],'true');
 await openTalk('模様全面');
-assert.equal(talkSection().children.length,3);
+assert.equal(talkSection().children.length,5);
 await talkSection().children[1].click();
 assert.doesNotMatch(copied,/ガイド画像/);
 
 for(const placement of ['総柄','モチーフなし','モチーフを置かない']){
  await openTalk(placement);
- assert.equal(talkSection().children.length,3);
+ assert.equal(talkSection().children.length,5);
  await talkSection().children[1].click();
  assert.doesNotMatch(copied,/ガイド画像/);
 }
