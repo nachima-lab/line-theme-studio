@@ -80,5 +80,23 @@ export function deriveStatePixels({data,width,height},settings){
 }
 
 export function deriveStateImage(blob,settings){
- return editOriginal(blob,pixels=>deriveStatePixels(pixels,settings));
+ return editOriginal(blob,pixels=>{
+  if(settings.mode==='inverted'){
+   const {data,width,height}=pixels,source=new Uint8ClampedArray(data),scale=.85;
+   data.fill(0);
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const sx=(x+.5-width/2)/scale+width/2-.5,sy=(y+.5-height/2)/scale+height/2-.5;
+    const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+    for(let c=0;c<4;c++){
+     let value=0;
+     for(const [dx,dy,w] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){
+      const px=x0+dx,py=y0+dy;
+      if(px>=0&&px<width&&py>=0&&py<height)value+=source[(py*width+px)*4+c]*w;
+     }
+     data[(y*width+x)*4+c]=value;
+    }
+   }
+  }
+  deriveStatePixels(pixels,settings);
+ });
 }

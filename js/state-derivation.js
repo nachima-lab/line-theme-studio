@@ -153,7 +153,7 @@ export function setupStateDerivation(slots,commit){
   generate.disabled=false;
   for(const row of rows)row.button.disabled=false;
   updateApply();
-  status.textContent=(rows.length?rows.length+'組の下書き。':'採用できる下書きがありません。')+
+  status.textContent=(rows.length?'':'採用できる下書きがありません。')+
    (errors.length?' 対象外：'+errors.join('／'):'');
  });
 
