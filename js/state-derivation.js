@@ -137,9 +137,9 @@ export function setupStateDerivation(slots,commit){
     const preview=await makeWorkingPreview(blob);
     if(token!==request)return;
     const items={[slot]:{name:source.name.replace(/\.[^.]+$/,'')+(marker?'-on.png':'-off.png'),blob,preview}};
-    if(settings.mode==='inverted'&&settings.offColor){
-     const offBlob=await deriveStateImage(source.blob,{mode:'recolor',color:settings.offColor});
-     items[pair.off]={name:source.name.replace(/\.[^.]+$/,'')+'-off.png',blob:offBlob,preview:await makeWorkingPreview(offBlob)};
+    if(settings.mode==='inverted'){
+     const offBlob=settings.offColor?await deriveStateImage(source.blob,{mode:'recolor',color:settings.offColor}):source.blob;
+     items[pair.off]={name:source.name.replace(/\.[^.]+$/,'')+'-off.png',blob:offBlob,preview:settings.offColor?await makeWorkingPreview(offBlob):(source.preview??offBlob)};
     }
     if(!marker&&!beforeOn)items[pair.on]=beforeOff;
     const previews=[pair.off,pair.on].map(id=>{
