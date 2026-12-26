@@ -440,7 +440,14 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
        const colors=project?.production.colors??[];
        const solid=document.createElement('button');solid.type='button';solid.textContent='単色で作る';
        const pick=document.createElement('select');
-       pick.replaceChildren(...(colors.length?colors:['#FFFFFF']).map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex;return o;}));
+       const lum=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)&255)+((n>>8)&255)+(n&255);};
+       const sorted=[...(colors.length?colors:['#FFFFFF'])].sort((a,b)=>lum(b)-lum(a));
+       const recommended=id==='menuBackground'?(sorted[1]??sorted[0]):sorted[0];
+       pick.replaceChildren(...sorted.map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex+(hex===recommended?'（おすすめ）':'');return o;}));
+       pick.value=recommended;
+       const swatch=document.createElement('span');
+       swatch.style&&(swatch.style.cssText='display:inline-block;width:1.2em;height:1.2em;border:1px solid #999;border-radius:4px;vertical-align:middle;background:'+pick.value);
+       pick.addEventListener('change',()=>{if(swatch.style)swatch.style.background=pick.value;});
        solid.addEventListener('click',async()=>{
         const [w,h]=id==='talkBackground'?[1024,1536]:[1536,512];
         const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -448,7 +455,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
         if(blob)void selectImage(id,new File([blob],id+'-solid.png',{type:'image/png'}));
        });
-       section.append(pick,solid);
+       section.append(swatch,pick,solid);
       }
       if(id==='talkBackground')addTalkGuides(section,project,prompt);
       if(id==='menuBackground'){
