@@ -27,12 +27,28 @@ export function replaceColor(blob,from,to,tolerance){
 
 // 出力寸法を変えず、元画像のアルファを使って状態違いを作る。
 export function deriveStatePixels({data,width,height},settings){
- const {mode,saturation=.25,lightness=.12,opacity=1,color='#382A21',marker='disc'}=settings;
+ const {mode,saturation=.25,lightness=.12,opacity=1,color='#382A21',marker='disc',iconColor='#FFFFFF',shapeSize=.84}=settings;
+ const icon=rgb(iconColor);
  const tint=rgb(color);
  const radius=Math.min(width,height)*.4;
  for(let i=0;i<data.length;i+=4){
   const alpha=data[i+3]/255;
-  if(mode==='marker'){
+  if(mode==='inverted'){
+   const pixel=i/4,x=pixel%width+.5,y=Math.floor(pixel/width)+.5;
+   const half=Math.min(width,height)*shapeSize/2;
+   let coverage;
+   if(marker==='rounded'){
+    const qx=Math.abs(x-width/2)-(half-half*.5),qy=Math.abs(y-height/2)-(half-half*.5);
+    const dist=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-half*.5;
+    coverage=Math.min(1,Math.max(0,.5-dist));
+   }else{
+    const distance=Math.hypot(x-width/2,y-height/2);
+    coverage=Math.min(1,Math.max(0,half-distance+.5));
+   }
+   const behind=coverage*(1-alpha),combined=alpha+behind;
+   for(let c=0;c<3;c++)data[i+c]=combined?(icon[c]*alpha+tint[c]*behind)/combined:0;
+   data[i+3]=combined*255;
+  }else if(mode==='marker'){
    if(alpha===1)continue;
    const pixel=i/4;
    const distance=Math.hypot(pixel%width+.5-width/2,Math.floor(pixel/width)+.5-height/2);
