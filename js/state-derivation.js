@@ -37,7 +37,9 @@ export function setupStateDerivation(slots,commit){
   get('tint').hidden=mode.value==='muted';
   get('marker').hidden=!['marker','inverted'].includes(mode.value);
   get('inverted').hidden=mode.value!=='inverted';
-  get('shape-size').nextElementSibling.value=get('shape-size').value+'%';
+  get('shape-size').nextElementSibling.value=get('shape-size').value==='84'?'おすすめ':get('shape-size').value+'%';
+  get('color-swatch').style.background=color.value;
+  generate.textContent=['marker','inverted'].includes(mode.value)?'ON画像の仕上がりを見る':'OFF画像の仕上がりを見る';
   for(const input of ranges)input.nextElementSibling.value=(input.id==='derive-lightness'&&input.valueAsNumber>0?'+':'')+input.value+'%';
  }
  function presetTone(design){
@@ -175,8 +177,11 @@ export function setupStateDerivation(slots,commit){
   root.hidden=!next;
   if(paletteChanged){
    const prior=color.value;
-   color.replaceChildren(...(colors.length?colors:['#382A21']).map(hex=>new Option(hex+(colors.length?'':'（既定色）'),hex)));
-   if(colors.includes(prior))color.value=prior;
+   const luminance=hex=>[1,3,5].reduce((sum,i)=>sum+parseInt(hex.slice(i,i+2),16),0);
+   const darkest=colors.length?[...colors].sort((a,b)=>luminance(a)-luminance(b))[0]:'#382A21';
+   color.replaceChildren(...(colors.length?colors:['#382A21']).map(hex=>new Option(hex+(hex===darkest?'（おすすめ）':''),hex)));
+   color.value=colors.includes(prior)&&!changedProject?prior:darkest;
+   get('color-swatch').style.background=color.value;
   }
   updateApply();
  };

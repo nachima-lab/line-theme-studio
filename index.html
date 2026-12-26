@@ -204,11 +204,11 @@
    <label>明度 <input id="derive-lightness" type="range" min="-50" max="50" value="12"> <output>+12%</output></label>
    <label>不透明度 <input id="derive-opacity" type="range" min="1" max="100" value="100"> <output>100%</output></label>
   </div>
-  <div id="derive-tint" hidden><label>色 <select id="derive-color"></select></label></div>
+  <div id="derive-tint" hidden><label>背景色 <span id="derive-color-swatch" aria-hidden="true" style="display:inline-block;width:1.2em;height:1.2em;border:1px solid #999;border-radius:4px;vertical-align:middle"></span> <select id="derive-color"></select></label></div>
   <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option><option value="rounded">角丸四角形</option></select></label>
   <div id="derive-inverted" hidden>
    <label>ONアイコン色 <input id="derive-icon-color" type="color" value="#ffffff"></label>
-   <label>背景の大きさ <input id="derive-shape-size" type="range" min="60" max="96" value="84"> <output>84%</output></label>
+   <label>背景の大きさ（おすすめのまま） <input id="derive-shape-size" type="range" min="60" max="96" value="84"> <output>おすすめ</output></label>
   </div>
   <button id="derive-preview" type="button">OFF画像の仕上がりを見る</button>
   <p id="derive-status" role="status"></p>
