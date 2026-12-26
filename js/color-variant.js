@@ -52,7 +52,7 @@ export function variantImageProgress(project,entries,{imported=false,derivedFrom
  const replaced=new Set(project.colorVariant.replaced);
  for(const [id,item] of entries){
   const derivedOff=project.production.design?.menuIconMode==='derived'&&/^menu-.+-off$/.test(id);
-  const trustedDerivation=derivedOff&&derivedFrom===id.replace(/-off$/,'-on')&&replaced.has(derivedFrom);
+  const trustedDerivation=(derivedOff&&derivedFrom===id.replace(/-off$/,'-on')&&replaced.has(derivedFrom))||derivedFrom===id||derivedFrom===id.replace(/-on$/,'-off');
   if(item&&(imported||trustedDerivation))replaced.add(id);
   else replaced.delete(id);
   if(project.production.design?.menuIconMode==='derived'&&/^menu-.+-on$/.test(id)){

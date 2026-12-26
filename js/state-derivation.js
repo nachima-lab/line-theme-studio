@@ -147,7 +147,7 @@ export function setupStateDerivation(slots,commit){
      return {slot:id,blob:image.preview??image.blob,changed:Boolean(items[id])};
     });
     addRow({...pair,beforeOff,beforeOn,variant:snapshot.colorVariant,
-     derivedFrom:settings.mode==='muted'&&beforeOn?pair.on:undefined},items,previews);
+     derivedFrom:settings.mode==='muted'&&beforeOn?pair.on:settings.mode==='inverted'?pair.off:undefined},items,previews);
    }catch(error){
     if(token!==request)return;
     errors.push(pair.label+'：'+error.message);
