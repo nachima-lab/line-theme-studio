@@ -50,6 +50,11 @@ export function deriveStatePixels({data,width,height},settings){
    const behind=coverage*(1-ink),combined=ink+behind;
    for(let c=0;c<3;c++)data[i+c]=combined?(icon[c]*ink+tint[c]*behind)/combined:0;
    data[i+3]=combined*255;
+  }else if(mode==='recolor'){
+   const luminance=(data[i]+data[i+1]+data[i+2])/3;
+   const ink=alpha*Math.min(1,Math.max(0,(245-luminance)/80));
+   for(let c=0;c<3;c++)data[i+c]=tint[c];
+   data[i+3]=ink*255;
   }else if(mode==='marker'){
    if(alpha===1)continue;
    const pixel=i/4;
