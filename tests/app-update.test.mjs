@@ -43,7 +43,7 @@ test('読み直しは保存を待ち、編集中や保存エラー、下書き�
  assert.equal(await prepareUpdate(options),'saving');
  saveError=false;
  draftSaved=false;
- assert.equal(await prepareUpdate(options),'editing');
+ assert.match(await prepareUpdate(options),/保存するか閉じて/);
  draftSaved=true;
  assert.equal(await prepareUpdate(options),'ready');
 });

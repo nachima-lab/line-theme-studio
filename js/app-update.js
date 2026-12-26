@@ -13,11 +13,13 @@ export function updateReloadUrl(href,token){
 }
 
 export async function prepareUpdate({isBusy,waitForQueues,hasSaveError,keepDrafts}){
- if(isBusy())return 'editing';
+ const busy=isBusy();
+ if(busy)return typeof busy==='string'?busy:'editing';
  await waitForQueues();
- if(isBusy())return 'editing';
+ const stillBusy=isBusy();
+ if(stillBusy)return typeof stillBusy==='string'?stillBusy:'editing';
  if(hasSaveError())return 'saving';
- return keepDrafts()?'ready':'editing';
+ return keepDrafts()?'ready':'編集中の設計や画像枠の内容を保存するか閉じてから更新してください。';
 }
 
 export function setupAppUpdate({status,button,prepare}){
@@ -53,7 +55,7 @@ export function setupAppUpdate({status,button,prepare}){
     location.reload();
     return;
    }
-   status.textContent=result==='saving'?'保存が終わってから更新してください。':'編集中の内容を保存するか閉じてから更新してください。';
+   status.textContent=result==='saving'?'保存が終わってから更新してください。':result;
   }catch{
    status.hidden=false;
    status.textContent='更新できませんでした。もう一度お試しください。';
