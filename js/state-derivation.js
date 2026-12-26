@@ -13,7 +13,7 @@ export function setupStateDerivation(slots,commit){
  const pairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off')).map(({id,label})=>
   ({off:id,on:menuPairId(id)+'-on',label:label.replace(/ OFF$/,'')}));
  pairs.push({off:'passcodeOff',on:'passcodeOn',label:'パスコード'});
- let project,request=0,rows=[],saving=false;
+ let project,request=0,rows=[],saving=false,paletteColorsKey;
  const current=(row,images)=>images[row.off]===row.beforeOff&&images[row.on]===row.beforeOn;
 
  function updateApply(){
@@ -55,7 +55,7 @@ export function setupStateDerivation(slots,commit){
    resetSliders(presetTone(project.production.design));
   }else optionsChanged();
  });
- for(const input of [mode,color,shape,get('icon-color'),get('shape-size'),...ranges])input.addEventListener('input',optionsChanged);
+ for(const input of [mode,color,shape,get('icon-color'),get('off-color'),get('shape-size'),...ranges])input.addEventListener('input',optionsChanged);
 
  function adopt(selected){
   if(!selected.length||saving||generate.disabled||!project)return;
@@ -119,7 +119,7 @@ export function setupStateDerivation(slots,commit){
   if(!project||saving)return;
   clear();
   const token=request,snapshot=project;
-  const settings={mode:mode.value,marker:shape.value,color:color.value,iconColor:get('icon-color').value,shapeSize:get('shape-size').valueAsNumber/100,
+  const settings={offColor:get('off-color').value,mode:mode.value,marker:shape.value,color:color.value,iconColor:get('icon-color').value,shapeSize:get('shape-size').valueAsNumber/100,
    saturation:ranges[0].valueAsNumber/100,lightness:ranges[1].valueAsNumber/100,opacity:ranges[2].valueAsNumber/100};
   const errors=[];
   generate.disabled=true;
@@ -137,6 +137,10 @@ export function setupStateDerivation(slots,commit){
     const preview=await makeWorkingPreview(blob);
     if(token!==request)return;
     const items={[slot]:{name:source.name.replace(/\.[^.]+$/,'')+(marker?'-on.png':'-off.png'),blob,preview}};
+    if(settings.mode==='inverted'&&settings.offColor){
+     const offBlob=await deriveStateImage(source.blob,{mode:'recolor',color:settings.offColor});
+     items[pair.off]={name:source.name.replace(/\.[^.]+$/,'')+'-off.png',blob:offBlob,preview:await makeWorkingPreview(offBlob)};
+    }
     if(!marker&&!beforeOn)items[pair.on]=beforeOff;
     const previews=[pair.off,pair.on].map(id=>{
      const image=items[id]??snapshot.images[id];
@@ -163,6 +167,13 @@ export function setupStateDerivation(slots,commit){
   const nextTone=presetTone(next?.production.design);
   if(previousTone!==nextTone||changedProject)resetSliders(nextTone);
   const colors=next?.production.colors??[];
+  const offColor=get('off-color');
+  if(offColor&&paletteColorsKey!==JSON.stringify(colors)){
+   paletteColorsKey=JSON.stringify(colors);
+   const keep=offColor.value;
+   offColor.replaceChildren(...['',...colors].map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex||'元画像の色';return o;}));
+   offColor.value=[...offColor.options].some(o=>o.value===keep)?keep:'';
+  }
   const paletteChanged=changedProject||JSON.stringify(colors)!==JSON.stringify(project?.production.colors??[]);
   if(changedProject||paletteChanged||project?.colorVariant!==next?.colorVariant||generate.disabled&&project?.images!==next?.images)clear();
   else if(next&&project?.images!==next.images){
