@@ -98,7 +98,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  const hasDraftContent=()=>Boolean(draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
  const targetGuidance=()=>baseProject()
-  ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
+  ?'別の作品「'+baseProject().name+'」の下書きが残っています。その作品を開くか、下書きを取り消してから続けてください。'
   :'下書きの作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
 
  function syncTarget(){
@@ -124,13 +124,13 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   if(!ready)reason='下書きを読み込んでいます…';
   else if(working)reason='処理が終わるまでお待ちください。';
   else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込んでください。';
-  else if(targetConflict())reason=targetGuidance();
+  else if(targetConflict())reason='';
   else if(draft?.existing&&!baseProject())reason='下書きの作品が見つかりません。下書きを取り消してから続けてください。';
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
-  checkApply.disabled=apply.disabled=Boolean(reason);
+  checkApply.disabled=apply.disabled=Boolean(reason)||targetConflict();
   apply.hidden=!Object.keys(draft?.items??{}).length;
   registerNote.textContent=reason||(unimported()?answerNote:'一覧の画像を確認して、作品に入れるか取り消すかを選んでください。');
-  registerNote.hidden=!registerNote.textContent;
+  registerNote.hidden=!registerNote.textContent||targetConflict();
  }
 
  function resetInput(){
@@ -235,6 +235,8 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  });
 
  get('cancel').addEventListener('click',cancel);
+ get('conflict-cancel').addEventListener('click',cancel);
+ get('conflict-open').addEventListener('click',async()=>{if(!working&&draft?.id)await activateProject(draft.id);});
  get('check-cancel').addEventListener('click',cancel);
  function cancel(){
   if(!hasDraftContent()||working||!confirm(description()+'\n下書きの回答・個別設計とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
@@ -334,7 +336,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
 
  function setWorking(value){
   working=value;
-  get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':targetConflict()?targetGuidance():'';
+  get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':'';
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
   for(const control of [bulk('consult'),bulk('import'),bulkInput,...get('single').querySelectorAll('input,button')])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
@@ -389,8 +391,15 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   try{project=planned();}
   catch(error){status.textContent=error.message;}
   registrationTarget=project;
-  get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
+  get('target').textContent=targetConflict()?'':project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
   get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
+  const conflict=targetConflict()||Boolean(draft?.existing&&!baseProject()&&hasDraftContent());
+  get('conflict').hidden=!conflict;
+  if(conflict){
+   get('conflict-note').textContent=targetGuidance();
+   get('conflict-open').hidden=!baseProject();
+   get('conflict-open').textContent=baseProject()?'「'+baseProject().name+'」を開く':'';
+  }
 
   if(bulkProjectId!==project?.id){
    bulkProjectId=project?.id;
