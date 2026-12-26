@@ -442,20 +442,29 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
        const pick=document.createElement('select');
        const lum=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)&255)+((n>>8)&255)+(n&255);};
        const sorted=[...(colors.length?colors:['#FFFFFF'])].sort((a,b)=>lum(b)-lum(a));
-       const recommended=id==='menuBackground'?(sorted[1]??sorted[0]):sorted[0];
+       const nonWhite=sorted.filter(hex=>hex.toUpperCase()!=='#FFFFFF');
+       const recommended=id==='menuBackground'?(nonWhite[1]??nonWhite[0]??sorted[0]):(nonWhite[0]??sorted[0]);
        pick.replaceChildren(...sorted.map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex+(hex===recommended?'（おすすめ）':'');return o;}));
        pick.value=recommended;
        const swatch=document.createElement('span');
        swatch.style&&(swatch.style.cssText='display:inline-block;width:1.2em;height:1.2em;border:1px solid #999;border-radius:4px;vertical-align:middle;background:'+pick.value);
-       pick.addEventListener('change',()=>{if(swatch.style)swatch.style.background=pick.value;});
+       const custom=document.createElement('input');
+       custom.type='color';custom.value=recommended;
+       custom.setAttribute?.('aria-label','自由な色を選ぶ');
+       pick.addEventListener('change',()=>{if(swatch.style)swatch.style.background=pick.value;custom.value=pick.value;});
+       custom.addEventListener('input',()=>{if(swatch.style)swatch.style.background=custom.value;});
        solid.addEventListener('click',async()=>{
         const [w,h]=id==='talkBackground'?[1024,1536]:[1536,512];
         const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
         const ctx=canvas.getContext('2d');ctx.fillStyle=pick.value;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle=custom.value;ctx.fillRect(0,0,w,h);
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
         if(blob)void selectImage(id,new File([blob],id+'-solid.png',{type:'image/png'}));
        });
-       section.append(swatch,pick,solid);
+       const row=document.createElement('div');
+       if(row.style)row.style.cssText='display:flex;align-items:center;gap:.4em;flex-wrap:wrap';
+       row.append(swatch,pick,custom,solid);
+       section.append(row);
       }
       if(id==='talkBackground')addTalkGuides(section,project,prompt);
       if(id==='menuBackground'){
