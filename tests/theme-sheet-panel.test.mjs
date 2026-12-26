@@ -65,8 +65,11 @@ stored={id:first.id,existing:true,items:{passcodeOn:{name:'draft.png',blob:new B
 panel=setup();
 await panel.init(projects);
 assert.equal(get('theme-sheet-register').disabled,true);
-assert.match(note(),/別の作品の下書き/);
-assert.match(get('theme-sheet-import-reason').textContent,/別の作品の下書き/);
+assert.match(get('theme-sheet-conflict-note').textContent,/別の作品「作品A」の下書き/);
+assert.equal(get('theme-sheet-conflict').hidden,false);
+assert.equal(get('theme-sheet-conflict-open').textContent,'「作品A」を開く');
+assert.equal(get('theme-sheet-import-reason').textContent,'');
+assert.equal(get('theme-sheet-target').textContent,'');
 const singleControls=()=>get('theme-sheet-single').querySelectorAll('input,button');
 assert.equal(singleControls().filter(control=>control.type==='file').length,3);
 assert.ok(singleControls().every(control=>control.disabled));
