@@ -45,8 +45,10 @@ export function deriveStatePixels({data,width,height},settings){
     const distance=Math.hypot(x-width/2,y-height/2);
     coverage=Math.min(1,Math.max(0,half-distance+.5));
    }
-   const behind=coverage*(1-alpha),combined=alpha+behind;
-   for(let c=0;c<3;c++)data[i+c]=combined?(icon[c]*alpha+tint[c]*behind)/combined:0;
+   const luminance=(data[i]+data[i+1]+data[i+2])/3;
+   const ink=alpha*Math.min(1,Math.max(0,(245-luminance)/80));
+   const behind=coverage*(1-ink),combined=ink+behind;
+   for(let c=0;c<3;c++)data[i+c]=combined?(icon[c]*ink+tint[c]*behind)/combined:0;
    data[i+3]=combined*255;
   }else if(mode==='marker'){
    if(alpha===1)continue;
