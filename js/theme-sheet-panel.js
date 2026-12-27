@@ -51,7 +51,7 @@ export function workConsultation(project){
   '別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠、反転方式（inverted）はメニューONの9枠を除く16枠です。いずれもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
   '出力前に自分でpartsの枠数を数え、対象IDと照合し、全枠が重複なく揃ったことを確認してください。足りない内容は相談してから出力してください。',
   '保留した共通項目は省略し、決まった方向性だけをnotesに残してください。colorsは#付き6桁のHEX文字列のみ。キャラクターなしはcharactersを空配列にします。',
-  '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。',
+  '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。トーク背景・メニュー背景など背景色が決まった枠は、その背景色を backgroundColor に#付き6桁HEXで記録してください（モチーフや線画の色ではなく背景色です）。',
   '以下は別画像方式の構造例です。例の値をそのまま使わず、合意した方式・配置・内容に置き換えてください。',
   JSON.stringify(example)
  ].join('\n\n');
@@ -447,7 +447,13 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
        const lum=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)&255)+((n>>8)&255)+(n&255);};
        const sorted=[...(colors.length?colors:['#FFFFFF'])].sort((a,b)=>lum(b)-lum(a));
        const nonWhite=sorted.filter(hex=>hex.toUpperCase()!=='#FFFFFF');
-       const recommended=id==='menuBackground'?(nonWhite[1]??nonWhite[0]??sorted[0]):(nonWhite[0]??sorted[0]);
+       const part=project?.production.design?.parts?.[id]??{};
+       const fromText=[part.composition,part.placement,part.stateNotes].filter(Boolean).join(' ').match(/背景[^#]{0,24}(#[0-9A-Fa-f]{6})/)?.[1]?.toUpperCase();
+       const label=id==='menuBackground'?'メニュー背景':'トーク背景';
+       const fromNotes=project?.production.design?.notes?.match(new RegExp(label+'[^#]{0,24}(#[0-9A-Fa-f]{6})'))?.[1]?.toUpperCase();
+       const designed=part.backgroundColor??fromText??fromNotes;
+       if(designed&&!sorted.includes(designed))sorted.unshift(designed);
+       const recommended=designed??(id==='menuBackground'?(nonWhite[1]??nonWhite[0]??sorted[0]):(nonWhite[0]??sorted[0]));
        pick.replaceChildren(...sorted.map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex+(hex===recommended?'（おすすめ）':'');return o;}));
        pick.value=recommended;
        const swatch=document.createElement('span');

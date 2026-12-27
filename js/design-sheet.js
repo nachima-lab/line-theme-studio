@@ -68,7 +68,7 @@ function characters(value,path){
  });
 }
 const motifs=(value,path)=>array(value,path,24,(item,key)=>text(item,key,120,true));
-export const PART_FIELDS=['composition','characterIds','motifs','placement','expression','stateNotes'];
+export const PART_FIELDS=['composition','characterIds','motifs','placement','expression','stateNotes','backgroundColor'];
 
 function parts(value,path,slots){
  const spec=PART_FIELDS;
@@ -77,7 +77,9 @@ function parts(value,path,slots){
   object(item,key,spec);
   return [slot,Object.fromEntries(spec.filter(field=>own(item,field)).map(field=>[
    field,field==='characterIds'?array(item[field],key+'.'+field,16,id)
-    :field==='motifs'?motifs(item[field],key+'.'+field):text(item[field],key+'.'+field,1000)
+    :field==='motifs'?motifs(item[field],key+'.'+field)
+    :field==='backgroundColor'?(typeof item[field]==='string'&&HEX_COLOR.test(item[field])?item[field].toUpperCase():fail(key+'.'+field,'#RRGGBB形式で入力してください'))
+    :text(item[field],key+'.'+field,1000)
   ]))];
  }));
 }
