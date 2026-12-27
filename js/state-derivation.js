@@ -13,7 +13,7 @@ export function setupStateDerivation(slots,commit){
  const pairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off')).map(({id,label})=>
   ({off:id,on:menuPairId(id)+'-on',label:label.replace(/ OFF$/,'')}));
  pairs.push({off:'passcodeOff',on:'passcodeOn',label:'パスコード'});
- let project,request=0,rows=[],saving=false,paletteColorsKey;
+ let project,request=0,rows=[],saving=false,paletteColorsKey,lastInvertedKey;
  const current=(row,images)=>images[row.off]===row.beforeOff&&images[row.on]===row.beforeOn;
 
  function updateApply(){
@@ -40,6 +40,11 @@ export function setupStateDerivation(slots,commit){
   get('shape-size').nextElementSibling.value=get('shape-size').value==='84'?'おすすめ':get('shape-size').value+'%';
   get('color-swatch').style.background=color.value;
   generate.textContent=['marker','inverted'].includes(mode.value)?'ON画像の仕上がりを見る':'OFF画像の仕上がりを見る';
+  const heading=document.getElementById('derive-heading'),note=document.getElementById('derive-note');
+  if(heading)heading.textContent=mode.value==='inverted'?'OFF画像からON画像をまとめて作る':'ON画像からOFF画像をまとめて作る';
+  if(note)note.textContent=mode.value==='inverted'
+   ?'OFFの単色線画から、白い線画と背景図形を組み合わせたON画像を作ります。OFF線画色を指定すると、OFFもその色にそろえます。'
+   :'OFFしか登録していないペアでは、その画像をONにも採用してOFFを作れます。シルエットやマーカーには透過背景の原画が適しています。';
   for(const input of ranges)input.nextElementSibling.value=(input.id==='derive-lightness'&&input.valueAsNumber>0?'+':'')+input.value+'%';
  }
  function presetTone(design){
@@ -187,15 +192,18 @@ export function setupStateDerivation(slots,commit){
   project=next;
   root.hidden=!next;
   const inv=next?.production.design?.menuIconMode==='inverted'?next.production.design.invertedIcon:undefined;
-  if(inv&&changedProject){
+  const invKey=inv?JSON.stringify(inv):undefined;
+  if(inv&&(changedProject||invKey!==lastInvertedKey)){
    mode.value='inverted';
-   if(inv.onBackgroundColor&&[...color.options].some(o=>o.value===inv.onBackgroundColor))color.value=inv.onBackgroundColor;
+   const ensure=(select,hex)=>{if(hex&&![...select.options].some(o=>o.value===hex))select.append(new Option(hex,hex));if(hex)select.value=hex;};
+   ensure(color,inv.onBackgroundColor);
    if(inv.onIconColor)get('icon-color').value=inv.onIconColor;
    if(inv.shape)shape.value=inv.shape==='circle'?'disc':'rounded';
    if(inv.backgroundSizePercent)get('shape-size').value=inv.backgroundSizePercent;
-   if(inv.offColor&&[...get('off-color').options].some(o=>o.value===inv.offColor))get('off-color').value=inv.offColor;
+   ensure(get('off-color'),inv.offColor);
    optionsChanged();
   }
+  lastInvertedKey=invKey;
   if(paletteChanged){
    const prior=color.value;
    const luminance=hex=>[1,3,5].reduce((sum,i)=>sum+parseInt(hex.slice(i,i+2),16),0);
