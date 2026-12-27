@@ -349,9 +349,7 @@ async function splitDetails(blob){
   const {image}=decoded;
   const cells=detailCells(image.naturalWidth,image.naturalHeight);
   const w=image.naturalWidth,h=Math.round(image.naturalHeight/2),mid=Math.round(w/2);
-  const upper=cells.slice(0,2).map((cell,i)=>({
-   x:i?mid:0,y:0,width:i?w-mid:mid,height:h,side:Math.max(cell.width,cell.height)
-  }));
+  const upper=cells.slice(0,2).map(cell=>({...cell,side:Math.max(cell.width,cell.height)}));
   const entries=await splitArtwork(image,upper,w,h,cells.slice(0,2).map(cell=>slots.get(cell.id)),true);
   for(const [,item] of entries)item.preview=await makeWorkingPreview(item.blob);
   for(const {id,x,y,width,height} of cells.slice(2)){
