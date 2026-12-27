@@ -461,8 +461,13 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
        const custom=document.createElement('input');
        custom.type='color';custom.value=recommended;
        custom.setAttribute?.('aria-label','自由な色を選ぶ');
-       pick.addEventListener('change',()=>{if(swatch.style)swatch.style.background=pick.value;custom.value=pick.value;});
-       custom.addEventListener('input',()=>{if(swatch.style)swatch.style.background=custom.value;});
+       const hex=document.createElement('input');hex.type='text';hex.value=recommended;hex.size=8;
+       hex.setAttribute?.('aria-label','自由な色のカラーコード');
+       const sync=value=>{if(swatch.style)swatch.style.background=value;custom.value=value;hex.value=value.toUpperCase();};
+       pick.addEventListener('change',()=>sync(pick.value));
+       custom.addEventListener('input',()=>sync(custom.value));
+       custom.addEventListener('change',()=>sync(custom.value));
+       hex.addEventListener('change',()=>{const v=hex.value.trim();const normalized=v.startsWith('#')?v:'#'+v;if(/^#[0-9A-Fa-f]{6}$/.test(normalized))sync(normalized);else hex.value=custom.value.toUpperCase();});
        solid.addEventListener('click',async()=>{
         const [w,h]=id==='talkBackground'?[1024,1536]:[1536,512];
         const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -473,7 +478,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
        });
        const row=document.createElement('div');
        if(row.style)row.style.cssText='display:flex;align-items:center;gap:.4em;flex-wrap:wrap';
-       row.append(swatch,pick,custom,solid);
+       row.append(swatch,pick,custom,hex,solid);
        section.append(row);
       }
       if(id==='talkBackground')addTalkGuides(section,project,prompt);
