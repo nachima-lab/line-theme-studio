@@ -13,6 +13,7 @@ const groups=[
 
 export function modeLabel(design){
  if(design?.menuIconMode==='separate')return '別画像方式（ON・OFFをそれぞれ作成）';
+ if(design?.menuIconMode==='inverted')return '反転方式（共通原画からOFF・ONを加工）';
  if(design?.menuIconMode!=='derived')return '方式未設定（ON・OFFの両方を集計）';
  const tone=design.offTonePercent;
  return '色味落とし方式（'+(tone===undefined?'標準設定':'ONの色を'+tone+'%残す')+'）。OFFシートは不要です。';
@@ -25,7 +26,7 @@ function filled(part){
 
 export function partGroups(project){
  const design=project?.production.design;
- const targets=IMAGE_SLOTS.filter(({id})=>design?.menuIconMode!=='derived'||!id.endsWith('-off'));
+ const targets=IMAGE_SLOTS.filter(({id})=>design?.menuIconMode==='derived'?!id.endsWith('-off'):design?.menuIconMode==='inverted'?!id.endsWith('-on'):true);
  return groups.map(([label,match])=>{
   const slots=targets.filter(({id})=>match(id));
   return {label,slots,missing:slots.filter(({id})=>!filled(design?.parts?.[id]))};
