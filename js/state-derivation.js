@@ -186,6 +186,16 @@ export function setupStateDerivation(slots,commit){
   }
   project=next;
   root.hidden=!next;
+  const inv=next?.production.design?.menuIconMode==='inverted'?next.production.design.invertedIcon:undefined;
+  if(inv&&changedProject){
+   mode.value='inverted';
+   if(inv.onBackgroundColor&&[...color.options].some(o=>o.value===inv.onBackgroundColor))color.value=inv.onBackgroundColor;
+   if(inv.onIconColor)get('icon-color').value=inv.onIconColor;
+   if(inv.shape)shape.value=inv.shape==='circle'?'disc':'rounded';
+   if(inv.backgroundSizePercent)get('shape-size').value=inv.backgroundSizePercent;
+   if(inv.offColor&&[...get('off-color').options].some(o=>o.value===inv.offColor))get('off-color').value=inv.offColor;
+   optionsChanged();
+  }
   if(paletteChanged){
    const prior=color.value;
    const luminance=hex=>[1,3,5].reduce((sum,i)=>sum+parseInt(hex.slice(i,i+2),16),0);
