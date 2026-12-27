@@ -204,6 +204,12 @@ async function activateSheetProject(id){
 
 const themeSheet=setupThemeSheetPanel({
  commitDesign,openPartDesign,
+ ensureProject:async project=>{
+  const exists=collection.projects.some(item=>item.id===project.id);
+  const projects=exists?collection.projects.map(item=>item.id===project.id?project:item):[...collection.projects,project];
+  await changeCollection(()=>defineCollection(projects,project.id));
+  return collection.activeId===project.id;
+ },
  activateProject:activateSheetProject,
  activeProject,
  commit:registerThemeSheet,

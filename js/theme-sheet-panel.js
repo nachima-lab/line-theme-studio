@@ -57,7 +57,7 @@ export function workConsultation(project){
  ].join('\n\n');
 }
 
-export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,activeProject,onDraftChange}){
+export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,ensureProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const checkApply=get('check-apply'),checkStatus=get('check-status');
@@ -202,7 +202,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   updateRegistration();
   void save();
  });
- get('import').addEventListener('click',()=>{
+ get('import').addEventListener('click',async()=>{
   if(!ready||working||targetConflict())return;
   syncTarget();
   try{
@@ -224,6 +224,10 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    }
    if(resetImages){next.items={};delete next.adjustments;}
    draft=next;
+   if(ensureProject){
+    const project=planned();
+    if(project&&await ensureProject(project))draft={...draft,existing:true};
+   }
    const saved=save();
    saved.catch(()=>{
     if(draft===next)importResult.textContent='設計はこの画面に反映しましたが、下書きを保存できませんでした。画面を閉じる前に回答を控えてください。';
