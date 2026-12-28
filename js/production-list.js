@@ -1,6 +1,6 @@
 import {setupMenuIconSheetPanel} from './menu-icon-sheet-panel.js';
 import {hasPartDesign,imagePrompt} from './image-prompt.js';
-import {IMAGE_SLOTS} from './store.js';
+import {activeSlots,ALL_SLOTS} from './store.js';
 
 const menuOff=id=>/^menu-.+-off$/.test(id);
 
@@ -9,9 +9,9 @@ export const menuPairId=id=>/^menu-.+-(off|on)$/.test(id??'')?id.replace(/-(off|
 export function nextImage(project,exclude){
  const excluded=slot=>slot.id===exclude;
  const {images,production:{design}}=project;
- const redo=IMAGE_SLOTS.find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
+ const redo=activeSlots(project).find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
- const missing=IMAGE_SLOTS.filter(slot=>slot.id!=='menuBackground'&&!excluded(slot)&&!images[slot.id]);
+ const missing=activeSlots(project).filter(slot=>slot.id!=='menuBackground'&&!excluded(slot)&&!images[slot.id]);
  const first=missing.find(slot=>hasPartDesign(design?.parts[slot.id]))??missing[0];
  // Keep the chosen pair, but start with its color original when it is still missing.
  if(menuOff(first?.id??'')){
@@ -28,7 +28,7 @@ export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPa
  const previewSlot=document.getElementById('preview-source-slot');
  const previewJump=document.getElementById('preview-source-jump');
  let suggested,currentProject;
- const menuSlots=IMAGE_SLOTS.filter(slot=>menuPairId(slot.id));
+ const menuSlots=ALL_SLOTS.filter(slot=>menuPairId(slot.id));
  const openSheets=setupMenuIconSheetPanel(commitMenuSheets,openPartDesign);
  const sheetButton=document.getElementById('menu-icon-sheet-open');
  sheetButton.addEventListener('click',()=>openSheets(currentProject));
@@ -57,7 +57,7 @@ export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPa
  previewJump.addEventListener('click',()=>openPart(previewSlot.value));
 
  function init(){
-  for(const {id,label} of IMAGE_SLOTS){
+  for(const {id,label} of ALL_SLOTS){
    previewSlot.add(new Option(label,id));
    const card=document.querySelector('[data-slot="'+id+'"]');
    card.tabIndex=-1;
@@ -103,13 +103,21 @@ export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPa
    menuFallback.value=menuStatus.textContent='';
   }
   currentProject=project;
+  document.getElementById('assets-heading').textContent='作る画像一覧（全'+activeSlots(project).length+'点）';
   menuConsult.disabled=sheetButton.disabled=!project;
   suggested=project?nextImage(project):undefined;
   recommendation.textContent=suggested
    ?'おすすめ：'+suggested.label+(suggested.redo?'（作り直し）':'')
    :'必須の原画が登録済みです。確認タブで仕上がりを確認できます。';
   jump.hidden=!suggested;
-  for(const [id,{state,redo,redoHelp,color,processing}] of cards){
+  for(const [id,{card,state,redo,redoHelp,color,processing}] of cards){
+   if(id.startsWith('passcode')){
+    const hidden=!activeSlots(project).some(slot=>slot.id===id);
+    card.hidden=hidden;
+    const option=previewSlot.querySelector('option[value="'+id+'"]');
+    option.hidden=option.disabled=hidden;
+    if(hidden&&previewSlot.value===id)previewSlot.value='mainImage';
+   }
    const registered=Boolean(project?.images[id]);
    const marked=Boolean(project?.production.design?.redo.includes(id));
    const design=hasPartDesign(project?.production.design?.parts[id]);
@@ -126,7 +134,7 @@ export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPa
  }
 
  function selectPreview(tab,slot){
-  previewSlot.value=slot??{main:'mainImage',talk:'talkBackground',passcode:'passcodeOff',menu:'menuBackground',profile:'profilePersonal'}[tab];
+  previewSlot.value=slot??{main:'mainImage',talk:'talkBackground',passcode:activeSlots(currentProject).find(item=>item.id.startsWith('passcode')).id,menu:'menuBackground',profile:'profilePersonal'}[tab];
  }
  return {init,render,selectPreview};
 }

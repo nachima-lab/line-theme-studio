@@ -5,11 +5,15 @@ const own=Object.hasOwn;
 const encoder=new TextEncoder();
 const fields={
  workName:'作品名',worldview:'世界観',style:'画風',colors:'固定色',
- characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）'
+ characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',passcodeMode:'パスコード方式',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）'
 };
 
 export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式'};
 export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFに別の絵柄・構図・状態の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）です。derived でOFFの淡さが合意済みなら、ONの色をどの程度残すかを offTonePercent に0〜100の整数で記録してください（例：55%相当なら55）。未設定や separate の場合は省略してください。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
+function passcodeMode(value){
+ if(value!=='common'&&value!=='individual')fail('passcodeMode','common または individual を指定してください');
+ return value;
+}
 function menuIconMode(value){
  if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）または derived（色味落とし方式）を指定してください');
  return value;
@@ -83,7 +87,7 @@ export function parseDesignSheet(raw,slots){
   characters:value=>characters(value,'characters'),
   motifs:value=>motifs(value,'motifs'),
   notes:value=>text(value,'notes',4000),
-  menuIconMode,offTonePercent,
+  passcodeMode,menuIconMode,offTonePercent,
   parts:value=>parts(value,'parts',slots)
  };
  return Object.fromEntries(Object.entries(readers).filter(([key])=>own(data,key)).map(([key,read])=>[key,read(data[key])]));
@@ -119,6 +123,7 @@ export function serializeDesignSheet(project,slots){
  const sheet={
   sheetVersion:1,workName:project.name,worldview:world,style,colors,
   characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',
+  ...(design?.passcodeMode===undefined?{}:{passcodeMode:design.passcodeMode}),
   ...(design?.menuIconMode===undefined?{}:{menuIconMode:design.menuIconMode}),
   ...(design?.offTonePercent===undefined?{}:{offTonePercent:design.offTonePercent}),
   parts:design?.parts??{}
@@ -130,8 +135,9 @@ export function serializeDesignSheet(project,slots){
 }
 
 export function validateDesign(value,slots){
- object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','menuIconMode','offTonePercent']);
+ object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','passcodeMode','menuIconMode','offTonePercent']);
  const result={
+  ...(own(value,'passcodeMode')?{passcodeMode:passcodeMode(value.passcodeMode)}:{}),
   ...(own(value,'menuIconMode')?{menuIconMode:menuIconMode(value.menuIconMode)}:{}),
   ...(own(value,'offTonePercent')?{offTonePercent:offTonePercent(value.offTonePercent)}:{}),
   characters:characters(own(value,'characters')?value.characters:[],'characters'),
@@ -163,7 +169,7 @@ export function validateDesign(value,slots){
 export function designDiff(project,sheet,slots){
  const {world,style,colors,design}=project.production;
  const current={workName:project.name,worldview:world,style,colors,
-  characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',menuIconMode:design?.menuIconMode??null,
+  characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',passcodeMode:design?.passcodeMode??null,menuIconMode:design?.menuIconMode??null,
   offTonePercent:design?.offTonePercent??null};
  const rows=[];
  function add(key,label,before,after){

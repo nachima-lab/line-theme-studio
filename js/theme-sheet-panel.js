@@ -1,15 +1,16 @@
+import {individual} from './passcode.js';
 import {projectLabel} from './studio-home.js';
 import {sheetWarning} from './sheet-artwork.js';
 import {commonBlock,modeLabel,partProposal,bulkPrompt,copyWithDesignCheck,mergeParts,readParts,showPartProgress} from './bulk-parts.js';
 import {setupGuideButton,sheetTalkGuide,talkPositions} from './background-guide.js';
-import {OUTPUT_FILES,backgroundFrameField} from './export-spec.js';
+import {outputFiles,backgroundFrameField} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 import {captureTargets,confirmReplacement,reviewGroups,reviewText,sheetOnly} from './sheet-review.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
 import {commonConsultation} from './design-panel.js';
-import {MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
-import {createProject,IMAGE_ACCEPT,IMAGE_SLOTS} from './store.js';
-import {SHEET_CONSULTATION,THEME_GROUPS,applySheetAdjustments,themeProject,themePrompts,sheetTalkPrompt,themeSheetImages} from './theme-sheet.js';
+import {parseDesignSheet,MENU_ICON_MODE_GUIDANCE} from './design-sheet.js';
+import {activeSlots,createProject,IMAGE_ACCEPT,ALL_SLOTS} from './store.js';
+import {withPasscodeMode,SHEET_CONSULTATION,themeGroups,applySheetAdjustments,themeProject,themePrompts,sheetTalkPrompt,themeSheetImages} from './theme-sheet.js';
 import {readThemeDraft,writeThemeDraft} from './theme-sheet-draft.js';
 
 function hasCommonDesign(production){
@@ -27,12 +28,14 @@ export function workConsultation(project){
   sheetVersion:1,workName:'作品名',worldview:'世界観',style:'画風',colors:['#112233'],
   motifs:['題材'],characters:[{id:'hero',name:'名前',description:'造形'}],notes:'補足・禁止事項',
   menuIconMode:'separate',
-  parts:Object.fromEntries(IMAGE_SLOTS.map(({id,label})=>[id,{composition:label+'の構図'}]))
+  parts:Object.fromEntries(activeSlots(project).map(({id,label})=>[id,{composition:label+'の構図'}]))
  };
  example.parts.mainImage={composition:'構図',motifs:['題材'],characterIds:['hero'],expression:'表情'};
  example.parts.talkBackground.placement='中央下';
- example.parts.passcodeOff.stateNotes='閉じる';
- example.parts.passcodeOn.stateNotes='開く';
+ example.passcodeMode=individual(project)?'individual':'common';
+ for(const [id,part] of Object.entries(example.parts)){
+  if(id.startsWith('passcode'))part.stateNotes=id.startsWith('passcodeOff')?'閉じる':'開く';
+ }
  const current=hasCommonDesign(project?.production)
   ?[commonBlock(project),'現在のメニュー方式：'+modeLabel(project.production.design)]
   :[];
@@ -40,6 +43,7 @@ export function workConsultation(project){
   '【前半：作品の共通設計】',
   commonConsultation('「全画像の個別設計へ進もうか？」'),
   MENU_ICON_MODE_GUIDANCE,
+  '現在のパスコード方式：'+example.passcodeMode+'。全桁共通は passcodeMode に common、桁ごとに違う演出では individual と記録。個別の場合は共通の2枠の代わりに passcodeOff1、passcodeOff2、passcodeOff3、passcodeOff4、passcodeOn1、passcodeOn2、passcodeOn3、passcodeOn4 を使い、OFF・ON別の2×2シートに左上から行順に並べます。',
   ...current,
   'ここではJSONを出さず、7項目とメニューの方針を確認し、未相談がなくなったら、同じ会話で後半へ進んでください。',
   '【後半：全画像の個別設計を一覧で提案】',
@@ -48,7 +52,7 @@ export function workConsultation(project){
   partProposal(project??createProject('新しい着せかえ'),{allModes:true}),
   '【最後：全体の了承後に一度だけ出力】',
   '私が一覧を了承したら、共通設計と対象全枠の個別設計（parts）を1つのJSONにまとめ、64 KiB以内で1回だけ出力してください。新規作品では作品名（workName）を必ず決めてください。',
-  '別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠です。どちらもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
+  'パスコード共通時は別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠です。個別時はそれぞれ31枠、22枠です。どちらもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
   '出力前に自分でpartsの枠数を数え、対象IDと照合し、全枠が重複なく揃ったことを確認してください。足りない内容は相談してから出力してください。',
   '保留した共通項目は省略し、決まった方向性だけをnotesに残してください。colorsは#付き6桁のHEX文字列のみ。キャラクターなしはcharactersを空配列にします。',
   '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。',
@@ -74,7 +78,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   });
  }
  const fields=get('groups'),history=get('history'),fallback=get('fallback');
- const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
+ const labels=new Map(ALL_SLOTS.map(({id,label})=>[id,label]));
  let projects=[],draft,working=false,ready=false,saveQueue=Promise.resolve(),historyUrls=[];
  let projectCache,cacheDraft,cacheBase,pendingDraftSaves=0;
  let displayedPrompts,registrationTarget,restored=false;
@@ -95,7 +99,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  let bulkProjectId;
  const cancelNote=get('cancel-note');
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
- const hasDraftContent=()=>Boolean(draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
+ const hasDraftContent=()=>Boolean(draft?.passcodeMode||draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
  const targetGuidance=()=>baseProject()
   ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
@@ -117,6 +121,23 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   return projectCache;
  }
 
+ const mode=get('mode');
+ mode.addEventListener('change',async()=>{
+  const previous=draft;
+  setWorking(true);
+  try{
+   if(draft?.existing&&!draft.raw){
+    const value=mode.value;
+    await commitDesign(draft.id,current=>withPasscodeMode(current,value),ok=>{
+     if(!ok)throw new Error('方式を保存できませんでした。');
+    });
+   }else{
+    draft={...draft,id:draft?.id??crypto.randomUUID(),passcodeMode:mode.value};
+    await save();
+   }
+  }catch(error){draft=previous;status.textContent=error.message;}
+  finally{renderDraft();setWorking(false);}
+ });
  const unimported=()=>Boolean(draft?.input?.trim()&&draft.input.trim()!==draft.raw);
 
  function updateRegistration(){
@@ -205,7 +226,11 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    const raw=input.value.trim();
    if(!raw)throw new Error('ChatGPTの回答を貼り付けてください。');
    const next={...draft,id:draft?.id??crypto.randomUUID(),raw,input:input.value,planning:true};
+   if(next.passcodeMode&&parseDesignSheet(raw,[...labels.keys()]).passcodeMode)delete next.passcodeMode;
    const proposed=themeProject(next,baseProject());
+   if(Object.keys(draft?.items??{}).some(id=>id.startsWith('passcode'))&&individual(proposed)!==individual(planned())){
+    throw new Error('方式を変えるには、先にパスコードの下書きを作品に入れるか取り消してください。');
+   }
    const previous=planned();
    const changed=draft?.raw&&draft.raw!==raw;
    const resetImages=changed&&previous&&(
@@ -266,7 +291,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   list.append(row);
   display.show(project,image);
   let removed=false;
-  const spec=OUTPUT_FILES.find(file=>file.slot===id);
+  const spec=outputFiles(project).find(file=>file.slot===id);
   renderQueue=renderQueue.then(async()=>{
    if(removed||!spec)return;
    const [file]=await submissionImages(image.blob,[spec],project.exportSettings,{preview:true,iconMode:project.iconMode});
@@ -334,6 +359,9 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
 
  function setWorking(value){
   working=value;
+  const hasPasscodes=Object.keys(draft?.items??{}).some(id=>id.startsWith('passcode'));
+  mode.disabled=value||!ready||targetConflict()||hasPasscodes;
+  get('mode-note').textContent=hasPasscodes?'方式を変えるには、先に下書きを作品に入れるか取り消してください。':draft?.passcodeMode?'画像を作品に入れると方式も保存されます。':'';
   get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':targetConflict()?targetGuidance():'';
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
   for(const control of [bulk('consult'),bulk('import'),bulkInput,...get('single').querySelectorAll('input,button')])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
@@ -389,6 +417,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   try{project=planned();}
   catch(error){status.textContent=error.message;}
   registrationTarget=project;
+  mode.value=individual(project)?'individual':'common';
   get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
   get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
 
@@ -404,8 +433,8 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    fields.replaceChildren();
    get('single').replaceChildren();
    displayedPrompts=signature;
-   for(const {label,inputs} of THEME_GROUPS){
-    const isSheet=inputs.some(([id])=>['on','off','details'].includes(id));
+   for(const {label,inputs} of themeGroups(project)){
+    const isSheet=inputs.some(([id])=>['on','off','details','passcodeOff','passcodeOn'].includes(id));
     const section=document.createElement('section'),title=document.createElement('h3');
     title.textContent=label;
     section.append(title);

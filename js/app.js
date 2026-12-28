@@ -2,7 +2,7 @@ import {updatePaletteAction,changedTargetMessage} from './sheet-review.js';
 import {setupPreviewEdits} from './preview-edit.js';
 import {projectLabel,setupRecent} from './studio-home.js';
 import {setupThemeSheetPanel} from './theme-sheet-panel.js';
-import {importProfile,applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
+import {withPasscodeMode,importProfile,applySheetAdjustments,themeProject,hasSheetWorkspace} from './theme-sheet.js';
 import {initialColorVariant,resetVariantPalette,variantImageProgress} from './color-variant.js';
 import {setupColorVariantPanel} from './color-variant-panel.js';
 import {prepareUpdate,setupAppUpdate} from './app-update.js';
@@ -18,7 +18,7 @@ import {setupWorkflowTabs} from './workflow-tabs.js';
 import {setupWorkflowProgress} from './workflow-progress.js';
 import {loadSkins,groupedSkins,color} from './skins.js';
 import {renderPreview} from './preview.js';
-import {IMAGE_ACCEPT,IMAGE_SLOTS,createProject,duplicateProject,defineCollection,loadCollection,saveCollection,parseLegacyJson} from './store.js';
+import {IMAGE_ACCEPT,ALL_SLOTS,createProject,duplicateProject,defineCollection,loadCollection,saveCollection,parseLegacyJson} from './store.js';
 import {exportZip,importZip} from './backup-zip.js';
 import {makeWorkingPreview} from './image-preview.js';
 import {createRecoverablePreview} from './recoverable-preview.js';
@@ -146,9 +146,9 @@ new MutationObserver(()=>{
 }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-image-error']});
 const renderTalkColor=setupTalkBackgroundColor(talkBackgroundColor=>updateProject({talkBackgroundColor}));
 const renderSales=setupSalesPanel({save:sales=>updateProject({sales})});
-const renderDerivation=setupStateDerivation(IMAGE_SLOTS,commitDesign);
+const renderDerivation=setupStateDerivation(ALL_SLOTS,commitDesign);
 const renderProduction=setupProductionPanel({save:production=>updateProject({production}),setImage});
-const renderDesign=setupDesignPanel({slots:IMAGE_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
+const renderDesign=setupDesignPanel({slots:ALL_SLOTS,commit:commitDesign,canCopySaved:()=>!dirty&&!busy,openProduction:()=>openStage('create')});
 function openPartDesign(){
  if(document.body.dataset.method!=='sheet')openStage.resume('sheet');
  else if(document.body.dataset.workflowStage!=='sheet')openStage('sheet');
@@ -158,7 +158,7 @@ function openPartDesign(){
  heading.scrollIntoView({block:'start'});
 }
 document.getElementById('design-bulk').addEventListener('click',openPartDesign);
-const partPanel=setupPartPanel({openPartDesign,editingProject,commitAdjustment,slots:IMAGE_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
+const partPanel=setupPartPanel({openPartDesign,editingProject,commitAdjustment,slots:ALL_SLOTS,activeProject,commit:commitDesign,openStage,nextImage,
  openMenuPreview(slot,os){
   selectPreviewTab('menu');
   extraPreviews.showMenuIcon(slot,os);
@@ -166,7 +166,7 @@ const partPanel=setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
   openStage('check');
  }});
 const productionList=setupProductionList({openPartDesign,openStage,selectTool,toggleRedo,openPart:partPanel.openById,commitMenuSheets});
-const variantPanel=setupColorVariantPanel({slots:IMAGE_SLOTS,commit:commitDesign,
+const variantPanel=setupColorVariantPanel({slots:ALL_SLOTS,commit:commitDesign,
  openMenuSheets(){
   partPanel.showList();
   openStage('create');
@@ -211,6 +211,10 @@ const themeSheet=setupThemeSheetPanel({
   const project=activeProject();
   openStage.setLinked(hasSheetWorkspace(project,id===project?.id?id:undefined));
   const pending=themeSheet.preview();
+  const locked=pending?.project.id===project?.id&&Boolean(pending)&&
+   Object.keys(pending.items).some(id=>id.startsWith('passcode'));
+  passcodeMode.disabled=locked;
+  document.getElementById('passcode-mode-note').hidden=!locked;
   sheetView=pending?withSheetImages(pending.project,pending):undefined;
   if(sheetDialog)draftPreview=sheetView;
   sheetEdits(sheetView,Object.keys(pending?.items??{}),'ios');
@@ -546,7 +550,7 @@ function initAssetSlots(){
  const passcode=document.getElementById('asset-passcode');
  const profile=document.getElementById('asset-profile');
  let menuPair;
- for(const slot of IMAGE_SLOTS){
+ for(const slot of ALL_SLOTS){
   if(slot.id==='talkBackground')continue;
   const card=document.createElement('article');card.className='asset-card';card.dataset.slot=slot.id;
   const menu=slot.id.startsWith('menu-');
@@ -615,7 +619,16 @@ function tile(skin){
  });
  return button;
 }
+const passcodeMode=document.getElementById('passcode-mode');
+passcodeMode.addEventListener('change',()=>{
+ const project=activeProject(),mode=passcodeMode.value;
+ if(project)void commitDesign(project.id,current=>withPasscodeMode(current,mode),ok=>{
+  if(!ok)passcodeMode.value=activeProject()?.production.design?.passcodeMode??'common';
+ });
+});
+
 function renderCollection(){
+ passcodeMode.value=activeProject()?.production.design?.passcodeMode??'common';
  recent.render(collection);
  list.replaceChildren(...collection.projects.map(project=>new Option(projectLabel(project),project.id)));
  const project=activeProject();

@@ -1,6 +1,6 @@
 import {outputImage} from './talk-padding.js';
 import {talkDisplayLayout,talkSafeAreaText} from './talk-display.js';
-import {OUTPUT_FILES,PNG_LIMIT,cropLayout} from './export-spec.js';
+import {outputFiles,PNG_LIMIT,cropLayout} from './export-spec.js';
 import {loadDecodedImage} from './image-preview.js';
 import {submissionImages,submissionImageKey} from './submission-images.js';
 
@@ -71,8 +71,9 @@ export function setupPartSubmissionPreview(){
 
  picker.addEventListener('change',refresh);
  return function render(current,slots=[],preferred,width){
-  const next=OUTPUT_FILES.filter((spec,index)=>slots.includes(spec.slot)&&current?.images[spec.slot]?.blob&&
-   (spec.kind!=='passcode'||OUTPUT_FILES.findIndex(file=>file.slot===spec.slot&&file.width===spec.width)===index));
+  const specs=outputFiles(current);
+  const next=specs.filter((spec,index)=>slots.includes(spec.slot)&&current?.images[spec.slot]?.blob&&
+   (spec.kind!=='passcode'||specs.findIndex(file=>file.slot===spec.slot&&file.width===spec.width)===index));
   const previous=picker.value;
   project=current;
   if(next.length!==files.length||next.some((spec,i)=>spec!==files[i])){

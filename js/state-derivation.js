@@ -1,3 +1,4 @@
+import {individual,digitSlots} from './passcode.js';
 import {variantImageProgress} from './color-variant.js';
 import {offToneSliderValues} from './off-tone.js';
 import {deriveStateImage} from './production-images.js';
@@ -12,7 +13,7 @@ export function setupStateDerivation(slots,commit){
  const ranges=['saturation','lightness','opacity'].map(get);
  const pairs=slots.filter(slot=>menuPairId(slot.id)&&slot.id.endsWith('-off')).map(({id,label})=>
   ({off:id,on:menuPairId(id)+'-on',label:label.replace(/ OFF$/,'')}));
- pairs.push({off:'passcodeOff',on:'passcodeOn',label:'パスコード'});
+
  let project,request=0,rows=[],saving=false;
  const current=(row,images)=>images[row.off]===row.beforeOff&&images[row.on]===row.beforeOn;
 
@@ -120,7 +121,9 @@ export function setupStateDerivation(slots,commit){
   const errors=[];
   generate.disabled=true;
   status.textContent='下書きを作成中…';
-  const targets=pairs.filter(pair=>group.value==='all'||(pair.off==='passcodeOff')===(group.value==='passcode'));
+  const passcodes=individual(snapshot)?digitSlots('Off').map(({id,label})=>({off:id,on:id.replace('Off','On'),label:label.replace(/ OFF$/,'')}))
+   :[{off:'passcodeOff',on:'passcodeOn',label:'パスコード'}];
+  const targets=pairs.concat(passcodes).filter(pair=>group.value==='all'||(pair.off.startsWith('passcode'))===(group.value==='passcode'));
   for(const pair of targets){
    if(token!==request)return;
    const beforeOff=snapshot.images[pair.off],beforeOn=snapshot.images[pair.on];

@@ -12,7 +12,7 @@ export function submissionImageKey(spec,settings,iconMode){
    return frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name);
   }
   case 'icon':return iconMode==='box'?'box:'+JSON.stringify(iconPlacement(spec,settings)):'circle';
-  case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth');
+  case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth')+':'+JSON.stringify(iconPlacement(spec,settings));
   case 'profile':return adjustment(settings,'profileWhite');
   default:return '';
  }

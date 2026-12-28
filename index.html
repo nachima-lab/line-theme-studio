@@ -172,7 +172,7 @@
   <section class="asset-group"><h3>メイン画像・背景</h3><div id="asset-surfaces" class="asset-slots">
    <article class="asset-card" data-slot="talkBackground"><h4>トーク背景</h4><div id="background-thumbnail" class="asset-preview">画像未登録</div><div class="background-actions"><span id="background-status" role="status">背景画像：未登録</span><button id="remove-background" type="button" hidden class="auxiliary">背景を外す</button></div><p id="background-preview-error" class="notice" role="status" hidden></p><button class="upload-button" id="choose-background" type="button">背景画像を登録</button><input type="file" id="background-input" hidden></article>
   </div></section>
-  <section class="asset-group"><h3>パスコード</h3><div id="asset-passcode" class="asset-slots"></div></section>
+  <section class="asset-group"><h3>パスコード</h3><label>パスコードの画像 <select id="passcode-mode"><option value="common">全桁で共通</option><option value="individual">桁ごとに別の画像</option></select></label><p id="passcode-mode-note" hidden>方式を変えるには、シートの下書きを作品に入れるか取り消してください。</p><div id="asset-passcode" class="asset-slots"></div></section>
   <section class="asset-group"><h3>プロフィール</h3><div id="asset-profile" class="asset-slots"></div></section>
  </div>
  <details class="menu-assets">
@@ -263,6 +263,8 @@
    <ul id="bulk-progress"></ul>
    <details id="bulk-missing"><summary>未設定の画像を見る</summary><p id="bulk-names"></p></details>
   </details>
+  <label>パスコードの画像 <select id="theme-sheet-mode"><option value="common">全桁で共通</option><option value="individual">桁ごとに別の画像</option></select></label>
+  <p id="theme-sheet-mode-note" role="status"></p>
   <div id="theme-sheet-groups"></div>
   <div id="theme-sheet-review">
   <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
@@ -745,6 +747,13 @@
    <h4 id="part-submission-heading">提出用PNG</h4>
    <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>
    <span id="part-frame-result" aria-live="polite"></span>
+   <fieldset id="part-digit" hidden><legend>この桁の配置</legend>
+    <label>倍率（%）<input type="number" required name="scale" min="50" max="400"></label>
+    <label>横（px）<input type="number" required name="dx" min="-40" max="40"></label>
+    <label>縦（px）<input type="number" required name="dy" min="-40" max="40"></label>
+    <button type="button" id="part-digit-apply" class="primary">この配置にする</button>
+    <p id="part-digit-status" role="status"></p>
+   </fieldset>
    <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
    <label>出力画像 <select aria-label="出力画像"></select></label>
    <p role="status"></p>

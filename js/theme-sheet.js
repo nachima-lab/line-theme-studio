@@ -1,7 +1,8 @@
+import {digitSlots,individual} from './passcode.js';
 import {sheetTalkGuide,talkPlacement} from './background-guide.js';
 import {components,splitArtwork,rememberWarning,sheetWarning} from './sheet-artwork.js';
-import {IMAGE_SLOTS,createProject} from './store.js';
-import {parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
+import {ALL_SLOTS,createProject} from './store.js';
+import {validateDesign,parseDesignSheet,designDiff,applyDesignDiff} from './design-sheet.js';
 import {commonBlock,typeTemplate,cellDesign,mergeParts} from './bulk-parts.js';
 import {imagePrompt,submissionAdvice} from './image-prompt.js';
 import {sheetInstructions,sheetSlots,splitIconSheet} from './menu-icon-sheets.js';
@@ -22,7 +23,11 @@ export const THEME_GROUPS=[
  {label:'トーク背景',inputs:[['talkBackground','縦長の原画']]},
  {label:'メニュー背景',inputs:[['menuBackground','横長の原画']]}
 ];
-const slots=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot]));
+export function themeGroups(project){
+ return individual(project)?THEME_GROUPS.map(group=>group.inputs[0][0]==='details'
+  ?{...group,inputs:[['passcodeOff','パスコードOFF 2×2シート'],['passcodeOn','パスコードON 2×2シート'],['details','プロフィール（下段）シート']]}:group):THEME_GROUPS;
+}
+const slots=new Map(ALL_SLOTS.map(slot=>[slot.id,slot]));
 
 export function applySheetAdjustments(project,adjustments){
  if(!adjustments)return project;
@@ -34,12 +39,22 @@ export function applySheetAdjustments(project,adjustments){
  return {...project,exportSettings};
 }
 
+export function withPasscodeMode(project,passcodeMode){
+ const design=validateDesign({...project.production.design,passcodeMode},[...slots.keys()]);
+ return {...project,production:{...project.production,design}};
+}
+
 export function themeProject(draft,existing){
+ const project=plannedProject(draft,existing);
+ return draft.passcodeMode?withPasscodeMode(project,draft.passcodeMode):project;
+}
+
+function plannedProject(draft,existing){
  const project=existing??{...createProject('新しい着せかえ'),id:draft.id};
  if(!draft.raw)return draft.partUpdates?mergeParts(project,draft.partUpdates):project;
  const sheet=parseDesignSheet(draft.raw,[...slots.keys()]);
  if(!existing&&!sheet.workName)throw new Error('新規作品の設計JSONには workName（作品名）が必要です。');
- const rows=designDiff(project,sheet,IMAGE_SLOTS);
+ const rows=designDiff(project,sheet,ALL_SLOTS);
  const planned=applyDesignDiff(project,rows,new Set(rows.map(row=>row.key)),draft.raw,[...slots.keys()]);
  return draft.partUpdates?mergeParts(planned,draft.partUpdates):planned;
 }
@@ -69,7 +84,16 @@ export function themePrompts(project=createProject('新しい着せかえ')){
  return {
   ...sheetInstructions(project).prompts,
   mainImage:text('mainImage'),
-  details:[
+  ...(individual(project)?Object.fromEntries(['Off','On'].map(state=>['passcode'+state,[
+   'パスコード'+state.toUpperCase()+'専用の正方形2×2シートを1枚生成。純白背景、罫線・桁番号なし。各セル中央の78%以内に収め、隣と離してください。左上、右上、左下、右下の順に1〜4桁目です。',
+   commonBlock(project),typeTemplate(project,'passcode'),submissionAdvice(slots.get('passcode'+state)),
+   ...digitSlots(state).map(({id,label})=>label+'：'+cellDesign(project.production.design?.parts?.[id]))
+  ].join('\n')])):{}),
+  details:individual(project)?[
+   '正方形の2列×2行シート。上段は白紙、下段は左からプロフィール個人、グループ。罫線なし。固定色の単色背景に中央直径65%の円内に描いてください。',
+   commonBlock(project),typeTemplate(project,'profile'),submissionAdvice(slots.get('profilePersonal')),
+   ...DETAIL_SLOTS.slice(2).map(id=>slots.get(id).label+'：'+cellDesign(project.production.design?.parts?.[id]))
+  ].join('\n'):[
    '次の2列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
    '上段は左からパスコードOFF、ON。下段は左からプロフィール個人、グループ。',
    'パスコードOFF／ONの2マスだけ背景を純白（#FFFFFF）にしてください。プロフィール個人・グループの背景は作品の固定色から選んだ単色とし、紙の質感・グラデーション・柄は入れないでください。モチーフは小さめに中央へ描き、丸い表示で切れないよう直径65%の円内に収め、四隅と上端15%は背景だけにしてください。',
@@ -340,7 +364,7 @@ export async function importProfile(file){
  }finally{canvas.width=canvas.height=1;decoded.dispose();}
 }
 
-async function splitDetails(blob){
+async function splitDetails(blob,profilesOnly=false,state){
  let decoded;
  try{decoded=await loadDecodedImage(blob);}
  catch{decoded=await loadImageFromCopy(blob);}
@@ -352,7 +376,14 @@ async function splitDetails(blob){
   const upper=cells.slice(0,2).map((cell,i)=>({
    x:i?mid:0,y:0,width:i?w-mid:mid,height:h,side:Math.max(cell.width,cell.height)
   }));
-  const entries=await splitArtwork(image,upper,w,h,cells.slice(0,2).map(cell=>slots.get(cell.id)),true);
+  if(state){
+   const grid=upper.concat(upper.map(cell=>({...cell,y:h,height:image.naturalHeight-h})))
+    .map(({x,y,width,height})=>({x,y,width,height}));
+   const items=await splitArtwork(image,grid,w,image.naturalHeight,digitSlots(state),true);
+   for(const [,item] of items)item.preview=await makeWorkingPreview(item.blob);
+   return items;
+  }
+  const entries=profilesOnly?[]:await splitArtwork(image,upper,w,h,cells.slice(0,2).map(cell=>slots.get(cell.id)),true);
   for(const [,item] of entries)item.preview=await makeWorkingPreview(item.blob);
   for(const {id,x,y,width,height} of cells.slice(2)){
    const side=Math.max(width,height);
@@ -372,7 +403,8 @@ async function splitDetails(blob){
 }
 
 export async function themeSheetImages(group,file,project){
- if(group==='details')return splitDetails(file);
+ if(group==='details')return splitDetails(file,individual(project));
+ if(individual(project)&&['passcodeOff','passcodeOn'].includes(group))return splitDetails(file,false,group.slice(8));
  if(group==='on'||group==='off'){
   const images=await splitIconSheet(file,group);
   if(group==='on'&&project.production.design?.menuIconMode==='derived'){
@@ -394,7 +426,7 @@ export async function themeSheetImages(group,file,project){
 }
 
 export function themePreviewSlots(inputs){
- return inputs.flatMap(([id])=>id==='details'?DETAIL_SLOTS:
+ return inputs.flatMap(([id])=>id.startsWith('passcode')?digitSlots(id.slice(8)).map(slot=>slot.id):id==='details'?DETAIL_SLOTS:
   id==='on'||id==='off'?sheetSlots(id).map(slot=>slot.id):[id]);
 }
 

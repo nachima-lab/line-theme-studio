@@ -372,3 +372,18 @@ for(const [field,value] of [
  assert.match(prompt,/【共通設計】\n作品名：作品 1[\s\S]*現在のメニュー方式：/,field);
  assert.match(prompt,/設定済みの枠は維持[\s\S]*mainImage　メイン画像　設定済み.*花と月/);
 }
+
+active=undefined;
+stored=undefined;
+panel=setup();
+await panel.init([]);
+const passMode=get('theme-sheet-mode');
+assert.equal(passMode.value,'common');
+passMode.value='individual';
+await passMode.change();
+assert.equal(stored.passcodeMode,'individual');
+panel=setup();
+await panel.init([]);
+assert.equal(passMode.value,'individual');
+const sheetButtons=get('theme-sheet-groups').querySelectorAll('input,button').map(el=>el.textContent);
+for(const state of ['OFF','ON'])assert.ok(sheetButtons.includes('パスコード'+state+' 2×2シートの指示文をコピー'));

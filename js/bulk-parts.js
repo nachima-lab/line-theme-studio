@@ -1,13 +1,14 @@
-import {IMAGE_SLOTS} from './store.js';
+import {individual} from './passcode.js';
+import {activeSlots,ALL_SLOTS} from './store.js';
 import {parseDesignSheet,validateDesign} from './design-sheet.js';
 import {PART_LABELS,promptPart,submissionAdvice,templateForSlot} from './image-prompt.js';
 import {TEMPLATES,templateValues} from './production-data.js';
 
-const ids=IMAGE_SLOTS.map(slot=>slot.id);
+const ids=ALL_SLOTS.map(slot=>slot.id);
 const groups=[
  ['メニューアイコン',id=>id.startsWith('menu-')],
  ['パスコード・プロフィール',id=>/^(passcode|profile)/.test(id)],
- ...IMAGE_SLOTS.filter(slot=>['mainImage','talkBackground','menuBackground'].includes(slot.id))
+ ...ALL_SLOTS.filter(slot=>['mainImage','talkBackground','menuBackground'].includes(slot.id))
   .map(slot=>[slot.label,id=>id===slot.id])
 ];
 
@@ -25,7 +26,7 @@ function filled(part){
 
 export function partGroups(project){
  const design=project?.production.design;
- const targets=IMAGE_SLOTS.filter(({id})=>design?.menuIconMode!=='derived'||!id.endsWith('-off'));
+ const targets=activeSlots(project).filter(({id})=>design?.menuIconMode!=='derived'||!id.endsWith('-off'));
  return groups.map(([label,match])=>{
   const slots=targets.filter(({id})=>match(id));
   return {label,slots,missing:slots.filter(({id})=>!filled(design?.parts?.[id]))};
@@ -34,7 +35,8 @@ export function partGroups(project){
 
 export function missingFor(project,target){
  return partGroups(project).flatMap(group=>group.missing).filter(({id})=>{
-  if(target==='details')return /^(passcode|profile)/.test(id);
+  if(target==='passcodeOff'||target==='passcodeOn')return id.startsWith(target);
+  if(target==='details')return individual(project)?id.startsWith('profile'):/^(passcode|profile)/.test(id);
   if(target==='on'||target==='off')return id.endsWith('-'+target);
   return target===id;
  });
@@ -93,12 +95,12 @@ export function partProposal(project,{allModes=false}={}){
  const lines=[
   '全画像の個別設計を相談します。まず一覧で案を提案し、画像生成や最終JSONの出力はまだ行わないでください。',
   '作品全体のバランスと統一感、小さな画面での視認性を確認し、題材・配色・シルエットの重複を避けてください。機能名は登録先です。機能に関連づけるかは合意した方針を優先し、未決定なら相談してください。',
-  '設定済みの枠は維持し、変更が必要なら理由を示して了承を得てください。パスコードはメニューの方式から独立した2枚です。OFFからONへの表情・動き・装飾などの状態変化を提案し、各枠のstateNotesに記録してください。',
+  '設定済みの枠は維持し、変更が必要なら理由を示して了承を得てください。パスコードはメニューの方式から独立した'+(individual(project)?'各桁2枚（計8枚）':'2枚')+'です。OFFからONへの表情・動き・装飾などの状態変化を提案し、各枠のstateNotesに記録してください。',
   'メニューは3×3の白背景で各セル中央の約80%に配置。別画像方式はONとOFFの対応を揃えます。2×2のパスコードは純白背景、プロフィールは作品の固定色から選んだ単色背景で、直径65%の中央の円に収め、四隅と上端15%は背景だけにします。',
   'トーク背景の提出はiOS 1482×1334px、Android 1300×1300px。トーク背景は左下・中央下・右下・模様全面などを必ず相談しplacementに記録してください。小物は横28〜72%・縦58〜95%の下方に幅16%・高さ10%以内が目安。メニュー背景の柄は左43%以内。ガイドは生成時の条件です。'
  ];
  const seen=new Set();
- for(const group of partGroups(allModes?undefined:project)){
+ for(const group of partGroups(allModes?{production:{design:{passcodeMode:design?.passcodeMode}}}:project)){
   for(const slot of group.slots){
    const type=templateForSlot(slot.id),part=promptPart(slot,design?.parts?.[slot.id]);
    if(!seen.has(type)){

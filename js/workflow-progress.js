@@ -1,6 +1,6 @@
 import {nextImage} from './production-list.js';
 import {japaneseSalesReady} from './sales.js';
-import {IMAGE_SLOTS} from './store.js';
+import {activeSlots} from './store.js';
 
 export function setupWorkflowProgress(){
  const root=document.getElementById('workflow-progress');
@@ -11,8 +11,8 @@ export function setupWorkflowProgress(){
   root.hidden=!project;
   if(!project)return;
   const sheet=Boolean(project.production.characterSheet);
-  const imageCount=IMAGE_SLOTS.filter(slot=>project.images[slot.id]).length;
-  imageTotal.textContent=imageCount+'/'+IMAGE_SLOTS.length+'点 登録済み';
+  const imageCount=activeSlots(project).filter(slot=>project.images[slot.id]).length;
+  imageTotal.textContent=imageCount+'/'+activeSlots(project).length+'点 登録済み';
   const salesReady=japaneseSalesReady(project.sales);
   const candidate=nextImage(project);
   const prepared=imageCount||project.production.design||project.production.world||project.production.style||project.production.colors.length;
@@ -23,7 +23,7 @@ export function setupWorkflowProgress(){
    :'申請で提出用ZIPをダウンロードできます。';
   const values=[
    'キャラ表 '+(sheet?'登録済み':'任意・未登録'),
-   '画像を登録済み '+imageCount+'/'+IMAGE_SLOTS.length,
+   '画像を登録済み '+imageCount+'/'+activeSlots(project).length,
    '販売情報 '+(salesReady?'入力済み':'要確認'),
    zipReady?'提出用ZIP 生成済み':'提出用ZIP 未生成',
    '次にやること　'+next
