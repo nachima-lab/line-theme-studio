@@ -8,7 +8,7 @@ export function previewEdits(project,assets){
  for(const [id,label] of [['talkBackground','トーク背景'],['menuBackground','メニュー背景']]){
   if(slots.includes(id))edits.push({id,label});
  }
- if(slots.some(id=>id==='passcodeOn'||id==='passcodeOff')){
+ if(slots.some(id=>id.startsWith('passcode'))){
   edits.push({id:'passcode',label:'パスコード',keys:['passcodeWidth','passcodeWhite']});
  }
  if(slots.some(id=>id==='profilePersonal'||id==='profileGroup')){

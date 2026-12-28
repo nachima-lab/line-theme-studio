@@ -287,3 +287,48 @@ for(const [id,item] of jpegEntries.slice(2)){
  assert.ok(Math.abs(left+right+1-side)<=2);
  assert.ok(Math.abs(top+bottom+1-side)<=2);
 }
+
+// Two 2×2 sheets with a unique centre colour for every state and digit.
+const separate={...project,images:{...project.images},production:{...project.production,design:{passcodeMode:'individual',parts:{}}}};
+for(const [state,key] of ['passcodeOff','passcodeOn'].entries()){
+ const src=fixture(400,ctx=>{
+  for(let n=0;n<4;n++){
+   ctx.fillStyle='rgb('+(20+n*50)+','+(50+state*80)+',80)';
+   ctx.fillRect(60+n%2*200,60+Math.floor(n/2)*200,80,80);
+  }
+ });
+ const entries=await themeSheetImages(key,src,separate);
+ assert.deepEqual(entries.map(([id])=>id),[1,2,3,4].map(n=>key+n));
+ Object.assign(separate.images,Object.fromEntries(entries));
+}
+assert.deepEqual((await themeSheetImages('details',sheet,separate)).map(([id])=>id),['profilePersonal','profileGroup']);
+const digitFiles=await generateSubmission(separate);
+assert.equal(digitFiles.length,files.length);
+for(const prefix of ['i','a'])for(let i=0;i<8;i++){
+ const name=prefix+'_'+(12+i)+'.png';
+ const {data,side}=await measure(digitFiles.find(file=>file.name===name));
+ const centre=(side+1)*side*2;
+ assert.deepEqual([...data.slice(centre,centre+4)],[20+Math.floor(i/2)*50,50+i%2*80,80,255],name);
+}
+console.log('Individual passcode sheets and 16 PNGs OK');
+
+const saved=createProject('4桁');
+saved.production.design=separate.production.design;
+saved.exportSettings={iconSettings:{passcodeOff2:{scale:60,dx:8,dy:-5}}};
+for(const [id,item] of Object.entries(separate.images)){
+ if(/^passcode(Off|On)[1-4]$/.test(id))saved.images[id]=item;
+}
+const copyZip=await exportZip(defineCollection([saved],saved.id),[saved.skinId]);
+const restored=(await importZip(copyZip,[saved.skinId])).collection.projects[0];
+assert.equal(restored.production.design.passcodeMode,'individual');
+assert.deepEqual(restored.exportSettings,saved.exportSettings);
+for(const [id,image] of Object.entries(saved.images)){
+ assert.deepEqual(await restored.images[id].blob.arrayBuffer(),await image.blob.arrayBuffer());
+}
+const adjusted=await generateSubmission({...separate,exportSettings:restored.exportSettings});
+for(const file of digitFiles){
+ const actual=adjusted.find(f=>f.name===file.name);
+ const same=Buffer.from(await file.blob.arrayBuffer()).equals(Buffer.from(await actual.blob.arrayBuffer()));
+ assert.equal(same,!/^[ia]_14\.png$/.test(file.name),file.name);
+}
+console.log('Backup and single digit adjustment OK');

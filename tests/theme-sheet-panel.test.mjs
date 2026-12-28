@@ -65,11 +65,8 @@ stored={id:first.id,existing:true,items:{passcodeOn:{name:'draft.png',blob:new B
 panel=setup();
 await panel.init(projects);
 assert.equal(get('theme-sheet-register').disabled,true);
-assert.match(get('theme-sheet-conflict-note').textContent,/別の作品「作品A」の下書き/);
-assert.equal(get('theme-sheet-conflict').hidden,false);
-assert.equal(get('theme-sheet-conflict-open').textContent,'「作品A」を開く');
-assert.equal(get('theme-sheet-import-reason').textContent,'');
-assert.equal(get('theme-sheet-target').textContent,'');
+assert.match(note(),/別の作品の下書き/);
+assert.match(get('theme-sheet-import-reason').textContent,/別の作品の下書き/);
 const singleControls=()=>get('theme-sheet-single').querySelectorAll('input,button');
 assert.equal(singleControls().filter(control=>control.type==='file').length,3);
 assert.ok(singleControls().every(control=>control.disabled));
@@ -234,7 +231,7 @@ navigator.clipboard={writeText:async text=>{copied=text;}};
 stored=undefined;
 active=createProject('ガイド選択');
 const talkSection=()=>get('theme-sheet-single').children[1];
-const positions=()=>talkSection().children[3].children.slice(1);
+const positions=()=>talkSection().children[2].children.slice(1);
 const openTalk=async placement=>{
  active.production.design={parts:{talkBackground:{placement}}};
  panel=setup();
@@ -253,13 +250,13 @@ assert.equal(positions()[2]['aria-pressed'],'true');
 await openTalk('中央下に小物');
 assert.equal(positions()[1]['aria-pressed'],'true');
 await openTalk('模様全面');
-assert.equal(talkSection().children.length,4);
+assert.equal(talkSection().children.length,3);
 await talkSection().children[1].click();
 assert.doesNotMatch(copied,/ガイド画像/);
 
 for(const placement of ['総柄','モチーフなし','モチーフを置かない']){
  await openTalk(placement);
- assert.equal(talkSection().children.length,4);
+ assert.equal(talkSection().children.length,3);
  await talkSection().children[1].click();
  assert.doesNotMatch(copied,/ガイド画像/);
 }
@@ -375,3 +372,18 @@ for(const [field,value] of [
  assert.match(prompt,/【共通設計】\n作品名：作品 1[\s\S]*現在のメニュー方式：/,field);
  assert.match(prompt,/設定済みの枠は維持[\s\S]*mainImage　メイン画像　設定済み.*花と月/);
 }
+
+active=undefined;
+stored=undefined;
+panel=setup();
+await panel.init([]);
+const passMode=get('theme-sheet-mode');
+assert.equal(passMode.value,'common');
+passMode.value='individual';
+await passMode.change();
+assert.equal(stored.passcodeMode,'individual');
+panel=setup();
+await panel.init([]);
+assert.equal(passMode.value,'individual');
+const sheetButtons=get('theme-sheet-groups').querySelectorAll('input,button').map(el=>el.textContent);
+for(const state of ['OFF','ON'])assert.ok(sheetButtons.includes('パスコード'+state+' 2×2シートの指示文をコピー'));

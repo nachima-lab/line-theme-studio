@@ -1,3 +1,4 @@
+import {digits,individual} from './passcode.js';
 // 展開テーブルの固定値。原画座標と白判定は作品ごとの初期値。
 export const PNG_LIMIT=1_000_000;
 const crop=(name,width,height,slot,y,label)=>({name,width,height,slot,y,label,kind:'crop'});
@@ -39,7 +40,13 @@ export const ADJUSTMENTS=Object.freeze([
 ].map(Object.freeze));
 
 export const ICON_BOXES={128:{x:10,y:10,width:108,height:130},80:{x:6,y:6,width:68,height:44}};
-const iconSlots=[...new Set(icons.map(spec=>spec.slot))];
+const digitFiles=OUTPUT_FILES.map(file=>{
+  if(file.kind!=='passcode')return file;
+  const index=Number(file.name.slice(2,4))-12;
+  return Object.freeze({...file,slot:file.slot+(1+Math.floor(index/2))});
+});
+export const outputFiles=project=>individual(project)?digitFiles:OUTPUT_FILES;
+const iconSlots=[...digits.map(slot=>slot.id),...new Set(icons.map(spec=>spec.slot))];
 const clamp=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
 export function readIconSettings(value){
  const standard={scale:clamp(value?.scale,50,400,100),dx:clamp(value?.dx,-40,40,0),dy:clamp(value?.dy,-40,40,0)};

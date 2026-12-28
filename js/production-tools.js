@@ -1,4 +1,4 @@
-import {IMAGE_SLOTS} from './store.js';
+import {activeSlots} from './store.js';
 import {HEX_COLOR} from './production-data.js';
 import {removeExteriorWhite,replaceColor} from './production-images.js';
 
@@ -48,7 +48,7 @@ export function setupProductionTools(setImage){
 
  function refreshSlots(){
   const previous=slots.value;
-  const choices=IMAGE_SLOTS.filter(slot=>!isColor()||/^menu-.+-off$/.test(slot.id));
+  const choices=activeSlots(project).filter(slot=>!isColor()||/^menu-.+-off$/.test(slot.id));
   slots.replaceChildren(...choices.map(({id,label})=>new Option(label+(project?.images[id]?'':'（未登録）'),id)));
   if(choices.some(({id})=>id===previous))slots.value=previous;
   colorFields.hidden=!isColor();

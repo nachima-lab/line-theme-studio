@@ -73,6 +73,8 @@ ${MENU_ICON_MODE_GUIDANCE}
 
 画像ごとの設定（parts）は、決まっている場合だけ入れ、characterIds は characters にあるIDを使ってください。
 
+パスコードは全桁共通なら passcodeMode を common とし、桁ごとに違う画像なら individual とします。individual では passcodeOff / passcodeOn の代わりに passcodeOff1、passcodeOff2、passcodeOff3、passcodeOff4、passcodeOn1、passcodeOn2、passcodeOn3、passcodeOn4 を使います。OFFとONそれぞれ2×2で左上・右上・左下・右下の順です。
+
 画像枠のIDは次から選んでください。
 
 mainImage（メイン画像）、talkBackground（トーク背景）、menuBackground（メニュー背景）、passcodeOff（パスコード OFF）、passcodeOn（パスコード ON）、profilePersonal（プロフィール 個人）、profileGroup（プロフィール グループ）、menu-talk-off（メニューアイコン トーク OFF）、menu-talk-on（メニューアイコン トーク ON）、menu-call-off（メニューアイコン 通話 OFF）、menu-call-on（メニューアイコン 通話 ON）、menu-news-off（メニューアイコン ニュース OFF）、menu-news-on（メニューアイコン ニュース ON）、menu-wallet-off（メニューアイコン ウォレット OFF）、menu-wallet-on（メニューアイコン ウォレット ON）、menu-home-off（メニューアイコン ホーム OFF）、menu-home-on（メニューアイコン ホーム ON）、menu-today-off（メニューアイコン TODAY OFF）、menu-today-on（メニューアイコン TODAY ON）、menu-voom-off（メニューアイコン VOOM OFF）、menu-voom-on（メニューアイコン VOOM ON）、menu-shopping-off（メニューアイコン ショッピング OFF）、menu-shopping-on（メニューアイコン ショッピング ON）、menu-apps-off（メニューアイコン アプリ OFF）、menu-apps-on（メニューアイコン アプリ ON）。
@@ -184,7 +186,7 @@ export function setupDesignPanel({slots,commit,canCopySaved,openProduction}){
     const item=document.createElement('li');
     const label=document.createElement('label');
     const box=document.createElement('input');
-    box.type='checkbox';box.value=row.key;box.checked=row.key!=='workName';
+    box.type='checkbox';box.value=row.key;box.checked=row.suggested&&!removed;
     label.append(box,document.createTextNode(row.label+'を反映'));
     const describeMode=value=>row.key==='menuIconMode'?(MENU_ICON_MODES[value]??value):value;
     item.append(label,displayValue('現在 ',describeMode(row.before)),displayValue('取り込み案 ',describeMode(row.after)));

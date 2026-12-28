@@ -1,3 +1,4 @@
+import {digits,individual} from './passcode.js';
 import {validateColorVariant} from './color-variant.js';
 import {validTalkPadding} from './talk-padding.js';
 import {readTalkBackgroundColor} from './talk-background-color.js';
@@ -25,6 +26,10 @@ export const IMAGE_SLOTS=[
   id:'menu-'+id+'-'+state.toLowerCase(),label:'メニューアイコン '+label+' '+state.toUpperCase()
  })))
 ];
+export const ALL_SLOTS=[...IMAGE_SLOTS,...digits];
+const individualSlots=IMAGE_SLOTS.flatMap(slot=>slot.id==='passcodeOff'?digits:slot.id==='passcodeOn'?[]:[slot]);
+export const activeSlots=project=>individual(project)?individualSlots:IMAGE_SLOTS;
+
 export const LEGACY_SLOT_IDS=['talkBackground','mainImage','menuIcon'];
 export const COLLECTION_VERSION=2;
 
@@ -88,7 +93,7 @@ export function validateCollection(record,skinIds){
    throw new Error('作品データが正しくありません');
   }
   ids.add(project.id);
-  const slots=IMAGE_SLOTS.map(slot=>slot.id);
+  const slots=ALL_SLOTS.map(slot=>slot.id);
   const images=checkedImages(project.images,slots);
   if(project.talkPadding!==undefined&&(!images.talkBackground||!validTalkPadding(project.talkPadding))){
    throw new Error('トーク背景の余白データが正しくありません。');
@@ -138,5 +143,5 @@ export function parseLegacyJson(text,skinIds){
 
 export const {loadCollection,saveCollection,readSavedProjectsForDiagnosis}=createSplitStorage({
  createProject,defineCollection,validateCollection,convertLegacy,
- slotLabels:new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]))
+ slotLabels:new Map(ALL_SLOTS.map(({id,label})=>[id,label]))
 });

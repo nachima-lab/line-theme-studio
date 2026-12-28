@@ -1,5 +1,5 @@
 import {variantMissing} from './color-variant.js';
-import {IMAGE_SLOTS} from './store.js';
+import {activeSlots} from './store.js';
 import {ADJUSTMENTS,CROP_FILES,adjustment,backgroundFrameField} from './export-spec.js';
 import {drawCropPreview} from './export-images.js';
 import {generateSubmission,missingImages,submissionSpecs} from './submission-export.js';
@@ -49,7 +49,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
  }
 
  function updateMissing(){
-  const pending=variantMissing(project,IMAGE_SLOTS);
+  const pending=variantMissing(project,activeSlots(project));
   const missing=pending.length?pending:missingImages(project);
   missingList.hidden=!missing.length;
   missingList.replaceChildren(...missing.map(slot=>{
@@ -57,7 +57,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
    item.textContent=slot.label+(slot.reason?'：'+slot.reason:'');
    return item;
   }));
-  status.textContent=pending.length?'色違いの差し替えが'+pending.length+'点残っています。':missing.length?'未登録の原画が'+missing.length+'点あります。':project.images.menuBackground?'原画25点がそろっています。':'必須の原画24点がそろっています。メニュー背景は収録しません。';
+  status.textContent=pending.length?'色違いの差し替えが'+pending.length+'点残っています。':missing.length?'未登録の原画が'+missing.length+'点あります。':project.images.menuBackground?'原画'+activeSlots(project).length+'点がそろっています。':'必須の原画'+(activeSlots(project).length-1)+'点がそろっています。メニュー背景は収録しません。';
  }
 
  async function preview(){
@@ -101,7 +101,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
 
  generate.addEventListener('click',()=>runOperation('提出用画像を生成中…',async()=>{
   clearResult();
-  if(variantMissing(project,IMAGE_SLOTS).length){
+  if(variantMissing(project,activeSlots(project)).length){
    updateMissing();return '色違いの画像をすべて差し替えてください';
   }
   if(missingImages(project).length){
@@ -132,7 +132,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
 
  return function render(next){
   if(project===next)return;
-  const refresh=!project||!next||project.id!==next.id||project.images!==next.images||project.exportSettings!==next.exportSettings||project.iconMode!==next.iconMode;
+  const refresh=!project||!next||project.id!==next.id||project.images!==next.images||project.exportSettings!==next.exportSettings||project.iconMode!==next.iconMode||activeSlots(project)!==activeSlots(next);
   const invalidate=refresh||project.name!==next.name||project.colorVariant!==next.colorVariant;
   project=next;
   section.hidden=!project;

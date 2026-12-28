@@ -111,8 +111,7 @@ export function exteriorMask({data,width,height},threshold){
  function visit(pixel){
   if(mask[pixel])return;
   const i=pixel*4;
-  const low=Math.min(data[i],data[i+1],data[i+2]),high=Math.max(data[i],data[i+1],data[i+2]);
-  if(data[i+3]&&low<threshold&&!(low>=200&&high-low<=24))return;
+  if(data[i+3]&&Math.min(data[i],data[i+1],data[i+2])<threshold)return;
   mask[pixel]=1;
   queue[write++]=pixel;
  }
@@ -184,9 +183,10 @@ function drawIconBox(context,source,spec,settings){
 
 function drawPasscode(context,source,rect,spec,settings){
  const widthLimit=Math.round(spec.width*adjustment(settings,'passcodeWidth')/100);
- const scale=Math.min(widthLimit/rect.width,spec.height/rect.height);
+ const placement=iconPlacement(spec,settings);
+ const scale=Math.min(widthLimit/rect.width,spec.height/rect.height)*(placement.scale/100);
  const width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
- context.putImageData(resize(source,rect,width,height),Math.floor((spec.width-width)/2),Math.floor((spec.height-height)/2));
+ context.putImageData(resize(source,rect,width,height),Math.floor((spec.width-width)/2)+placement.dx,Math.floor((spec.height-height)/2)+placement.dy);
 }
 
 function encode(context){

@@ -1,17 +1,17 @@
 import {variantMissing} from './color-variant.js';
 import {outputImage} from './talk-padding.js';
-import {IMAGE_SLOTS} from './store.js';
-import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
+import {activeSlots} from './store.js';
+import {outputFiles,PNG_LIMIT} from './export-spec.js';
 import {submissionImages} from './submission-images.js';
 
 export const OPTIONAL_MENU_BACKGROUND='menuBackground';
 
 export function submissionSpecs(project){
- return OUTPUT_FILES.filter(spec=>spec.slot!==OPTIONAL_MENU_BACKGROUND||project?.images[spec.slot]?.blob);
+ return outputFiles(project).filter(spec=>spec.slot!==OPTIONAL_MENU_BACKGROUND||project?.images[spec.slot]?.blob);
 }
 
 export function missingImages(project){
- return IMAGE_SLOTS.filter(slot=>slot.id!==OPTIONAL_MENU_BACKGROUND&&!project?.images[slot.id]?.blob);
+ return activeSlots(project).filter(slot=>slot.id!==OPTIONAL_MENU_BACKGROUND&&!project?.images[slot.id]?.blob);
 }
 
 async function pngSize(blob){
@@ -41,12 +41,12 @@ async function validateOutput(files,specs){
 }
 
 export async function generateSubmission(project,onProgress=()=>{}){
- const pending=variantMissing(project,IMAGE_SLOTS);
+ const pending=variantMissing(project,activeSlots(project));
  if(pending.length)throw new Error('色違いの差し替えが必要です。'+pending.map(({label,reason})=>label+'：'+reason).join('／'));
  const missing=missingImages(project);
  if(missing.length)throw new Error('未登録の原画があります');
  const files=[],expected=submissionSpecs(project);
- for(const slot of IMAGE_SLOTS){
+ for(const slot of activeSlots(project)){
   const specs=expected.filter(file=>file.slot===slot.id);
   if(!specs.length)continue;
   try{

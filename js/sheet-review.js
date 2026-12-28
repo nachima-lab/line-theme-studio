@@ -1,8 +1,10 @@
-import {IMAGE_SLOTS} from './store.js';
+import {digitSlots} from './passcode.js';
+import {ALL_SLOTS} from './store.js';
 import {DETAIL_SLOTS,themePreviewSlots} from './theme-sheet.js';
 
-const labels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
+const labels=new Map(ALL_SLOTS.map(({id,label})=>[id,label]));
 const groups=[
+ ...['Off','On'].map(state=>({title:'パスコード'+state.toUpperCase()+'（2列×2行）',ids:digitSlots(state).map(slot=>slot.id)})),
  {title:'メニューアイコン9組（ON）',ids:themePreviewSlots([['on']])},
  {title:'メニューアイコン9組（OFF）',ids:themePreviewSlots([['off']])},
  {title:'パスコード・プロフィール（2列×2行）',ids:DETAIL_SLOTS},

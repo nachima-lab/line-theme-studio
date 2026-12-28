@@ -172,7 +172,7 @@
   <section class="asset-group"><h3>メイン画像・背景</h3><div id="asset-surfaces" class="asset-slots">
    <article class="asset-card" data-slot="talkBackground"><h4>トーク背景</h4><div id="background-thumbnail" class="asset-preview">画像未登録</div><div class="background-actions"><span id="background-status" role="status">背景画像：未登録</span><button id="remove-background" type="button" hidden class="auxiliary">背景を外す</button></div><p id="background-preview-error" class="notice" role="status" hidden></p><button class="upload-button" id="choose-background" type="button">背景画像を登録</button><input type="file" id="background-input" hidden></article>
   </div></section>
-  <section class="asset-group"><h3>パスコード</h3><div id="asset-passcode" class="asset-slots"></div></section>
+  <section class="asset-group"><h3>パスコード</h3><label>パスコードの画像 <select id="passcode-mode"><option value="common">全桁で共通</option><option value="individual">桁ごとに別の画像</option></select></label><p id="passcode-mode-note" hidden>方式を変えるには、シートの下書きを作品に入れるか取り消してください。</p><div id="asset-passcode" class="asset-slots"></div></section>
   <section class="asset-group"><h3>プロフィール</h3><div id="asset-profile" class="asset-slots"></div></section>
  </div>
  <details class="menu-assets">
@@ -188,7 +188,7 @@
 <section id="part-workspace" aria-label="画像枠の制作" hidden></section>
 <section class="production-section" id="state-derivation" hidden>
  <details>
-  <summary id="derive-heading">ON画像からOFF画像をまとめて作る</summary>
+  <summary>ON画像からOFF画像をまとめて作る</summary>
   <label>対象 <select id="derive-group">
    <option value="menu">メニューアイコン9組</option><option value="passcode">パスコード</option><option value="all">すべてのペア</option>
   </select></label>
@@ -196,21 +196,15 @@
    <option value="muted">彩度落とし（カラー原画からOFFへ）</option>
    <option value="silhouette">シルエット（カラー原画からOFFへ）</option>
    <option value="marker">マーカー重ね（OFFからONへ）</option>
-   <option value="inverted">反転・背景付き（OFFからONへ、単色線画用）</option>
   </select></label>
-  <p id="derive-note">OFFしか登録していないペアでは、その画像をONにも採用してOFFを作れます。シルエットやマーカーには透過背景の原画が適しています。</p>
+  <p>OFFしか登録していないペアでは、その画像をONにも採用してOFFを作れます。シルエットやマーカーには透過背景の原画が適しています。</p>
   <div id="derive-muted">
    <label>彩度 <input id="derive-saturation" type="range" min="0" max="100" value="25"> <output>25%</output></label>
    <label>明度 <input id="derive-lightness" type="range" min="-50" max="50" value="12"> <output>+12%</output></label>
    <label>不透明度 <input id="derive-opacity" type="range" min="1" max="100" value="100"> <output>100%</output></label>
   </div>
-  <div id="derive-tint" hidden><label>背景色 <span id="derive-color-swatch" aria-hidden="true" style="display:inline-block;width:1.2em;height:1.2em;border:1px solid #999;border-radius:4px;vertical-align:middle"></span> <select id="derive-color"></select></label></div>
-  <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option><option value="rounded">角丸四角形</option></select></label>
-  <div id="derive-inverted" hidden>
-   <label>OFF線画色 <select id="derive-off-color"><option value="">元画像の色</option></select></label>
-   <label>ONアイコン色 <input id="derive-icon-color" type="color" value="#ffffff"></label>
-   <label>背景の大きさ（おすすめのまま） <input id="derive-shape-size" type="range" min="60" max="96" value="84"> <output>おすすめ</output></label>
-  </div>
+  <div id="derive-tint" hidden><label>色 <select id="derive-color"></select></label></div>
+  <label id="derive-marker" hidden>形 <select id="derive-shape"><option value="disc">円盤</option><option value="ring">リング</option></select></label>
   <button id="derive-preview" type="button">OFF画像の仕上がりを見る</button>
   <p id="derive-status" role="status"></p>
   <div id="derive-grid"></div>
@@ -255,13 +249,7 @@
    <p id="theme-sheet-import-result" role="status"></p>
    <p id="theme-sheet-import-reason" role="status"></p>
   </details>
-  <div id="theme-sheet-conflict" hidden>
-   <p id="theme-sheet-conflict-note" role="status"></p>
-   <button id="theme-sheet-conflict-open" type="button" class="primary"></button>
-   <button id="theme-sheet-conflict-cancel" type="button" class="auxiliary">下書きを取り消す</button>
-  </div>
   <p id="theme-sheet-target"></p>
-  <label>画像生成AI <select id="theme-sheet-service"><option value="chatgpt">ChatGPT</option><option value="flow">Google Flow</option></select></label>
   <details id="bulk-parts">
    <summary id="bulk-heading">個別設計だけ直すとき</summary>
    <p id="bulk-mode"></p>
@@ -275,6 +263,8 @@
    <ul id="bulk-progress"></ul>
    <details id="bulk-missing"><summary>未設定の画像を見る</summary><p id="bulk-names"></p></details>
   </details>
+  <label>パスコードの画像 <select id="theme-sheet-mode"><option value="common">全桁で共通</option><option value="individual">桁ごとに別の画像</option></select></label>
+  <p id="theme-sheet-mode-note" role="status"></p>
   <div id="theme-sheet-groups"></div>
   <div id="theme-sheet-review">
   <h3 id="theme-sheet-summary" tabindex="-1" hidden></h3>
@@ -757,6 +747,13 @@
    <h4 id="part-submission-heading">提出用PNG</h4>
    <button type="button" id="part-talk-padding-open" hidden>余白を追加する</button>
    <span id="part-frame-result" aria-live="polite"></span>
+   <fieldset id="part-digit" hidden><legend>この桁の配置</legend>
+    <label>倍率（%）<input type="number" required name="scale" min="50" max="400"></label>
+    <label>横（px）<input type="number" required name="dx" min="-40" max="40"></label>
+    <label>縦（px）<input type="number" required name="dy" min="-40" max="40"></label>
+    <button type="button" id="part-digit-apply" class="primary">この配置にする</button>
+    <p id="part-digit-status" role="status"></p>
+   </fieldset>
    <button type="button" id="part-talk-framing-open" hidden>位置・倍率を調整</button>
    <label>出力画像 <select aria-label="出力画像"></select></label>
    <p role="status"></p>

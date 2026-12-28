@@ -1,3 +1,4 @@
+import {activeSlots} from './store.js';
 import {suggestPaletteFromOldImages} from './variant-palette-suggestions.js';
 import {setupVariantRecolorPanel} from './variant-recolor-panel.js';
 import {HEX_COLOR} from './production-data.js';
@@ -231,8 +232,8 @@ export function setupColorVariantPanel({slots,commit,openMenuSheets}){
     'data-variant-reference',Boolean(next?.colorVariant&&next.images[id]&&!replaced.has(id)));
   }
   if(panel.hidden||previous?.id===next.id&&previous.colorVariant===next.colorVariant&&previous.images===next.images)return;
-  const missing=variantMissing(next,slots);
-  get('progress').textContent='色違い制作中：差し替え '+(slots.length-missing.length)+'/'+slots.length;
+  const missing=variantMissing(next,activeSlots(next));
+  get('progress').textContent='色違い制作中：差し替え '+(activeSlots(next).length-missing.length)+'/'+activeSlots(next).length;
   get('menu-sheets').hidden=!missing.some(({id})=>id.startsWith('menu-'));
  }
  return {render,edit};

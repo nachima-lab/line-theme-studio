@@ -1,4 +1,4 @@
-import {IMAGE_SLOTS,readSavedProjectsForDiagnosis} from './store.js';
+import {activeSlots,readSavedProjectsForDiagnosis} from './store.js';
 import {diagnoseImage} from './image-diagnostics.js';
 
 const byId=id=>document.getElementById('diagnostic-'+id);
@@ -17,7 +17,7 @@ start.addEventListener('click',async()=>{
  if(!project)return;
  start.disabled=list.disabled=copy.disabled=true;
  refreshSelection();
- const slots=[...IMAGE_SLOTS];
+ const slots=[...activeSlots(project)];
  if(project.images?.menuIcon)slots.push({id:'menuIcon',label:'旧形式のメニューアイコン'});
  const lines=['LINE着せかえ制作室 原画診断','保存元: '+location.origin,'作品: '+project.name,''];
  try{

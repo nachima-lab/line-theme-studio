@@ -36,7 +36,9 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
   if(!confirm('メニューアイコン18枠すべての倍率と位置を最初の配置に戻しますか？'))return;
   showFeedback(resetAll);
   const settings={...project.exportSettings};
-  delete settings.iconSettings;
+  const retained=Object.entries(settings.iconSettings??{}).filter(([id])=>id.startsWith('passcode'));
+  if(retained.length)settings.iconSettings=Object.fromEntries(retained);
+  else delete settings.iconSettings;
   draft={id:project.id,slot:slot.value,blob:project.images[slot.value]?.blob,
    before:project.exportSettings,settings,message:'標準とiOS 26以降のすべての画像を最初の配置に戻しました。'};
   persist();

@@ -1,9 +1,11 @@
+import {isDigit} from './passcode.js';
+import {activeSlots} from './store.js';
 import {copyWithDesignCheck} from './bulk-parts.js';
 import {setupGuideButton} from './background-guide.js';
 import {referenceSheetPromptLabel} from './production-data.js';
 import {setupIconEditor} from './icon-editor.js';
 import {setupTalkPadding} from './talk-padding-panel.js';
-import {backgroundFrameField} from './export-spec.js';
+import {readIconSettings,backgroundFrameField} from './export-spec.js';
 import {setupBackgroundFraming} from './talk-framing.js';
 import {setupPartSubmissionPreview} from './part-submission-preview.js';
 import {menuPairId} from './production-list.js';
@@ -29,6 +31,16 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
  paddingButton.addEventListener('click',()=>padding(activeProject()));
  const framingButton=get('talk-framing-open');
  framingButton.addEventListener('click',()=>framing(activeProject(),session?.slot.id));
+ const digit=get('digit'),fieldsForDigit=[...digit.querySelectorAll('input')];
+ get('digit-apply').addEventListener('click',()=>{
+  const id=session?.slot.id;
+  if(!isDigit(id)||!fieldsForDigit.every(input=>input.reportValidity()))return;
+  const placement=readIconSettings(Object.fromEntries(fieldsForDigit.map(input=>[input.name,input.valueAsNumber])));
+  void commit(session.project.id,current=>({...current,exportSettings:{...current.exportSettings,
+   iconSettings:{...current.exportSettings?.iconSettings,[id]:placement}}}),ok=>{
+    get('digit-status').textContent=ok?'配置を保存しました。':'保存できませんでした。もう一度お試しください。';
+   });
+ });
  let previewSlots;
  function openIcons(ids,os,label,done){
   const body=document.getElementById('icon-page');
@@ -65,6 +77,12 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
   if(!isWorkspace()||document.body.dataset.workflowStage!=='create'){renderSubmission();renderIcons();return;}
   const id=session.slot.id,pair=menuPairId(id);
   const project=activeProject(),targets=pair?[pair+'-off',pair+'-on']:[id];
+  digit.hidden=!isDigit(id);
+  if(!digit.hidden){
+   const placement=readIconSettings(project.exportSettings?.iconSettings?.[id]);
+   for(const input of fieldsForDigit)input.value=placement[input.name];
+   get('digit-status').textContent='';
+  }
   renderSubmission(project,targets,preferred,width);
   renderIcons(project,pair?targets.map(slotId=>slots.find(item=>item.id===slotId)):[],id);
  }
@@ -163,7 +181,7 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
    target.classList.add('part-primary');
   }
   const nextPair=pair&&menuPairs[(menuPairs.findIndex(slot=>menuPairId(slot.id)===pair)+1)%menuPairs.length];
-  const next=nextPair||nextImage(project,id)||slots[slots.findIndex(slot=>slot.id===id)+1];
+  const next=nextPair||nextImage(project,id)||activeSlots(project)[activeSlots(project).findIndex(slot=>slot.id===id)+1];
   get('next-slot').hidden=!next;
   if(next)get('next-slot').textContent=pair&&menuPairId(next.id)
    ?'次のペアへ：'+next.label.replace(/ (OFF|ON)$/,''):'次の画像へ：'+next.label;
@@ -619,7 +637,8 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
  };
  function sync(project){
   if(previewSlots)renderIcons(editingProject(),previewSlots);
-  if(isWorkspace()&&project?.id!==session.project.id)leaveWorkspace();
+  if(isWorkspace()&&(project?.id!==session.project.id||
+   session.slot.id.startsWith('passcode')&&!activeSlots(project).some(slot=>slot.id===session.slot.id)))leaveWorkspace();
   for(const {id} of slots){
    const record=project&&readPartState(partDraftKey(project.id,id));
    const label=slotCard(id)?.querySelector('.part-edit-status');
@@ -646,7 +665,7 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
  }
  function restore(project){
   const state=readPartState('view');
-  const slot=state&&project&&state.projectId===project.id&&slots.find(item=>item.id===state.slotId);
+  const slot=state&&project&&state.projectId===project.id&&activeSlots(project).find(item=>item.id===state.slotId);
   if(!slot)return false;
   open(slot,undefined,state);
   return true;

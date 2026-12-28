@@ -1,3 +1,4 @@
+import {individual,passcodeSlot} from './passcode.js';
 import {storeText,storeStatus} from './studio-home.js';
 import {loadDecodedImage} from './image-preview.js';
 import {setupPreviewEdits} from './preview-edit.js';
@@ -6,18 +7,18 @@ import {readTalkBackgroundColor} from './talk-background-color.js';
 import {normalizePreviewOS,talkPngRectangle} from './talk-display.js';
 import {color} from './skins.js';
 import {readableHeaderText,verifiedSkins} from './preview.js';
-import {OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
+import {outputFiles,OUTPUT_FILES,PNG_LIMIT} from './export-spec.js';
 import {submissionImages,submissionImageKey} from './submission-images.js';
 import {setupProfileComparison} from './profile-preview.js';
-import {IMAGE_SLOTS} from './store.js';
+import {ALL_SLOTS} from './store.js';
 
-const passcodeSlots=['passcodeOff','passcodeOn'];
+
 // The guide illustrates these sets on both OS families without assigning countries.
 const shoppingMenu=['home','talk','shopping','news','apps'];
 const voomMenu=['home','talk','voom','today','wallet'];
 const homeMenuBadges={shopping:'2',news:'3',apps:'4'};
-const specs=new Map(OUTPUT_FILES.map(spec=>[spec.name,spec]));
-const slotLabels=new Map(IMAGE_SLOTS.map(slot=>[slot.id,slot.label]));
+
+const slotLabels=new Map(ALL_SLOTS.map(slot=>[slot.id,slot.label]));
 
 function sprite(parent){
  const image=document.createElement('img');
@@ -222,7 +223,7 @@ export function setupExtraPreviews(editors){
    const on=pressed[index];
    button.setAttribute('aria-pressed',String(on));
    button.setAttribute('aria-label',(index+1)+'桁目 '+(on?'ON':'OFF'));
-   show(url(passcodeSlots[Number(on)]));
+   show(url(passcodeSlot(currentProject,on,index)));
   });
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
   for(const {button,show,index,title,badge,indicator} of menuButtons){
@@ -296,7 +297,7 @@ export function setupExtraPreviews(editors){
   if(active&&currentProject){
    if(panel==='main')names=['store_thumbnail.png'];
    if(panel==='talk')names=[prefix+'_22.png'];
-   if(panel==='passcode')names=[prefix+'_12.png',prefix+'_13.png'];
+   if(panel==='passcode')names=Array.from({length:individual(currentProject)?8:2},(_,i)=>prefix+'_'+(12+i)+'.png');
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
    if(panel==='menu'){
     const iconWidth=os==='ios26'?80:128;
@@ -306,6 +307,7 @@ export function setupExtraPreviews(editors){
     })];
    }
   }
+  const specs=new Map(outputFiles(currentProject).map(spec=>[spec.name,spec]));
   const wanted=names.map(name=>specs.get(name));
   for(const slot of assets.keys()){
    if(!wanted.some(spec=>spec.slot===slot))release(slot);
@@ -332,19 +334,10 @@ export function setupExtraPreviews(editors){
   const sample=color(skin,'header');
   home.style.backgroundColor=sample;
   home.style.color=readableHeaderText(sample);
-  const homeBody=home.querySelector('.preview-home-body');
-  if(homeBody&&sample){
-   const body=color(skin,'homeBody')??sample;
-   homeBody.style.backgroundColor=body;
-   homeBody.style.color=readableHeaderText(body);
-   const search=homeBody.querySelector('.preview-home-search');
-   if(search)search.style.backgroundColor=color(skin,'homeSearch')??color(skin,'tileSurface')??body;
-  }
   menuScroll.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':'';
   // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
   menuScroll.style.setProperty('--menu-label-ink',verifiedSkins.has(skin.id)&&sample?
    'color-mix(in srgb, '+sample+' 55%, #242424)':'#282521');
-  talk.style.setProperty('--talk-meta-ink',color(skin,'talkMeta')??'#282521');
   updateView();
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);

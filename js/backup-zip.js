@@ -1,4 +1,4 @@
-import {COLLECTION_VERSION,IMAGE_SLOTS,LEGACY_SLOT_IDS,convertLegacy,validateCollection} from './store.js';
+import {COLLECTION_VERSION,ALL_SLOTS,LEGACY_SLOT_IDS,convertLegacy,validateCollection} from './store.js';
 import {writeZip,readZipDirectory,readZipEntryBytes} from './zip.js';
 import {detectImageMime} from './image-format.js';
 import {verifyOriginal} from './image-preview.js';
@@ -8,8 +8,8 @@ const LEGACY_MANIFEST_LIMIT=1024*1024,MANIFEST_LIMIT=8*LEGACY_MANIFEST_LIMIT;
 const mimeToExt=new Map([
  ['image/png','png'],['image/jpeg','jpg'],['image/webp','webp'],['image/heic','heic'],['image/heif','heif']
 ]);
-const slotIds=IMAGE_SLOTS.map(slot=>slot.id);
-const slotLabels=new Map(IMAGE_SLOTS.map(({id,label})=>[id,label]));
+const slotIds=ALL_SLOTS.map(slot=>slot.id);
+const slotLabels=new Map(ALL_SLOTS.map(({id,label})=>[id,label]));
 const json=new TextDecoder('utf-8',{fatal:true});
 
 export async function exportZip(collection,skinIds,{omitted=[]}={}){
