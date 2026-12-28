@@ -549,3 +549,6 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 #talk-framing-advice {font-size:14px;line-height:1.5}
 #talk-framing-advice p {margin:4px 0}
 #talk-framing-zoom-note.zoom-warning {color:#9a331c;font-weight:bold}
+
+.talk-fade{display:grid;grid-template-columns:auto 1fr 3.5em;align-items:center;gap:.75rem;margin:1rem 0}
+.talk-fade input{width:100%}

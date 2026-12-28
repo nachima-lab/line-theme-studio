@@ -27,16 +27,17 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
  for(const setting of ADJUSTMENTS.filter(item=>!CROP_FILES.some(file=>file.name===item.key))){
   const label=document.createElement('label');
   label.append(setting.label+' ');
-  const input=document.getElementById('setting-'+setting.key)??document.createElement('input');
-  input.type=setting.key==='talkFade'?'range':'number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
-  input.addEventListener(input.type==='range'?'input':'change',()=>{
+  const input=document.createElement('input');
+  input.type='number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
+  input.addEventListener('change',()=>{
    if(input.checkValidity()&&adjustPreview(setting.key,input.valueAsNumber))return;
    if(input.checkValidity())saveSettings({...project.exportSettings,[setting.key]:input.valueAsNumber});
    else input.value=adjustment(previewSettings()??project?.exportSettings,setting.key);
   });
   input.id='setting-'+setting.key;
   extraInputs.set(setting.key,input);
-  if(setting.key!=='talkFade'){label.append(input);extra.append(label);}
+  label.append(input);
+  extra.append(label);
  }
 
  function clearResult(){
@@ -141,7 +142,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
    if(project)updateMissing();
   }
   if(refresh){
-   for(const [key,input] of extraInputs)input.value=adjustment(project?.exportSettings,key);
+   for(const [key,input] of extraInputs){input.value=adjustment(project?.exportSettings,key);if(key==='talkFade')document.getElementById('talk-fade-value').textContent=input.value+'%';}
    preview();
   }
  };
