@@ -789,7 +789,7 @@ setupAppUpdate({
  prepare:()=>prepareUpdate({
   isBusy:()=>{
    const reasons=[];
-   if(busy||!collection||themeSheet.hasPendingWork())reasons.push('保存や処理が終わるまで待ってください');
+   if(busy||themeSheet.hasPendingWork())reasons.push('保存や処理が終わるまで待ってください');
    if(renderProduction.hasPendingEdits())reasons.push('制作タブの未保存の編集を保存してください');
    if(document.querySelector('dialog[open]'))reasons.push('開いている確認画面を閉じてください');
    if(document.querySelector('#icon-discard:not([hidden])'))reasons.push('メニューアイコンの未保存の調整を保存するか破棄してください');

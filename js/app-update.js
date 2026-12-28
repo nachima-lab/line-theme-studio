@@ -14,10 +14,10 @@ export function updateReloadUrl(href,token){
 
 export async function prepareUpdate({isBusy,waitForQueues,hasSaveError,keepDrafts}){
  const busy=isBusy();
- if(busy)return typeof busy==='string'?busy:'editing';
+ if(busy)return typeof busy==='string'?busy:'編集中の内容を保存してから更新してください。';
  await waitForQueues();
  const stillBusy=isBusy();
- if(stillBusy)return typeof stillBusy==='string'?stillBusy:'editing';
+ if(stillBusy)return typeof stillBusy==='string'?stillBusy:'編集中の内容を保存してから更新してください。';
  if(hasSaveError())return 'saving';
  return keepDrafts()?'ready':'編集中の設計や画像枠の内容を保存するか閉じてから更新してください。';
 }
