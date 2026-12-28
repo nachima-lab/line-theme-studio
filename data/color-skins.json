@@ -70,6 +70,10 @@
         "homeSearch": {
           "value": "#F3F3F3",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8A95A5",
+          "accuracy": "sampled"
         }
       }
     },
@@ -122,6 +126,10 @@
         },
         "homeSearch": {
           "value": "#2B2B2B",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8E8E8E",
           "accuracy": "sampled"
         }
       }
@@ -176,6 +184,10 @@
         "homeSearch": {
           "value": "#EDEEF0",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#9A9A9A",
+          "accuracy": "sampled"
         }
       }
     },
@@ -228,6 +240,10 @@
         },
         "homeSearch": {
           "value": "#F0F0F0",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A8C4D8",
           "accuracy": "sampled"
         }
       }
@@ -282,6 +298,10 @@
         "homeSearch": {
           "value": "#1A1A1A",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8E8E8E",
+          "accuracy": "sampled"
         }
       }
     },
@@ -334,6 +354,10 @@
         },
         "homeSearch": {
           "value": "#F7EFE0",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#AC9A92",
           "accuracy": "sampled"
         }
       }
@@ -388,6 +412,10 @@
         "homeSearch": {
           "value": "#FAF0DC",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B7A48F",
+          "accuracy": "sampled"
         }
       }
     },
@@ -440,6 +468,10 @@
         },
         "homeSearch": {
           "value": "#F4EDDA",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A99E94",
           "accuracy": "sampled"
         }
       }
@@ -494,6 +526,10 @@
         "homeSearch": {
           "value": "#F7EEDD",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A79B90",
+          "accuracy": "sampled"
         }
       }
     },
@@ -546,6 +582,10 @@
         },
         "homeSearch": {
           "value": "#FFFEF8",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B8A888",
           "accuracy": "sampled"
         }
       }
@@ -600,6 +640,10 @@
         "homeSearch": {
           "value": "#348FD3",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#86B4D8",
+          "accuracy": "sampled"
         }
       }
     },
@@ -652,6 +696,10 @@
         },
         "homeSearch": {
           "value": "#F2F4F5",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#7FB0CC",
           "accuracy": "sampled"
         }
       }
@@ -706,6 +754,10 @@
         "homeSearch": {
           "value": "#E6F5F9",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8FC3D4",
+          "accuracy": "sampled"
         }
       }
     },
@@ -758,6 +810,10 @@
         },
         "homeSearch": {
           "value": "#DFF2FA",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A9C8DC",
           "accuracy": "sampled"
         }
       }
@@ -812,6 +868,10 @@
         "homeSearch": {
           "value": "#EAF6FC",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8AB6D9",
+          "accuracy": "sampled"
         }
       }
     },
@@ -864,6 +924,10 @@
         },
         "homeSearch": {
           "value": "#65482F",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A68B7A",
           "accuracy": "sampled"
         }
       }
@@ -918,6 +982,10 @@
         "homeSearch": {
           "value": "#EDE1D2",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A99A8D",
+          "accuracy": "sampled"
         }
       }
     },
@@ -970,6 +1038,10 @@
         },
         "homeSearch": {
           "value": "#E7DFD3",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A79A90",
           "accuracy": "sampled"
         }
       }
@@ -1024,6 +1096,10 @@
         "homeSearch": {
           "value": "#FBEED6",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#C2A37E",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1076,6 +1152,10 @@
         },
         "homeSearch": {
           "value": "#FEF0C8",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#C8A87E",
           "accuracy": "sampled"
         }
       }
@@ -1130,6 +1210,10 @@
         "homeSearch": {
           "value": "#EEF0DF",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8FA393",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1182,6 +1266,10 @@
         },
         "homeSearch": {
           "value": "#F3F5F0",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#9A9A94",
           "accuracy": "sampled"
         }
       }
@@ -1236,6 +1324,10 @@
         "homeSearch": {
           "value": "#EEF3DD",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A8B09A",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1288,6 +1380,10 @@
         },
         "homeSearch": {
           "value": "#EAF2D8",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A9B89B",
           "accuracy": "sampled"
         }
       }
@@ -1342,6 +1438,10 @@
         "homeSearch": {
           "value": "#DFF0E7",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8FC7B2",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1394,6 +1494,10 @@
         },
         "homeSearch": {
           "value": "#29BBC9",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8FC3D4",
           "accuracy": "sampled"
         }
       }
@@ -1448,6 +1552,10 @@
         "homeSearch": {
           "value": "#F3F0E5",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A09A92",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1500,6 +1608,10 @@
         },
         "homeSearch": {
           "value": "#DCF4F1",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#6FB8AC",
           "accuracy": "sampled"
         }
       }
@@ -1554,6 +1666,10 @@
         "homeSearch": {
           "value": "#FFFDF8",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#7FB8B2",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1606,6 +1722,10 @@
         },
         "homeSearch": {
           "value": "#C5DBDB",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#8FC8BE",
           "accuracy": "sampled"
         }
       }
@@ -1660,6 +1780,10 @@
         "homeSearch": {
           "value": "#FCE8ED",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E87AA0",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1712,6 +1836,10 @@
         },
         "homeSearch": {
           "value": "#FFFFFF",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E88AA0",
           "accuracy": "sampled"
         }
       }
@@ -1766,6 +1894,10 @@
         "homeSearch": {
           "value": "#FCEEF0",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A79A92",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1818,6 +1950,10 @@
         },
         "homeSearch": {
           "value": "#FFFFFF",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E8A0B0",
           "accuracy": "sampled"
         }
       }
@@ -1872,6 +2008,10 @@
         "homeSearch": {
           "value": "#FBDCE3",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E8A8B8",
+          "accuracy": "sampled"
         }
       }
     },
@@ -1924,6 +2064,10 @@
         },
         "homeSearch": {
           "value": "#7E54D6",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B8A8D8",
           "accuracy": "sampled"
         }
       }
@@ -1978,6 +2122,10 @@
         "homeSearch": {
           "value": "#EDE3F6",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#C0AEDC",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2030,6 +2178,10 @@
         },
         "homeSearch": {
           "value": "#EFE7F3",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#C8B8DC",
           "accuracy": "sampled"
         }
       }
@@ -2084,6 +2236,10 @@
         "homeSearch": {
           "value": "#FFFFFF",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#C4B4DC",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2136,6 +2292,10 @@
         },
         "homeSearch": {
           "value": "#FFFFFF",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#9B8AA8",
           "accuracy": "sampled"
         }
       }
@@ -2190,6 +2350,10 @@
         "homeSearch": {
           "value": "#F2615C",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#F0A8A0",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2242,6 +2406,10 @@
         },
         "homeSearch": {
           "value": "#F8E3DC",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#A89A8C",
           "accuracy": "sampled"
         }
       }
@@ -2296,6 +2464,10 @@
         "homeSearch": {
           "value": "#FFF2F3",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E8A8AC",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2348,6 +2520,10 @@
         },
         "homeSearch": {
           "value": "#FFFCF5",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B0A090",
           "accuracy": "sampled"
         }
       }
@@ -2402,6 +2578,10 @@
         "homeSearch": {
           "value": "#F7EBD2",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B8A898",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2454,6 +2634,10 @@
         },
         "homeSearch": {
           "value": "#F4CD37",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#D8B84A",
           "accuracy": "sampled"
         }
       }
@@ -2508,6 +2692,10 @@
         "homeSearch": {
           "value": "#F8F2C8",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#B0A08C",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2560,6 +2748,10 @@
         },
         "homeSearch": {
           "value": "#FFF6D3",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E8C86A",
           "accuracy": "sampled"
         }
       }
@@ -2614,6 +2806,10 @@
         "homeSearch": {
           "value": "#FFF9E0",
           "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E0C060",
+          "accuracy": "sampled"
         }
       }
     },
@@ -2666,6 +2862,10 @@
         },
         "homeSearch": {
           "value": "#F8F1C0",
+          "accuracy": "sampled"
+        },
+        "talkMeta": {
+          "value": "#E4C46A",
           "accuracy": "sampled"
         }
       }
