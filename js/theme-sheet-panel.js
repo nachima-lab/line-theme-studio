@@ -101,8 +101,16 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
  const hasDraftContent=()=>Boolean(draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
+ const draftSummary=()=>{
+  const parts=[];
+  const itemIds=Object.keys(draft?.items??{});
+  if(itemIds.length)parts.push('画像：'+itemIds.map(id=>labels.get(id)??id).join('、'));
+  if(draft?.raw||draft?.input?.trim())parts.push('ChatGPTの回答');
+  if(draft?.partUpdates)parts.push('個別設計の変更');
+  return parts.length?'（'+parts.join('／')+'）':'';
+ };
  const targetGuidance=()=>baseProject()
-  ?'別の作品「'+baseProject().name+'」の下書きが残っています。その作品を開くか、下書きを取り消してから続けてください。'
+  ?'別の作品「'+baseProject().name+'」の下書き'+draftSummary()+'が残っています。その作品を開くか、下書きを取り消してから続けてください。'
   :'下書きの作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
 
  function syncTarget(){
