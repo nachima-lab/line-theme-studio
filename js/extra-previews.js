@@ -81,7 +81,7 @@ export function setupExtraPreviews(editors){
  const previewOS=()=>normalizePreviewOS(platform.value);
  const showProfiles=setupProfileComparison();
  let panel='talk',active=false;
- platform.addEventListener('change',refresh);
+ platform.addEventListener('change',()=>{if(selectedSkin)renderSkin(selectedSkin);refresh();});
  const pressed=[false,false,false,false];
  let selectedMenu='home',projectId,currentProject,queue=Promise.resolve();
  const assets=new Map();
@@ -331,16 +331,17 @@ export function setupExtraPreviews(editors){
 
  function renderSkin(skin){
   selectedSkin=skin;
-  const sample=color(skin,'header');
+  const android=platform.value==='android';
+  const sample=android?color(skin,'androidHomeHeader')??color(skin,'header'):color(skin,'tileSurface')??color(skin,'header');
   home.style.backgroundColor=sample;
   home.style.color=readableHeaderText(sample);
   const homeBody=home.querySelector('.preview-home-body');
   if(homeBody&&sample){
-   const body=color(skin,'homeBody')??sample;
+   const body=(android?color(skin,'androidHomeBody'):color(skin,'homeBody'))??sample;
    homeBody.style.backgroundColor=body;
    homeBody.style.color=readableHeaderText(body);
    const search=homeBody.querySelector('.preview-home-search');
-   if(search)search.style.backgroundColor=color(skin,'homeSearch')??color(skin,'tileSurface')??body;
+   if(search)search.style.backgroundColor=(android?color(skin,'androidHomeSearch'):color(skin,'homeSearch'))??color(skin,'tileSurface')??body;
   }
   menuScroll.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':'';
   // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
