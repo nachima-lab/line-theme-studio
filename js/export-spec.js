@@ -34,6 +34,7 @@ export const OUTPUT_FILES=Object.freeze([...CROP_FILES,...icons,...passcodes,...
 
 export const ADJUSTMENTS=Object.freeze([
  ...CROP_FILES.map(file=>({key:file.name,label:file.label+'の切り出し位置',initial:file.y,min:0,max:Number.MAX_SAFE_INTEGER})),
+ {key:'talkFade',label:'トーク背景を薄くする（%）',initial:0,min:0,max:80},
  {key:'passcodeWidth',label:'パスコードの絵柄幅（%）',initial:93,min:1,max:100},
  {key:'passcodeWhite',label:'パスコードの白判定',initial:248,min:0,max:255},
  {key:'profileWhite',label:'プロフィールの白判定',initial:248,min:0,max:255}

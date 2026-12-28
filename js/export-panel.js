@@ -28,8 +28,8 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
   const label=document.createElement('label');
   label.append(setting.label+' ');
   const input=document.createElement('input');
-  input.type='number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
-  input.addEventListener('change',()=>{
+  input.type=setting.key==='talkFade'?'range':'number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
+  input.addEventListener(input.type==='range'?'input':'change',()=>{
    if(input.checkValidity()&&adjustPreview(setting.key,input.valueAsNumber))return;
    if(input.checkValidity())saveSettings({...project.exportSettings,[setting.key]:input.valueAsNumber});
    else input.value=adjustment(previewSettings()??project?.exportSettings,setting.key);

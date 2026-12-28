@@ -251,11 +251,9 @@ export async function renderSlot(blob,specs,settings,iconMode){
     switch(kind){
      case 'crop': {
       const bounds=cropBounds(source.width,source.height,spec,settings);
-      if(bounds.reduced){
-       await withImage(blob,image=>drawReducedTalk(context,image,bounds));
-       break;
-      }
-      context.putImageData(resize(source,bounds,spec.width,spec.height),0,0);
+      if(bounds.reduced)await withImage(blob,image=>drawReducedTalk(context,image,bounds));
+      else context.putImageData(resize(source,bounds,spec.width,spec.height),0,0);
+      if(spec.slot==='talkBackground'&&adjustment(settings,'talkFade')){context.fillStyle='rgba(255,255,255,'+(adjustment(settings,'talkFade')/100)+')';context.fillRect(0,0,spec.width,spec.height);}
       break;
      }
      case 'icon':
