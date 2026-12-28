@@ -111,7 +111,8 @@ export function exteriorMask({data,width,height},threshold){
  function visit(pixel){
   if(mask[pixel])return;
   const i=pixel*4;
-  if(data[i+3]&&Math.min(data[i],data[i+1],data[i+2])<threshold)return;
+  const low=Math.min(data[i],data[i+1],data[i+2]),high=Math.max(data[i],data[i+1],data[i+2]);
+  if(data[i+3]&&low<threshold&&!(low>=200&&high-low<=24))return;
   mask[pixel]=1;
   queue[write++]=pixel;
  }

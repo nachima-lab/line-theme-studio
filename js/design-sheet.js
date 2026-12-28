@@ -5,18 +5,37 @@ const own=Object.hasOwn;
 const encoder=new TextEncoder();
 const fields={
  workName:'作品名',worldview:'世界観',style:'画風',colors:'固定色',
- characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',passcodeMode:'パスコード方式',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）'
+ characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',passcodeMode:'パスコード方式',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）',invertedIcon:'反転方式の設定'
 };
 
-export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式'};
-export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFに別の絵柄・構図・状態の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）です。derived でOFFの淡さが合意済みなら、ONの色をどの程度残すかを offTonePercent に0〜100の整数で記録してください（例：55%相当なら55）。未設定や separate の場合は省略してください。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
+export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式',inverted:'反転方式'};
+export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFに別の絵柄・構図・状態の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）、同じ単色線画を使い線画色と背景図形で区別するなら inverted（反転方式）です。inverted の場合は invertedIcon に offColor（省略可）、onIconColor、onBackgroundColor、shape（circle または rounded）、backgroundSizePercent（省略可）を記録してください。derived でOFFの淡さが合意済みなら、ONの色をどの程度残すかを offTonePercent に0〜100の整数で記録してください（例：55%相当なら55）。未設定や separate の場合は省略してください。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
 function passcodeMode(value){
  if(value!=='common'&&value!=='individual')fail('passcodeMode','common または individual を指定してください');
  return value;
 }
 function menuIconMode(value){
- if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）または derived（色味落とし方式）を指定してください');
+ if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）、derived（色味落とし方式）、inverted（反転方式）のいずれかを指定してください');
  return value;
+}
+function invertedIcon(value){
+ object(value,'invertedIcon',['offColor','onIconColor','onBackgroundColor','shape','backgroundSizePercent']);
+ const result={};
+ for(const key of ['offColor','onIconColor','onBackgroundColor']){
+  if(own(value,key)){
+   if(typeof value[key]!=='string'||!HEX_COLOR.test(value[key]))fail('invertedIcon.'+key,'#RRGGBB形式で入力してください');
+   result[key]=value[key].toUpperCase();
+  }
+ }
+ if(own(value,'shape')){
+  if(!['circle','rounded'].includes(value.shape))fail('invertedIcon.shape','circle または rounded を指定してください');
+  result.shape=value.shape;
+ }
+ if(own(value,'backgroundSizePercent')){
+  if(!Number.isInteger(value.backgroundSizePercent)||value.backgroundSizePercent<60||value.backgroundSizePercent>96)fail('invertedIcon.backgroundSizePercent','60〜96の整数を指定してください');
+  result.backgroundSizePercent=value.backgroundSizePercent;
+ }
+ return result;
 }
 function offTonePercent(value){
  if(!Number.isInteger(value)||value<0||value>100)fail('offTonePercent','0〜100の整数を指定してください');
@@ -53,7 +72,7 @@ function characters(value,path){
  });
 }
 const motifs=(value,path)=>array(value,path,24,(item,key)=>text(item,key,120,true));
-export const PART_FIELDS=['composition','characterIds','motifs','placement','expression','stateNotes'];
+export const PART_FIELDS=['composition','characterIds','motifs','placement','expression','stateNotes','backgroundColor'];
 
 function parts(value,path,slots){
  const spec=PART_FIELDS;
@@ -62,7 +81,9 @@ function parts(value,path,slots){
   object(item,key,spec);
   return [slot,Object.fromEntries(spec.filter(field=>own(item,field)).map(field=>[
    field,field==='characterIds'?array(item[field],key+'.'+field,16,id)
-    :field==='motifs'?motifs(item[field],key+'.'+field):text(item[field],key+'.'+field,1000)
+    :field==='motifs'?motifs(item[field],key+'.'+field)
+    :field==='backgroundColor'?(typeof item[field]==='string'&&HEX_COLOR.test(item[field])?item[field].toUpperCase():fail(key+'.'+field,'#RRGGBB形式で入力してください'))
+    :text(item[field],key+'.'+field,1000)
   ]))];
  }));
 }
@@ -87,7 +108,7 @@ export function parseDesignSheet(raw,slots){
   characters:value=>characters(value,'characters'),
   motifs:value=>motifs(value,'motifs'),
   notes:value=>text(value,'notes',4000),
-  passcodeMode,menuIconMode,offTonePercent,
+  passcodeMode,menuIconMode,offTonePercent,invertedIcon,
   parts:value=>parts(value,'parts',slots)
  };
  return Object.fromEntries(Object.entries(readers).filter(([key])=>own(data,key)).map(([key,read])=>[key,read(data[key])]));
@@ -126,6 +147,7 @@ export function serializeDesignSheet(project,slots){
   ...(design?.passcodeMode===undefined?{}:{passcodeMode:design.passcodeMode}),
   ...(design?.menuIconMode===undefined?{}:{menuIconMode:design.menuIconMode}),
   ...(design?.offTonePercent===undefined?{}:{offTonePercent:design.offTonePercent}),
+  ...(design?.invertedIcon===undefined?{}:{invertedIcon:design.invertedIcon}),
   parts:design?.parts??{}
  };
  const indented=JSON.stringify(sheet,null,2);
@@ -135,11 +157,12 @@ export function serializeDesignSheet(project,slots){
 }
 
 export function validateDesign(value,slots){
- object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','passcodeMode','menuIconMode','offTonePercent']);
+ object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','passcodeMode','menuIconMode','offTonePercent','invertedIcon']);
  const result={
   ...(own(value,'passcodeMode')?{passcodeMode:passcodeMode(value.passcodeMode)}:{}),
   ...(own(value,'menuIconMode')?{menuIconMode:menuIconMode(value.menuIconMode)}:{}),
   ...(own(value,'offTonePercent')?{offTonePercent:offTonePercent(value.offTonePercent)}:{}),
+  ...(own(value,'invertedIcon')?{invertedIcon:invertedIcon(value.invertedIcon)}:{}),
   characters:characters(own(value,'characters')?value.characters:[],'characters'),
   motifs:motifs(own(value,'motifs')?value.motifs:[],'motifs'),
   notes:text(own(value,'notes')?value.notes:'','notes',4000),
@@ -170,7 +193,7 @@ export function designDiff(project,sheet,slots){
  const {world,style,colors,design}=project.production;
  const current={workName:project.name,worldview:world,style,colors,
   characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',passcodeMode:design?.passcodeMode??null,menuIconMode:design?.menuIconMode??null,
-  offTonePercent:design?.offTonePercent??null};
+  offTonePercent:design?.offTonePercent??null,invertedIcon:design?.invertedIcon??null};
  const rows=[];
  function add(key,label,before,after){
   if(JSON.stringify(before)===JSON.stringify(after))return;

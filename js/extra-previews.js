@@ -334,10 +334,19 @@ export function setupExtraPreviews(editors){
   const sample=color(skin,'header');
   home.style.backgroundColor=sample;
   home.style.color=readableHeaderText(sample);
+  const homeBody=home.querySelector('.preview-home-body');
+  if(homeBody&&sample){
+   const body=color(skin,'homeBody')??sample;
+   homeBody.style.backgroundColor=body;
+   homeBody.style.color=readableHeaderText(body);
+   const search=homeBody.querySelector('.preview-home-search');
+   if(search)search.style.backgroundColor=color(skin,'homeSearch')??color(skin,'tileSurface')??body;
+  }
   menuScroll.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':'';
   // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
   menuScroll.style.setProperty('--menu-label-ink',verifiedSkins.has(skin.id)&&sample?
    'color-mix(in srgb, '+sample+' 55%, #242424)':'#282521');
+  talk.style.setProperty('--talk-meta-ink',color(skin,'talkMeta')??'#282521');
   updateView();
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);

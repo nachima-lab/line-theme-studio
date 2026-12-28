@@ -52,16 +52,16 @@ export function workConsultation(project){
   partProposal(project??createProject('新しい着せかえ'),{allModes:true}),
   '【最後：全体の了承後に一度だけ出力】',
   '私が一覧を了承したら、共通設計と対象全枠の個別設計（parts）を1つのJSONにまとめ、64 KiB以内で1回だけ出力してください。新規作品では作品名（workName）を必ず決めてください。',
-  'パスコード共通時は別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠です。個別時はそれぞれ31枠、22枠です。どちらもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
+  'パスコード共通時は別画像方式（separate）は25枠、色味落とし方式（derived）はメニューOFFの9枠を除く16枠、反転方式（inverted）はメニューONの9枠を除く16枠です。個別時はそれぞれ31枠、22枠、22枠です。どちらもパスコードOFF／ONは両方含めてください。設定済みの枠も含め、空欄や省略を避けてください。',
   '出力前に自分でpartsの枠数を数え、対象IDと照合し、全枠が重複なく揃ったことを確認してください。足りない内容は相談してから出力してください。',
   '保留した共通項目は省略し、決まった方向性だけをnotesに残してください。colorsは#付き6桁のHEX文字列のみ。キャラクターなしはcharactersを空配列にします。',
-  '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。',
+  '各枠のcharacterIdsはcharactersにある既存IDの配列（登場なしは空配列、共通に合わせる場合は省略）、motifsは文字列の配列、ほかの項目は文字列です。トーク背景・メニュー背景など背景色が決まった枠は、その背景色を backgroundColor に#付き6桁HEXで記録してください（モチーフや線画の色ではなく背景色です）。',
   '以下は別画像方式の構造例です。例の値をそのまま使わず、合意した方式・配置・内容に置き換えてください。',
   JSON.stringify(example)
  ].join('\n\n');
 }
 
-export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,activeProject,onDraftChange}){
+export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkProject,activateProject,ensureProject,activeProject,onDraftChange}){
  const get=id=>document.getElementById('theme-sheet-'+id);
  const input=get('json'),status=get('status'),apply=get('register');
  const checkApply=get('check-apply'),checkStatus=get('check-status');
@@ -98,11 +98,23 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  const bulkInput=bulk('input'),bulkStatus=bulk('status');
  let bulkProjectId;
  const cancelNote=get('cancel-note');
+ const service=get('service');
+ try{service.value=localStorage.getItem('line-theme-studio:service')||'chatgpt';}catch{}
+ service.addEventListener('change',()=>{try{localStorage.setItem('line-theme-studio:service',service.value);}catch{} displayedPrompts=undefined;renderDraft();});
+ const flowRatio=id=>({mainImage:'2:3（ポスター）',talkBackground:'2:3（ポスター）',menuBackground:'4:1（パノラマ）',on:'1:1（プロフィール）',off:'1:1（プロフィール）',details:'1:1（プロフィール）'})[id];
  const baseProject=()=>draft?.existing?projects.find(project=>project.id===draft.id):undefined;
  const hasDraftContent=()=>Boolean(draft?.passcodeMode||draft?.partUpdates||draft?.raw||draft?.input?.trim()||Object.keys(draft?.items??{}).length);
  const targetConflict=()=>Boolean(activeProject()&&draft?.id&&draft.id!==activeProject().id&&hasDraftContent());
+ const draftSummary=()=>{
+  const parts=[];
+  const itemIds=Object.keys(draft?.items??{});
+  if(itemIds.length)parts.push('画像：'+itemIds.map(id=>labels.get(id)??id).join('、'));
+  if(draft?.raw||draft?.input?.trim())parts.push('ChatGPTの回答');
+  if(draft?.partUpdates)parts.push('個別設計の変更');
+  return parts.length?'（'+parts.join('／')+'）':'';
+ };
  const targetGuidance=()=>baseProject()
-  ?'別の作品の下書きが残っています。作品一覧で「'+baseProject().name+'」を開くか、下書きを取り消してから続けてください。'
+  ?'別の作品「'+baseProject().name+'」の下書き'+draftSummary()+'が残っています。その作品を開くか、下書きを取り消してから続けてください。'
   :'下書きの作品が見つかりません。下書きを取り消すと、開いている作品で続けられます。';
 
  function syncTarget(){
@@ -145,13 +157,13 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   if(!ready)reason='下書きを読み込んでいます…';
   else if(working)reason='処理が終わるまでお待ちください。';
   else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込んでください。';
-  else if(targetConflict())reason=targetGuidance();
+  else if(targetConflict())reason='';
   else if(draft?.existing&&!baseProject())reason='下書きの作品が見つかりません。下書きを取り消してから続けてください。';
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
-  checkApply.disabled=apply.disabled=Boolean(reason);
+  checkApply.disabled=apply.disabled=Boolean(reason)||targetConflict();
   apply.hidden=!Object.keys(draft?.items??{}).length;
   registerNote.textContent=reason||(unimported()?answerNote:'一覧の画像を確認して、作品に入れるか取り消すかを選んでください。');
-  registerNote.hidden=!registerNote.textContent;
+  registerNote.hidden=!registerNote.textContent||targetConflict();
  }
 
  function resetInput(){
@@ -219,7 +231,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   updateRegistration();
   void save();
  });
- get('import').addEventListener('click',()=>{
+ get('import').addEventListener('click',async()=>{
   if(!ready||working||targetConflict())return;
   syncTarget();
   try{
@@ -245,6 +257,10 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    }
    if(resetImages){next.items={};delete next.adjustments;}
    draft=next;
+   if(ensureProject){
+    const project=planned();
+    if(project&&await ensureProject(project))draft={...draft,existing:true};
+   }
    const saved=save();
    saved.catch(()=>{
     if(draft===next)importResult.textContent='設計はこの画面に反映しましたが、下書きを保存できませんでした。画面を閉じる前に回答を控えてください。';
@@ -260,6 +276,8 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
  });
 
  get('cancel').addEventListener('click',cancel);
+ get('conflict-cancel').addEventListener('click',cancel);
+ get('conflict-open').addEventListener('click',async()=>{if(!working&&draft?.id)await activateProject(draft.id);});
  get('check-cancel').addEventListener('click',cancel);
  function cancel(){
   if(!hasDraftContent()||working||!confirm(description()+'\n下書きの回答・個別設計とまだ作品に入れていない画像を取り消しますか？ 作品とその中の画像は残ります。'))return;
@@ -362,7 +380,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   const hasPasscodes=Object.keys(draft?.items??{}).some(id=>id.startsWith('passcode'));
   mode.disabled=value||!ready||targetConflict()||hasPasscodes;
   get('mode-note').textContent=hasPasscodes?'方式を変えるには、先に下書きを作品に入れるか取り消してください。':draft?.passcodeMode?'画像を作品に入れると方式も保存されます。':'';
-  get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':targetConflict()?targetGuidance():'';
+  get('import-reason').textContent=!ready?'下書きを読み込んでいます。':value?'処理が終わるまでお待ちください。':'';
   for(const control of [input,get('import'),get('cancel'),get('check-cancel'),get('consult'),...fields.querySelectorAll('input,button')])control.disabled=value||!ready;
   for(const control of [bulk('consult'),bulk('import'),bulkInput,...get('single').querySelectorAll('input,button')])control.disabled=value||!ready||targetConflict()||Boolean(draft?.id&&!registrationTarget);
   for(const control of [input,get('import'),...fields.querySelectorAll('input[type=file]')])control.disabled ||= targetConflict();
@@ -418,8 +436,15 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   catch(error){status.textContent=error.message;}
   registrationTarget=project;
   mode.value=individual(project)?'individual':'common';
-  get('target').textContent=targetConflict()&&!Object.keys(draft.items??{}).length?targetGuidance():project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
+  get('target').textContent=targetConflict()?'':project?'画像を入れる作品：'+project.name+(draft.existing?'':'（新規作品）'):'';
   get('cancel').hidden=cancelNote.hidden=!hasDraftContent();
+  const conflict=targetConflict()||Boolean(draft?.existing&&!baseProject()&&hasDraftContent());
+  get('conflict').hidden=!conflict;
+  if(conflict){
+   get('conflict-note').textContent=targetGuidance();
+   get('conflict-open').hidden=!baseProject();
+   get('conflict-open').textContent=baseProject()?'「'+baseProject().name+'」を開く':'';
+  }
 
   if(bulkProjectId!==project?.id){
    bulkProjectId=project?.id;
@@ -428,7 +453,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   }
   showPartProgress(project);
   const prompts=themePrompts(project);
-  const signature=JSON.stringify([project?.id,project?.production.design?.parts?.talkBackground?.placement,prompts]);
+  const signature=JSON.stringify([project?.id,project?.production.design?.parts?.talkBackground?.placement,prompts,service.value,project?.production.colors]);
   if(signature!==displayedPrompts){
    fields.replaceChildren();
    get('single').replaceChildren();
@@ -447,6 +472,52 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
       const prompt={text:prompts[id]};
       copy.addEventListener('click',()=>copyWithDesignCheck(registrationTarget,id,()=>copyText(prompt.text),openPartDesign));
       section.append(copy);
+      if(service.value==='flow'&&flowRatio(id)){
+       const note=document.createElement('p');
+       note.textContent='Google Flowでは '+flowRatio(id)+' を選んでください。';
+       section.append(note);
+      }
+      if(['talkBackground','menuBackground'].includes(id)){
+       const colors=project?.production.colors??[];
+       const solid=document.createElement('button');solid.type='button';solid.textContent='単色で作る';
+       const pick=document.createElement('select');
+       const lum=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)&255)+((n>>8)&255)+(n&255);};
+       const sorted=[...(colors.length?colors:['#FFFFFF'])].sort((a,b)=>lum(b)-lum(a));
+       const nonWhite=sorted.filter(hex=>hex.toUpperCase()!=='#FFFFFF');
+       const part=project?.production.design?.parts?.[id]??{};
+       const fromText=[part.composition,part.placement,part.stateNotes].filter(Boolean).join(' ').match(/背景[^#]{0,24}(#[0-9A-Fa-f]{6})/)?.[1]?.toUpperCase();
+       const label=id==='menuBackground'?'メニュー背景':'トーク背景';
+       const fromNotes=project?.production.design?.notes?.match(new RegExp(label+'[^#]{0,24}(#[0-9A-Fa-f]{6})'))?.[1]?.toUpperCase();
+       const designed=part.backgroundColor??fromText??fromNotes;
+       if(designed&&!sorted.includes(designed))sorted.unshift(designed);
+       const recommended=designed??(id==='menuBackground'?(nonWhite[1]??nonWhite[0]??sorted[0]):(nonWhite[0]??sorted[0]));
+       pick.replaceChildren(...sorted.map(hex=>{const o=document.createElement('option');o.value=hex;o.textContent=hex+(hex===recommended?'（おすすめ）':'');return o;}));
+       pick.value=recommended;
+       const swatch=document.createElement('span');
+       swatch.style&&(swatch.style.cssText='display:inline-block;width:1.2em;height:1.2em;border:1px solid #999;border-radius:4px;vertical-align:middle;background:'+pick.value);
+       const custom=document.createElement('input');
+       custom.type='color';custom.value=recommended;
+       custom.setAttribute?.('aria-label','自由な色を選ぶ');
+       const hex=document.createElement('input');hex.type='text';hex.value=recommended;hex.size=8;
+       hex.setAttribute?.('aria-label','自由な色のカラーコード');
+       const sync=value=>{if(swatch.style)swatch.style.background=value;custom.value=value;hex.value=value.toUpperCase();};
+       pick.addEventListener('change',()=>sync(pick.value));
+       custom.addEventListener('input',()=>sync(custom.value));
+       custom.addEventListener('change',()=>sync(custom.value));
+       hex.addEventListener('change',()=>{const v=hex.value.trim();const normalized=v.startsWith('#')?v:'#'+v;if(/^#[0-9A-Fa-f]{6}$/.test(normalized))sync(normalized);else hex.value=custom.value.toUpperCase();});
+       solid.addEventListener('click',async()=>{
+        const [w,h]=id==='talkBackground'?[1024,1536]:[1536,512];
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');ctx.fillStyle=pick.value;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle=custom.value;ctx.fillRect(0,0,w,h);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(blob)void selectImage(id,new File([blob],id+'-solid.png',{type:'image/png'}));
+       });
+       const row=document.createElement('div');
+       if(row.style)row.style.cssText='display:flex;align-items:center;gap:.4em;flex-wrap:wrap';
+       row.append(swatch,pick,custom,hex,solid);
+       section.append(row);
+      }
       if(id==='talkBackground')addTalkGuides(section,project,prompt);
       if(id==='menuBackground'){
        const guide=document.createElement('button');
