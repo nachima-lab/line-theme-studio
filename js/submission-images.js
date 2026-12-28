@@ -9,7 +9,8 @@ export function submissionImageKey(spec,settings,iconMode){
  switch(spec.kind){
   case 'crop': {
    const frame=backgroundFrame(spec,settings);
-   return frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name);
+   const fade=spec.slot==='talkBackground'?adjustment(settings,'talkFade'):0;
+   return (frame?JSON.stringify([frame.x,frame.y,frame.zoom]):adjustment(settings,spec.name))+':'+fade;
   }
   case 'icon':return iconMode==='box'?'box:'+JSON.stringify(iconPlacement(spec,settings)):'circle';
   case 'passcode':return adjustment(settings,'passcodeWhite')+':'+adjustment(settings,'passcodeWidth')+':'+JSON.stringify(iconPlacement(spec,settings));
