@@ -27,17 +27,16 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
  for(const setting of ADJUSTMENTS.filter(item=>!CROP_FILES.some(file=>file.name===item.key))){
   const label=document.createElement('label');
   label.append(setting.label+' ');
-  const input=document.createElement('input');
-  input.type='number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
-  input.addEventListener('change',()=>{
+  const input=document.getElementById('setting-'+setting.key)??document.createElement('input');
+  input.type=setting.key==='talkFade'?'range':'number';input.min=setting.min;input.max=setting.max;input.step='1';input.required=true;
+  input.addEventListener(input.type==='range'?'input':'change',()=>{if(setting.key==='talkFade')(document.getElementById('talk-fade-value')??{}).textContent=input.value+'%';
    if(input.checkValidity()&&adjustPreview(setting.key,input.valueAsNumber))return;
    if(input.checkValidity())saveSettings({...project.exportSettings,[setting.key]:input.valueAsNumber});
    else input.value=adjustment(previewSettings()??project?.exportSettings,setting.key);
   });
   input.id='setting-'+setting.key;
   extraInputs.set(setting.key,input);
-  label.append(input);
-  extra.append(label);
+  if(setting.key!=='talkFade'){label.append(input);extra.append(label);}
  }
 
  function clearResult(){
