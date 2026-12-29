@@ -141,7 +141,7 @@ export function setupExportPanel({previewSettings,adjustPreview,saveSettings,run
    if(project)updateMissing();
   }
   if(refresh){
-   for(const [key,input] of extraInputs)input.value=adjustment(project?.exportSettings,key);
+   for(const [key,input] of extraInputs){input.value=adjustment(project?.exportSettings,key);if(key==='talkFade')(document.getElementById('talk-fade-value')??{}).textContent=input.value+'%';}
    preview();
   }
  };
