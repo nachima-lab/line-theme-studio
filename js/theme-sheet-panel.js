@@ -157,6 +157,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   if(!ready)reason='下書きを読み込んでいます…';
   else if(working)reason='処理が終わるまでお待ちください。';
   else if(!Object.keys(draft?.items??{}).length)reason='シート画像を取り込んでください。';
+  else if(Object.keys(draft.items).every(id=>(draft.excluded??[]).includes(id)))reason='採用する枠を1つ以上選んでください。';
   else if(targetConflict())reason='';
   else if(draft?.existing&&!baseProject())reason='下書きの作品が見つかりません。下書きを取り消してから続けてください。';
   else if(!registrationTarget)reason='ChatGPTの回答を確認して取り込み直してください。';
@@ -299,6 +300,15 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
    replacement.textContent='今の画像と入れ替え';
    row.append(replacement);
   }
+  const adopt=document.createElement('label'),check=document.createElement('input');
+  check.type='checkbox';check.checked=!(draft?.excluded??[]).includes(id);
+  adopt.append(check,' この枠を採用する');
+  check.addEventListener('change',()=>{
+   const excluded=new Set(draft?.excluded??[]);
+   if(check.checked)excluded.delete(id);else excluded.add(id);
+   draft={...draft,excluded:[...excluded]};void save();updateRegistration();
+  });
+  row.append(adopt);
   row.append(error);
   error.setAttribute('role','status');
   const display=createRecoverablePreview({
@@ -413,7 +423,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
     }catch{/* Optional preference only. */}
    }
    draft={...importingDraft,id:target.id,targetName:target.name,
-    targets:{...importingDraft?.targets,...targets},items:{...importingDraft?.items,...Object.fromEntries(entries)}};
+    targets:{...importingDraft?.targets,...targets},items:{...importingDraft?.items,...Object.fromEntries(entries)},excluded:(importingDraft?.excluded??[]).filter(id=>!entries.some(([slot])=>slot===id))};
    const field=backgroundFrameField(id);
    if(field&&draft.adjustments){
     draft.adjustments={...draft.adjustments};
@@ -550,7 +560,7 @@ export function setupThemeSheetPanel({commitDesign,openPartDesign,commit,checkPr
   if(apply.disabled||working||targetConflict())return;
   const keepInput=unimported();
   let failure;
-  const pending=draft,current=baseProject();
+  const excluded=new Set(draft?.excluded??[]);const pending={...draft,items:Object.fromEntries(Object.entries(draft.items).filter(([id])=>!excluded.has(id)))},current=baseProject();
   setWorking(true);
   try{
    if(keepInput&&!await confirmAnswer())return;
