@@ -552,3 +552,6 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 
 .talk-fade{display:grid;grid-template-columns:auto 1fr 3.5em;align-items:center;gap:.75rem;margin:1rem 0}
 .talk-fade input{width:100%}
+
+.preview-friends small,.preview-home-heading small{color:var(--home-sub-ink,inherit)}
+.menu-preview-items button{color:var(--menu-label-ink,#282521)}

@@ -332,27 +332,27 @@ export function setupExtraPreviews(editors){
  function renderSkin(skin){
   selectedSkin=skin;
   const android=platform.value==='android';
-  const sample=android?color(skin,'androidHomeHeader')??color(skin,'header'):color(skin,'tileSurface')??color(skin,'header');
+  const sample=android?color(skin,'androidHomeHeader')??color(skin,'header'):color(skin,'homeHeader')??color(skin,'header');
   home.style.backgroundColor=sample;
-  home.style.color=readableHeaderText(sample);
+  home.style.color=color(skin,'headerText')??readableHeaderText(sample);
   const homeBody=home.querySelector('.preview-home-body');
   if(homeBody&&sample){
    const body=(android?color(skin,'androidHomeBody'):color(skin,'homeBody'))??sample;
    homeBody.style.backgroundColor=body;
-   homeBody.style.color=readableHeaderText(body);
+   homeBody.style.color=readableHeaderText(body);homeBody.style.setProperty('--home-sub-ink',color(skin,'homeSubText')??readableHeaderText(body));
    const search=homeBody.querySelector('.preview-home-search');
    if(search)search.style.backgroundColor=(android?color(skin,'androidHomeSearch'):color(skin,'homeSearch'))??color(skin,'tileSurface')??body;
   }
   menuScroll.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':'';
   // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
-  menuScroll.style.setProperty('--menu-label-ink',verifiedSkins.has(skin.id)&&sample?
-   'color-mix(in srgb, '+sample+' 55%, #242424)':'#282521');
+  menuScroll.style.setProperty('--menu-label-ink',color(skin,'menuLabel')??'#282521');
   talk.style.setProperty('--talk-meta-ink',color(skin,'talkMeta')??'#282521');
+  const footer=talk.querySelector('.talk-footer');if(footer){footer.style.backgroundColor=color(skin,'talkFooter')??'';footer.style.color=color(skin,'headerText')??'';}
   updateView();
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);
    element.style.backgroundColor=background??'';
-   element.style.setProperty('--preview-ink',readableHeaderText(background));
+   element.style.setProperty('--preview-ink',key==='passcodeBackgroundKeypad'?(color(skin,'passcodeKeyText')??readableHeaderText(background)):(color(skin,'headerText')??readableHeaderText(background)));
   }
  }
  function retryFailed(){
