@@ -304,7 +304,7 @@ export function detailPlacement(pixels,profile,artwork=profile?backgroundArtwork
    }
   }
   const radius=Math.sqrt(radiusSquared);
-  const limit=side*.325;
+  const limit=side*.40;
   // Allow for rounding the translated image to whole pixels.
   const offset=Math.hypot((side/2-cx)%1,(side/2-cy)%1);
   if(radius+offset>limit)size=Math.max(1,Math.floor(side*(limit-1)/radius));
