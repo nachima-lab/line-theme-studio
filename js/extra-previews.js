@@ -352,7 +352,7 @@ export function setupExtraPreviews(editors){
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);
    element.style.backgroundColor=background??'';
-   element.style.setProperty('--preview-ink',key==='passcodeBackgroundKeypad'?(color(skin,'passcodeKeyText')??readableHeaderText(background)):(color(skin,'headerText')??readableHeaderText(background)));
+   element.style.setProperty('--preview-ink',key==='passcodeBackgroundKeypad'?(color(skin,'passcodeKeyText')??readableHeaderText(background)):readableHeaderText(background));
   }
  }
  function retryFailed(){
