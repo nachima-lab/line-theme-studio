@@ -107,12 +107,15 @@ function fullRect({width,height}){
 
 export function exteriorMask({data,width,height},threshold){
  const count=width*height,mask=new Uint8Array(count),queue=new Uint32Array(count);
+ // 薄グレーの背景シートだけ薄グレー判定を使う。純白背景では水彩の淡い輪郭や白いモチーフ内部へ侵入しない。
+ const corners=[0,width-1,count-width,count-1];
+ const allowGray=corners.some(pixel=>{const i=pixel*4,low=Math.min(data[i],data[i+1],data[i+2]),high=Math.max(data[i],data[i+1],data[i+2]);return low>=200&&low<threshold&&high-low<=24;});
  let read=0,write=0;
  function visit(pixel){
   if(mask[pixel])return;
   const i=pixel*4;
   const low=Math.min(data[i],data[i+1],data[i+2]),high=Math.max(data[i],data[i+1],data[i+2]);
-  if(data[i+3]&&low<threshold&&!(low>=200&&high-low<=24))return;
+  if(data[i+3]&&low<threshold&&!(allowGray&&low>=200&&high-low<=24))return;
   mask[pixel]=1;
   queue[write++]=pixel;
  }
