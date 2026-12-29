@@ -555,3 +555,5 @@ body[data-method="sheet"] :is(#workflow-progress,.preview-source-section,#menu-a
 
 .preview-friends small,.preview-home-heading small{color:var(--home-sub-ink,inherit)}
 .menu-preview-items button{color:var(--menu-label-ink,#282521)}
+
+.preview-friends .preview-sample-avatar{position:relative;overflow:hidden;border-radius:50%}.preview-friends .preview-sample-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

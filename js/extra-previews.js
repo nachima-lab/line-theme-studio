@@ -226,6 +226,10 @@ export function setupExtraPreviews(editors){
    show(url(passcodeSlot(currentProject,on,index)));
   });
   showProfiles.forEach((show,index)=>show(url(index?'profileGroup':'profilePersonal')));
+  for(const [id,slot] of [['home-profile-personal','profilePersonal'],['home-profile-group','profileGroup']]){
+   const img=document.getElementById(id);const src=url(slot);
+   if(img){if(src)img.src=src;else img.removeAttribute('src');img.hidden=!src;}
+  }
   for(const {button,show,index,title,badge,indicator} of menuButtons){
    const slot=menuSlot(index);
    if(badge)badge.hidden=!menuBadges.checked;
