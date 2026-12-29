@@ -347,7 +347,7 @@ export function setupExtraPreviews(editors){
   // ラベルの実測値はないため、確認済みの連動を採取済みのヘッダー色で参考表示する。
   menuScroll.style.setProperty('--menu-label-ink',color(skin,'menuLabel')??'#282521');
   talk.style.setProperty('--talk-meta-ink',color(skin,'talkMeta')??'#282521');
-  const footer=talk.querySelector('.talk-footer');if(footer){footer.style.backgroundColor=color(skin,'talkFooter')??'';footer.style.color=color(skin,'headerText')??'';}
+  const footer=document.querySelector('.talk-footer');if(footer){footer.style.backgroundColor=color(skin,'talkFooter')??'';footer.style.color=color(skin,'headerText')??'';}
   updateView();
   for(const [element,key] of [[upper,'passcodeBackgroundUpper'],[keypad,'passcodeBackgroundKeypad']]){
    const background=color(skin,key);
