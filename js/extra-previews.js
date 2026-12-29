@@ -305,7 +305,7 @@ export function setupExtraPreviews(editors){
    if(panel==='profile')names=[prefix+'_20.png',prefix+'_21.png'];
    if(panel==='menu'){
     const iconWidth=os==='ios26'?80:128;
-    names=[...(os==='ios26'?[]:['i_11.png']),...menuButtons.map(({index})=>{
+    names=[prefix+'_20.png',prefix+'_21.png',...(os==='ios26'?[]:['i_11.png']),...menuButtons.map(({index})=>{
      const slot=menuSlot(index);
      return OUTPUT_FILES.find(spec=>spec.slot===slot&&spec.width===iconWidth).name;
     })];
