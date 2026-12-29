@@ -116,7 +116,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#222222",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -320,7 +320,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#666666",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -422,7 +422,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#2E7CC4",
+     "value": "#FFFFFF",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -626,7 +626,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#5A4632",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -728,7 +728,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#B08A5E",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -830,7 +830,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#D32F2F",
+     "value": "#FFFFFF",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -932,7 +932,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#4A9A9A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1034,7 +1034,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#1F3A5F",
+     "value": "#FFFFFF",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1136,7 +1136,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1238,7 +1238,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#1290C6",
+     "value": "#FFFFFF",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1340,7 +1340,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#4FC3E8",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1442,7 +1442,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1544,7 +1544,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -1748,7 +1748,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#8A6D4B",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2054,7 +2054,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#C86A00",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2156,7 +2156,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2360,7 +2360,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#5A6B3A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2462,7 +2462,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2564,7 +2564,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2666,7 +2666,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2768,7 +2768,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2870,7 +2870,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#35B8B2",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -2972,7 +2972,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3074,7 +3074,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3176,7 +3176,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#F15A8A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3278,7 +3278,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3380,7 +3380,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3482,7 +3482,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#E58AA8",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3584,7 +3584,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#E58AA8",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3788,7 +3788,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3890,7 +3890,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#8A6AA8",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -3992,7 +3992,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4196,7 +4196,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#FFFFFF",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4400,7 +4400,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#E8452C",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4604,7 +4604,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#8A6D00",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4706,7 +4706,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#8A6D1A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4808,7 +4808,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#5A4A1A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -4910,7 +4910,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#E8A81A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -5012,7 +5012,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#5A4A1A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
@@ -5114,7 +5114,7 @@
      "measuredAt": "2026-12-29"
     },
     "passcodeKeyText": {
-     "value": "#8A6D1A",
+     "value": "#333333",
      "accuracy": "sampled",
      "measuredAt": "2026-12-29"
     }
