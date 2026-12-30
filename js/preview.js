@@ -12,9 +12,9 @@ export function readableHeaderText(hex){
 export const verifiedSkins=new Set(['brown_02','blue_02','beige_01']);
 
 export function renderPreview(skin){
- const header=color(skin,'header');
+ const header=color(skin,'talkHeader')??color(skin,'header');
  el.header.style.backgroundColor=header; // tileSurfaceではなくheader
- el.header.style.color=readableHeaderText(header);
+ el.header.style.color=color(skin,'talkHeaderText')??readableHeaderText(header);
  for(const bubble of el.other){
   bubble.style.backgroundColor=verifiedSkins.has(skin.id)?'#FFFFFF':color(skin,'otherBubble');
   bubble.style.color=verifiedSkins.has(skin.id)?'#000000':color(skin,'textOnOtherBubble');
