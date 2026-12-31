@@ -274,7 +274,7 @@ function profileMeasurement(pixels,background){
  let peak=255,count=0;
  while(peak>0&&(count+=histogram[peak])<support)peak--;
  if(peak<64)return pixels;
- const threshold=Math.round(peak*.45);
+ const threshold=Math.min(32,Math.round(peak*.45));
  const mask={width,height,data:new Uint8ClampedArray(data.length)};
  for(let p=0;p<contrast.length;p++)if(contrast[p]>=threshold)mask.data[p*4+3]=255;
  components(mask,(points,size)=>{
