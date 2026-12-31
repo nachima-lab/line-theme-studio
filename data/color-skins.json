@@ -40,8 +40,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#D5E0F4",
-          "accuracy": "sampled"
+          "value": "#84C226",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -127,6 +127,10 @@
         "talkHeaderText": {
           "value": "#111111",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#B8CFE3",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -150,8 +154,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFFFFF",
-          "accuracy": "sampled"
+          "value": "#5A5A5A",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#FFFFFF",
@@ -237,6 +241,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -260,8 +268,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#DDDDDD",
-          "accuracy": "sampled"
+          "value": "#C9D6DF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#505050",
@@ -347,6 +355,10 @@
         "talkHeaderText": {
           "value": "#111111",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -370,8 +382,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#C5DDEF",
-          "accuracy": "sampled"
+          "value": "#C2D9EC",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#35556D",
@@ -457,6 +469,10 @@
         "talkHeaderText": {
           "value": "#0E86D1",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -480,8 +496,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#2B2B2B",
-          "accuracy": "sampled"
+          "value": "#111111",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#FFFFFF",
@@ -567,6 +583,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#111111",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -590,8 +610,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EFCAB6",
-          "accuracy": "sampled"
+          "value": "#F2D0DA",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#615956",
@@ -677,6 +697,10 @@
         "talkHeaderText": {
           "value": "#8A7F6E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#EADBC3",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -700,8 +724,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFDA59",
-          "accuracy": "sampled"
+          "value": "#F5D13D",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#5E5145",
@@ -787,6 +811,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F5D13D",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -810,8 +838,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#E4DAC4",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#1A1A1A",
@@ -897,6 +925,10 @@
         "talkHeaderText": {
           "value": "#D9000D",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -921,7 +953,7 @@
         },
         "ownBubble": {
           "value": "#FFFFFF",
-          "accuracy": "sampled"
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#775744",
@@ -1007,6 +1039,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1030,8 +1066,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EBD49B",
-          "accuracy": "sampled"
+          "value": "#E6CC9E",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#6A3C1F",
@@ -1117,6 +1153,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#E6CC9E",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1140,8 +1180,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFF001",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#063158",
@@ -1227,6 +1267,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1250,8 +1294,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFF600",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#000000",
@@ -1337,6 +1381,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1360,8 +1408,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#9CD9F0",
-          "accuracy": "sampled"
+          "value": "#93D9F3",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#1C464F",
@@ -1447,6 +1495,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#93D9F3",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1470,8 +1522,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#81CC71",
-          "accuracy": "sampled"
+          "value": "#92D17F",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#4E4E4E",
@@ -1557,6 +1609,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#92D17F",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1580,8 +1636,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#AFDAFA",
-          "accuracy": "sampled"
+          "value": "#9FD2F0",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#1F3450",
@@ -1667,6 +1723,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#9FD2F0",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1690,8 +1750,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFD93B",
-          "accuracy": "sampled"
+          "value": "#FCCF00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#24120B",
@@ -1777,6 +1837,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FCCF00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1800,8 +1864,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#E5D5C2",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -1887,6 +1951,10 @@
         "talkHeaderText": {
           "value": "#7A4A36",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -1910,8 +1978,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFE3D3",
-          "accuracy": "sampled"
+          "value": "#E9DAC9",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#141414",
@@ -1997,6 +2065,10 @@
         "talkHeaderText": {
           "value": "#4A3A2E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#E9DAC9",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2020,8 +2092,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#E8A34A",
-          "accuracy": "sampled"
+          "value": "#EAA93E",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#331708",
@@ -2107,6 +2179,10 @@
         "talkHeaderText": {
           "value": "#9A5B2E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#EAA93E",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2130,8 +2206,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#DC9859",
-          "accuracy": "sampled"
+          "value": "#CD6F1E",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#553930",
@@ -2217,6 +2293,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#CD6F1E",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2240,8 +2320,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#8ADA8A",
-          "accuracy": "sampled"
+          "value": "#5FC36E",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -2327,6 +2407,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#5FC36E",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2350,8 +2434,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#71E393",
-          "accuracy": "sampled"
+          "value": "#58C78D",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -2437,6 +2521,10 @@
         "talkHeaderText": {
           "value": "#222222",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#58C78D",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2460,8 +2548,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#A9CD41",
-          "accuracy": "sampled"
+          "value": "#A9C25A",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#000000",
@@ -2547,6 +2635,10 @@
         "talkHeaderText": {
           "value": "#7A2E22",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#A9C25A",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2570,8 +2662,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFEA77",
-          "accuracy": "sampled"
+          "value": "#F9E766",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#52644B",
@@ -2657,6 +2749,10 @@
         "talkHeaderText": {
           "value": "#8FC31F",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F9E766",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2680,8 +2776,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#9FDFC6",
-          "accuracy": "sampled"
+          "value": "#8BD6BC",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#374A43",
@@ -2767,6 +2863,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#8BD6BC",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2790,8 +2890,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFF001",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#10576C",
@@ -2877,6 +2977,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -2900,8 +3004,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#F9CEBD",
-          "accuracy": "sampled"
+          "value": "#F3D0C1",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -2987,6 +3091,10 @@
         "talkHeaderText": {
           "value": "#1EB6C1",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F3D0C1",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3010,8 +3118,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#A0E1D9",
-          "accuracy": "sampled"
+          "value": "#A9DDD2",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#325552",
@@ -3097,6 +3205,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#A9DDD2",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3120,8 +3232,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#BAE4EC",
-          "accuracy": "sampled"
+          "value": "#7FD1D9",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#303A3A",
@@ -3207,6 +3319,10 @@
         "talkHeaderText": {
           "value": "#2F4A44",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#7FD1D9",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3230,8 +3346,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#7CD2CD",
-          "accuracy": "sampled"
+          "value": "#70C8C1",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#3A5655",
@@ -3317,6 +3433,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#70C8C1",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3340,8 +3460,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFDCE9",
-          "accuracy": "sampled"
+          "value": "#F9D9E4",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#282828",
@@ -3427,6 +3547,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F9D9E4",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3450,8 +3574,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFCBCD",
-          "accuracy": "sampled"
+          "value": "#FCE6DD",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#89464C",
@@ -3537,6 +3661,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FCE6DD",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3560,8 +3688,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFD2DC",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#000000",
@@ -3647,6 +3775,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3670,8 +3802,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFADC0",
-          "accuracy": "sampled"
+          "value": "#F7BAC8",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#505050",
@@ -3757,6 +3889,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F7BAC8",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3780,8 +3916,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EBB0BE",
-          "accuracy": "sampled"
+          "value": "#D8A7B7",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#523C41",
@@ -3867,6 +4003,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#D8A7B7",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -3890,8 +4030,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFF001",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#391A67",
@@ -3977,6 +4117,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4000,8 +4144,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EDDBF5",
-          "accuracy": "sampled"
+          "value": "#D9C8F1",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#564C5B",
@@ -4087,6 +4231,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#D9C8F1",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4110,8 +4258,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EDD9EC",
-          "accuracy": "sampled"
+          "value": "#DCCFF0",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#6A3C69",
@@ -4197,6 +4345,10 @@
         "talkHeaderText": {
           "value": "#6A3A5E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#DCCFF0",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4220,8 +4372,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#DBC9E8",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#5C5C5C",
@@ -4307,6 +4459,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4330,8 +4486,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#492E59",
-          "accuracy": "sampled"
+          "value": "#4A385D",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#492E59",
@@ -4417,6 +4573,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#4A385D",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4440,8 +4600,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFEB6B",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#3D1818",
@@ -4527,6 +4687,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4550,8 +4714,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#EFD8C9",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#673E26",
@@ -4637,6 +4801,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4660,8 +4828,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFB0B6",
-          "accuracy": "sampled"
+          "value": "#F7B9BC",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#76211D",
@@ -4747,6 +4915,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F7B9BC",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4770,8 +4942,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#F3DBA2",
-          "accuracy": "sampled"
+          "value": "#FBE7AD",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#383838",
@@ -4857,6 +5029,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FBE7AD",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4880,8 +5056,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FC9679",
-          "accuracy": "sampled"
+          "value": "#F57A3C",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#482729",
@@ -4967,6 +5143,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F5A08E",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -4990,8 +5170,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#F69A88",
-          "accuracy": "sampled"
+          "value": "#F57A52",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#3C2509",
@@ -5077,6 +5257,10 @@
         "talkHeaderText": {
           "value": "#6B5A1E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#F2A0A8",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -5100,8 +5284,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFE248",
-          "accuracy": "sampled"
+          "value": "#FACF00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#775F4A",
@@ -5187,6 +5371,10 @@
         "talkHeaderText": {
           "value": "#6B5A1E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FACF00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -5210,8 +5398,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFC948",
-          "accuracy": "sampled"
+          "value": "#FFFFFF",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#492B0E",
@@ -5297,6 +5485,10 @@
         "talkHeaderText": {
           "value": "#FFFFFF",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FBD000",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -5320,8 +5512,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFDA47",
-          "accuracy": "sampled"
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#633600",
@@ -5407,6 +5599,10 @@
         "talkHeaderText": {
           "value": "#6B5A1E",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FFEB00",
+          "sampled": "2026-12-31"
         }
       }
     },
@@ -5430,8 +5626,8 @@
           "accuracy": "sampled"
         },
         "ownBubble": {
-          "value": "#FFEB90",
-          "accuracy": "sampled"
+          "value": "#FEF1A8",
+          "sampled": "2026-12-31"
         },
         "textOnOtherBubble": {
           "value": "#45171B",
@@ -5517,6 +5713,10 @@
         "talkHeaderText": {
           "value": "#8A7A3A",
           "sampled": "2026-12-30"
+        },
+        "androidOwnBubble": {
+          "value": "#FEF1A8",
+          "sampled": "2026-12-31"
         }
       }
     }
