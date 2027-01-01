@@ -11,14 +11,14 @@ export function sheetSlots(state){
 
 export function sheetInstructions(project){
  const mode=project.production.design?.menuIconMode;
- const guidance=mode==='inverted'
+ const guidance=mode==='silhouette'?modeLabel(project.production.design):mode==='inverted'
   ?modeLabel(project.production.design)+'OFFシートを1枚取り込み、登録後に一括加工でON画像を作ります。ONシートの生成は不要です。'
   :mode==='derived'
   ?modeLabel(project.production.design)+'ONシートを1枚取り込み、登録後に既存の一括派生でOFF画像を作ります。'
   :mode==='separate'
   ?'別画像方式です。ONシートとOFFシートをそれぞれ作り、対応する欄に取り込みます。'
   :'OFF／ON方式は設計に未設定です。別画像として作る場合は両方の欄を使い、色味落としで作る場合はONだけを取り込んで既存の一括派生を使います。';
- const states=mode==='derived'?['on']:mode==='inverted'?['off']:['on','off'];
+ const states=['derived','silhouette'].includes(mode)?['on']:mode==='inverted'?['off']:['on','off'];
  return {guidance,prompts:Object.fromEntries(states.map(state=>[state,sheetPrompt(project,state)]))};
 }
 

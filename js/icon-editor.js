@@ -279,7 +279,7 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
 
  return (next,slots=[],selected)=>{
   const newPair=slots.map(item=>item.id).join(',');
-  const changed=project?.id!==next?.id||pair!==newPair;
+  const changed=project?.id!==next?.id||pair!==newPair||project?.production?.design?.menuIconMode!==next?.production?.design?.menuIconMode;
   project=next;pair=newPair;
   mode.hidden=!next||!slots.length;
   openPreview.hidden=mode.hidden;
@@ -292,8 +292,9 @@ export function setupIconEditor(commit,{openMenuPreview,selectOutput,autoplace=s
    status.textContent='';
    get('auto-options').open=false;
    get('auto-result').textContent='';
-   slot.replaceChildren(...menuSlots.map(item=>new Option(item.label,item.id)));
-   slot.value=selected??slots[0].id;
+   const linked=next.production?.design?.menuIconMode==='silhouette';
+   slot.replaceChildren(...menuSlots.filter(item=>!linked||item.id.endsWith('-on')).map(item=>new Option(item.label,item.id)));
+   slot.value=linked?(selected??slots[0].id).replace(/-off$/,'-on'):selected??slots[0].id;
   }
   renderPreview();
  };

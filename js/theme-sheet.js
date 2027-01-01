@@ -1,3 +1,4 @@
+import {shadow,sourceFor} from './silhouette.js';
 import {digitSlots,individual} from './passcode.js';
 import {sheetTalkGuide,talkPlacement} from './background-guide.js';
 import {components,splitArtwork,rememberWarning,sheetWarning} from './sheet-artwork.js';
@@ -80,11 +81,12 @@ export function sheetTalkPrompt(project=createProject('新しい着せかえ'),c
 }
 
 export function themePrompts(project=createProject('新しい着せかえ')){
+ const auto=project.production.design?.passcodeSilhouette;
  const text=id=>imagePrompt(project,slots.get(id),{generate:true}).text;
  return {
   ...sheetInstructions(project).prompts,
   mainImage:text('mainImage'),
-  ...(individual(project)?Object.fromEntries(['Off','On'].map(state=>['passcode'+state,[
+  ...(individual(project)?Object.fromEntries((auto?['On']:['Off','On']).map(state=>['passcode'+state,[
    'パスコード'+state.toUpperCase()+'専用の正方形2×2シートを1枚生成。純白背景、罫線・桁番号なし。各セル中央の78%以内に収め、隣と離してください。左上、右上、左下、右下の順に1〜4桁目です。',
    commonBlock(project),typeTemplate(project,'passcode'),submissionAdvice(slots.get('passcode'+state)),
    ...digitSlots(state).map(({id,label})=>label+'：'+cellDesign(project.production.design?.parts?.[id]))
@@ -93,6 +95,10 @@ export function themePrompts(project=createProject('新しい着せかえ')){
    '正方形の2列×2行シート。上段は白紙、下段は左からプロフィール個人、グループ。罫線なし。固定色の単色背景で、下段の各マスの中央にモチーフを置き、直径75%の円内に描いてください。モチーフをマスの下寄せにしないでください。',
    commonBlock(project),typeTemplate(project,'profile'),submissionAdvice(slots.get('profilePersonal')),
    ...DETAIL_SLOTS.slice(2).map(id=>slots.get(id).label+'：'+cellDesign(project.production.design?.parts?.[id]))
+  ].join('\n'):auto?[
+   '正方形2列×2行、罫線なし。左上は白紙、右上だけに純白背景で彩色パスコードONを描く。OFFは自動作成。下段は左からプロフィール個人、グループ。固定色の単色背景、中央直径75%の円内。',
+   commonBlock(project),typeTemplate(project,'passcode'),typeTemplate(project,'profile'),
+   ...DETAIL_SLOTS.slice(1).map(id=>slots.get(id).label+'：'+cellDesign(project.production.design?.parts?.[id]))
   ].join('\n'):[
    '次の2列×2行の等分シートを1枚作ってください。各セルは正方形です。罫線やラベルは描かず、絵柄がセルをまたがないようにしてください。以下の各原画の指示は指定セル内に適用し、完成画像は1枚のシートにまとめてください。',
    '上段は左からパスコードOFF、ON。下段は左からプロフィール個人、グループ。',
@@ -376,14 +382,22 @@ async function splitDetails(blob,profilesOnly=false,state){
   const upper=cells.slice(0,2).map((cell,i)=>({
    x:i?mid:0,y:0,width:i?w-mid:mid,height:h,side:Math.max(cell.width,cell.height)
   }));
-  if(state){
+  if(state&&state!=='commonOn'){
    const grid=upper.concat(upper.map(cell=>({...cell,y:h,height:image.naturalHeight-h})))
     .map(({x,y,width,height})=>({x,y,width,height}));
    const items=await splitArtwork(image,grid,w,image.naturalHeight,digitSlots(state),true);
    for(const [,item] of items)item.preview=await makeWorkingPreview(item.blob);
    return items;
   }
-  const entries=profilesOnly?[]:await splitArtwork(image,upper,w,h,cells.slice(0,2).map(cell=>slots.get(cell.id)),true);
+  let entries=[];
+  if(state==='commonOn'){
+   const half=document.createElement('canvas');
+   half.width=w-mid;half.height=h;
+   try{
+    half.getContext('2d').drawImage(image,-mid,0);
+    entries=await splitArtwork(half,[{...upper[1],x:0}],w-mid,h,[slots.get('passcodeOn')],true);
+   }finally{half.width=half.height=1;}
+  }else if(!profilesOnly)entries=await splitArtwork(image,upper,w,h,cells.slice(0,2).map(cell=>slots.get(cell.id)),true);
   for(const [,item] of entries)item.preview=await makeWorkingPreview(item.blob);
   for(const {id,x,y,width,height} of cells.slice(2)){
    const side=Math.max(width,height);
@@ -402,11 +416,27 @@ async function splitDetails(blob,profilesOnly=false,state){
  }
 }
 
+async function withShadows(entries,design){
+ for(const [id,image] of [...entries]){
+  const off=id.replace(/-on$/,'-off').replace(/^passcodeOn/,'passcodeOff');
+  const pair=sourceFor(design,off);
+  if(pair)entries.push([off,await shadow(image,pair.color,off)]);
+ }
+ return entries;
+}
+
 export async function themeSheetImages(group,file,project){
+ const design=project.production.design;
+ const auto=design?.passcodeSilhouette;
+ if(auto&&(group==='passcodeOn'||group==='details'&&!individual(project))){
+  const entries=await splitDetails(file,false,group==='details'?'commonOn':'On');
+  return withShadows(entries,design);
+ }
  if(group==='details')return splitDetails(file,individual(project));
  if(individual(project)&&['passcodeOff','passcodeOn'].includes(group))return splitDetails(file,false,group.slice(8));
  if(group==='on'||group==='off'){
   const images=await splitIconSheet(file,group);
+  if(group==='on'&&design?.menuIconMode==='silhouette')return withShadows(images,design);
   if(group==='on'&&project.production.design?.menuIconMode==='derived'){
    const [saturation,lightness,opacity]=offToneSliderValues(project.production.design.offTonePercent).map(value=>value/100);
    for(const [id,image] of [...images]){

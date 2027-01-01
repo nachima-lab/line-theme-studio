@@ -101,12 +101,15 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  const typed=expand(type,initial);
  const configured=hasPartDesign(part);
  const revision=type!=='character'&&revise&&configured;
- const menuTargets=menuSet??menuPair;
+ const auto=p.design?.menuIconMode==='silhouette'&&type==='icon';
+ const targets=menuSet??menuPair;
+ const menuTargets=auto?targets?.filter(item=>item.id.endsWith('-on')):targets;
+ if(auto||type==='passcode'&&p.design?.passcodeSilhouette)texts.push('ONのみ彩色して制作します。OFFは制作室でONの輪郭を保った単色シルエットにするため、生成も個別設計も不要です。');
  const consultation=type!=='character'&&(revision||!configured&&!generate||Boolean(menuTargets));
  const target=slot.label+'（枠ID: '+slot.id+'）';
  texts.push(menuSet
   ?'メニューアイコン9種類のモチーフ・主な配色・シルエットを一覧にして、全体の統一感と見分けやすさを一緒に相談してください。保存済み設計も一覧に含め、重複は残す理由がある場合だけ残してください。題材の種類や配分は作品に合わせて提案してください。まだ画像やJSONを出力しないでください。'
-  :menuPair
+  :menuPair&&auto?'ON画像のモチーフと配置だけを相談してください。':menuPair
   ?'このメニューアイコンのOFF／ONをセットで相談してください。世界観に合わせて、共通モチーフ・大きさ・向き・配置、各状態のデザインと小さく表示したときの違いを提案してください。色、状態、装飾の変化は一例です。まだ画像やJSONを出力せず、私と相談して決めてください。'
   :revision
   ?target+'の保存済み個別設計をもとに、変更したい項目だけを相談したいです。ほかの項目は維持し、まだ画像は生成しないでください。'
@@ -134,7 +137,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
  }
  if(type==='icon'&&consultation){
   texts.push('機能名は画像の登録先です。機能を連想させる題材にするか、作品の世界観・統一感・視認性を優先して自由に選ぶかは、作品ごとに相談して決めてください。どちらも前提にしないでください。他のアイコンと主な色やシルエットが似すぎないようにしてください。');
-  texts.push('OFF／ONは別々に制作するか、一方から派生するかを作品ごとに相談して決め、彩度落としを前提にしないでください。派生する場合は基準画像と変える点を決め、外形・大きさ・中心位置・余白を揃えてください。別制作では個別設計を優先し、共通点と変更点を決めてください。実画像の参照は登録済みの場合だけにしてください。');
+  if(!auto)texts.push('OFF／ONは別々に制作するか、一方から派生するかを作品ごとに相談して決め、彩度落としを前提にしないでください。派生する場合は基準画像と変える点を決め、外形・大きさ・中心位置・余白を揃えてください。別制作では個別設計を優先し、共通点と変更点を決めてください。実画像の参照は登録済みの場合だけにしてください。');
  }
  if(menuTargets){
   for(const {id,label} of menuTargets){
@@ -193,7 +196,7 @@ export function imagePrompt(project,slot,{part=project.production.design?.parts[
   const format=JSON.stringify({sheetVersion:1,...(menuSet?{menuIconMode:p.design?.menuIconMode??'separate'}:{}),parts:Object.fromEntries((menuTargets??[slot]).map(({id})=>[id,examples]))});
   texts.push('相談がまとまり、私が了承したら、次の形式のJSONだけを出力してください。枠IDは変更せず、未決定の項目は省略できます。'
    +(menuSet?' 変更する枠だけ出力し、その枠の保存済み項目は変更しないものも含めて出力してください。回答全体を64 KiB以内に収め、確定した題材は motifs、具体的な配色・シルエットは composition、状態の差は stateNotes に記録してください。準備タブの企画取り込みに貼り付け、差分を確認して保存します。'
-    :menuPair?' OFF／ON両方の枠に、確定した共通点・個別のデザイン・切り替え時の違いを記録してください。':revision?' 変更が決まった項目だけを出力してください。':'')
+    :menuPair&&auto?' ONの枠だけに記録してください。':menuPair?' OFF／ON両方の枠に、確定した共通点・個別のデザイン・切り替え時の違いを記録してください。':revision?' 変更が決まった項目だけを出力してください。':'')
    +' characterIds には既存のIDだけを使い、登場させない場合は空配列にしてください。'
    +(revision?'':' 共通設計に合わせる場合は characterIds を省略してください。')
    +(all.length?' 使用できるID：'+all.map(character=>character.id+'（'+character.name+'）').join('、'):'')

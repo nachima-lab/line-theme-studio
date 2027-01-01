@@ -1,3 +1,4 @@
+import {synchronize,sourceFor,shadow} from './silhouette.js';
 import {updatePaletteAction,changedTargetMessage} from './sheet-review.js';
 import {setupPreviewEdits} from './preview-edit.js';
 import {projectLabel,setupRecent} from './studio-home.js';
@@ -205,7 +206,8 @@ async function activateSheetProject(id){
 const themeSheet=setupThemeSheetPanel({
  commitDesign,openPartDesign,
  ensureProject:async project=>{
-  const exists=collection.projects.some(item=>item.id===project.id);
+  const exists=collection.projects.find(item=>item.id===project.id);
+  if(exists)project=await synchronize(exists,project);
   const projects=exists?collection.projects.map(item=>item.id===project.id?project:item):[...collection.projects,project];
   await changeCollection(()=>defineCollection(projects,project.id));
   return collection.activeId===project.id;
@@ -355,7 +357,7 @@ async function commitDesign(projectId,build,complete){
    if(saveError)throw saveError;
    const project=activeProject();
    if(project?.id!==projectId)throw new Error('対象の作品を開き直してください。');
-   const updated=resetVariantPalette(project,build(project));
+   const updated=await synchronize(project,resetVariantPalette(project,build(project)));
    const next=defineCollection(collection.projects.map(item=>item.id===projectId?updated:item),projectId);
    await commitCollection(next);
    success=true;
@@ -454,7 +456,12 @@ function imageChanges(project,slotId,item,{rememberOriginal=false,replacement=fa
 
 function setImage(slotId,item,options){
  pendingImages.delete(slotId);
- updateProject(imageChanges(activeProject(),slotId,item,options));
+ const current=activeProject(),design=current.production.design;
+ if((slotId.startsWith('menu-')&&design?.menuIconMode==='silhouette')||
+    (slotId.startsWith('passcode')&&design?.passcodeSilhouette)){
+  return commitDesign(current.id,p=>({...p,...imageChanges(p,slotId,item,options)}),()=>{});
+ }
+ updateProject(imageChanges(current,slotId,item,options));
  if(item)partPanel.refreshSubmission(slotId);
  if(slotId==='talkBackground')showBackground();
  else renderAssetSlot(slotId);
@@ -500,6 +507,7 @@ async function registerThemeSheet(draft,before){
    let updated=themeProject(draft,existing);
    if(existing)updated=resetVariantPalette(existing,updated);
    updated=withSheetImages(updated,draft);
+   updated=await synchronize(existing??{images:{},production:{}},updated);
    const projects=existing?collection.projects.map(project=>project===existing?updated:project):[...collection.projects,updated];
    await commitCollection(defineCollection(projects,updated.id));
    success=true;
@@ -525,7 +533,22 @@ function selectImage(slotId,fileInput){
   if(!isCurrent())return;
   try{
    const item=slotId.startsWith('profile')?await importProfile(file):{name:file.name,blob:file,preview:await makeWorkingPreview(file)};
-   if(isCurrent())setImage(slotId,item,{replacement:true,imported:true});
+   if(!isCurrent())return;
+   // This queue is awaited by runOperation, so never start a nested commit here.
+   const off=slotId.replace(/-on$/,'-off').replace(/^passcodeOn/,'passcodeOff');
+   const pair=sourceFor(activeProject().production.design,off);
+   if(pair?.id===slotId){
+    const muted=await shadow(item,pair.color,off);
+    if(!isCurrent())return;
+    const p=activeProject(),changes=imageChanges(p,slotId,item,{replacement:true,imported:true});
+    changes.images[off]=muted;
+    delete changes.production.undo[off];
+    Object.assign(changes,variantImageProgress({...p,...changes},[[off,muted]],{imported:true}));
+    pendingImages.delete(slotId);
+    updateProject(changes);
+    renderAssetSlot(slotId);renderAssetSlot(off);
+    themeSheet.render(collection.projects);
+   }else if(!pair)setImage(slotId,item,{replacement:true,imported:true});
   }catch{
    if(isCurrent())alert('画像を読み込めませんでした。PNGまたはJPEGをお試しください。');
   }finally{

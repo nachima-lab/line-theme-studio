@@ -1,3 +1,4 @@
+import {sourceFor} from './silhouette.js';
 import {digits,individual} from './passcode.js';
 // 展開テーブルの固定値。原画座標と白判定は作品ごとの初期値。
 export const PNG_LIMIT=1_000_000;
@@ -46,7 +47,16 @@ const digitFiles=OUTPUT_FILES.map(file=>{
   const index=Number(file.name.slice(2,4))-12;
   return Object.freeze({...file,slot:file.slot+(1+Math.floor(index/2))});
 });
-export const outputFiles=project=>individual(project)?digitFiles:OUTPUT_FILES;
+export function outputFiles(project){
+ const files=individual(project)?digitFiles:OUTPUT_FILES;
+ const design=project?.production?.design;
+ if(design?.menuIconMode!=='silhouette'&&!design?.passcodeSilhouette)return files;
+ return files.map(file=>{
+  const pair=sourceFor(design,file.slot);
+  const original=pair&&project.images?.[pair.id]?.blob;
+  return original?{...file,original,tint:pair.color,placementSlot:pair.id}:file;
+ });
+}
 const iconSlots=[...digits.map(slot=>slot.id),...new Set(icons.map(spec=>spec.slot))];
 const clamp=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
 export function readIconSettings(value){
@@ -57,7 +67,7 @@ export function readIconSettings(value){
  return standard;
 }
 export function iconPlacement(spec,settings){
- const {scale,dx,dy,gScale,gdx,gdy}=readIconSettings(settings?.iconSettings?.[spec.slot]);
+ const {scale,dx,dy,gScale,gdx,gdy}=readIconSettings(settings?.iconSettings?.[spec.placementSlot??spec.slot]);
  return spec.width===80
   ?{scale:gScale??scale,dx:gdx??Math.round(dx*68/108),dy:gdy??Math.round(dy*44/130)}
   :{scale,dx,dy};
