@@ -1,3 +1,4 @@
+import {sourceFor} from './silhouette.js';
 import {isDigit} from './passcode.js';
 import {activeSlots} from './store.js';
 import {copyWithDesignCheck} from './bulk-parts.js';
@@ -181,16 +182,20 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
    target.classList.add('part-primary');
   }
   const nextPair=pair&&menuPairs[(menuPairs.findIndex(slot=>menuPairId(slot.id)===pair)+1)%menuPairs.length];
-  const next=nextPair||nextImage(project,id)||activeSlots(project)[activeSlots(project).findIndex(slot=>slot.id===id)+1];
+  let next=nextPair||nextImage(project,id)||activeSlots(project)[activeSlots(project).findIndex(slot=>slot.id===id)+1];
+  const source=next&&sourceFor(project.production.design,next.id);
+  if(source)next=slots.find(slot=>slot.id===source.id);
   get('next-slot').hidden=!next;
   if(next)get('next-slot').textContent=pair&&menuPairId(next.id)
    ?'次のペアへ：'+next.label.replace(/ (OFF|ON)$/,''):'次の画像へ：'+next.label;
   session.next=next;
+  const silhouette=pair&&project.production.design?.menuIconMode==='silhouette';
+  copy.hidden=Boolean(silhouette||sourceFor(project.production.design,id));
   copy.textContent=pair?'OFF画像生成の指示をコピー':'画像作成の指示をコピー';
   get('copy-on').hidden=!pair;
-  offReferenceField.hidden=!pair||!project.images[pair+'-off']?.blob;
+  offReferenceField.hidden=silhouette||!pair||!project.images[pair+'-off']?.blob;
   if(offReferenceField.hidden)offReference.checked=false;
-  get('switch-side').hidden=!pair;
+  get('switch-side').hidden=silhouette||!pair;
   if(pair){
    get('switch-side').textContent=id.endsWith('-on')?'OFFの個別設計を手編集':'ONの個別設計を手編集';
    get('pair-manual').querySelector('summary').textContent=(id.endsWith('-on')?'ON':'OFF')+'の構図・配置の詳細';
@@ -398,6 +403,8 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
  function open(slot,opener,restored){
   const project=activeProject();
   if(!project||session?.saving)return;
+  const linked=sourceFor(project.production.design,slot.id);
+  if(linked)slot=slots.find(item=>item.id===linked.id);
   if(isWorkspace()&&session.slot.id===slot.id){
    if(document.body.dataset.workflowStage!=='create')openStage('create');
    get('heading').focus();
@@ -421,6 +428,7 @@ export function setupPartPanel({openPartDesign,editingProject,commitAdjustment,s
   get('close').hidden=!character;
   get('manual').hidden=character||Boolean(pair);
   get('manual').open=false;
+  copy.hidden=false;
   copy.textContent='画像作成の指示をコピー';
   get('copy-on').hidden=!pair;
   get('download-character').hidden=true;

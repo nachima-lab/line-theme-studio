@@ -5,18 +5,23 @@ const own=Object.hasOwn;
 const encoder=new TextEncoder();
 const fields={
  workName:'作品名',worldview:'世界観',style:'画風',colors:'固定色',
- characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',passcodeMode:'パスコード方式',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）',invertedIcon:'反転方式の設定'
+ characters:'キャラクター',motifs:'モチーフ',notes:'補足・禁止事項',passcodeMode:'パスコード方式',menuIconMode:'メニューアイコンのOFF／ON方式',offTonePercent:'OFFの色の残り具合（%）',silhouetteIcon:'メニューのシルエット色',passcodeSilhouette:'パスコードのシルエット色',invertedIcon:'反転方式の設定'
 };
 
-export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式',inverted:'反転方式'};
-export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFに別の絵柄・構図・状態の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）、同じ単色線画を使い線画色と背景図形で区別するなら inverted（反転方式）です。inverted の場合は invertedIcon に offColor（省略可）、onIconColor、onBackgroundColor、shape（circle または rounded）、backgroundSizePercent（省略可）を記録してください。derived でOFFの淡さが合意済みなら、ONの色をどの程度残すかを offTonePercent に0〜100の整数で記録してください（例：55%相当なら55）。未設定や separate の場合は省略してください。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
+export const MENU_ICON_MODES={separate:'別画像方式',derived:'色味落とし方式',silhouette:'シルエット方式',inverted:'反転方式'};
+export const MENU_ICON_MODE_GUIDANCE='OFF／ONの表現から作品共通の方式を決め、設計JSONの menuIconMode に記録してください。OFFがONと同じ外形で内部の線・陰影なしの単色なら silhouette を優先し、例 "menuIconMode":"silhouette","silhouetteIcon":{"color":"#B6A99A"} の形で記録。パスコードも独立して適用時のみ "passcodeSilhouette":{"color":"#B6A99A"} を追加。色は固定色または合意した#RRGGBB。OFFに別の絵柄・構図・状態の指定があれば separate（別画像方式）、同じ絵柄から制作室で色味を落としてOFFを作るなら derived（色味落とし方式）、同じ単色線画を使い線画色と背景図形で区別するなら inverted（反転方式）です。inverted の場合は invertedIcon に offColor（省略可）、onIconColor、onBackgroundColor、shape（circle または rounded）、backgroundSizePercent（省略可）を記録してください。derived でOFFの淡さが合意済みなら、ONの色をどの程度残すかを offTonePercent に0〜100の整数で記録してください（例：55%相当なら55）。未設定や separate の場合は省略してください。技術的な方式の選択や確認をユーザーに求めず、相談で合意した表現に基づいて決めてください。';
 function passcodeMode(value){
  if(value!=='common'&&value!=='individual')fail('passcodeMode','common または individual を指定してください');
  return value;
 }
 function menuIconMode(value){
- if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）、derived（色味落とし方式）、inverted（反転方式）のいずれかを指定してください');
+ if(typeof value!=='string'||!own(MENU_ICON_MODES,value))fail('menuIconMode','separate（別画像方式）、derived（色味落とし方式）、inverted（反転方式）、silhouette（シルエット方式）のいずれかを指定してください');
  return value;
+}
+function silhouette(value){
+ object(value,'シルエット',['color']);
+ if(typeof value.color!=='string'||!HEX_COLOR.test(value.color))fail('シルエット色','#RRGGBB形式で入力してください');
+ return {color:value.color.toUpperCase()};
 }
 function invertedIcon(value){
  object(value,'invertedIcon',['offColor','onIconColor','onBackgroundColor','shape','backgroundSizePercent']);
@@ -108,7 +113,7 @@ export function parseDesignSheet(raw,slots){
   characters:value=>characters(value,'characters'),
   motifs:value=>motifs(value,'motifs'),
   notes:value=>text(value,'notes',4000),
-  passcodeMode,menuIconMode,offTonePercent,invertedIcon,
+  passcodeMode,menuIconMode,offTonePercent,invertedIcon,silhouetteIcon:silhouette,passcodeSilhouette:silhouette,
   parts:value=>parts(value,'parts',slots)
  };
  return Object.fromEntries(Object.entries(readers).filter(([key])=>own(data,key)).map(([key,read])=>[key,read(data[key])]));
@@ -147,6 +152,8 @@ export function serializeDesignSheet(project,slots){
   ...(design?.passcodeMode===undefined?{}:{passcodeMode:design.passcodeMode}),
   ...(design?.menuIconMode===undefined?{}:{menuIconMode:design.menuIconMode}),
   ...(design?.offTonePercent===undefined?{}:{offTonePercent:design.offTonePercent}),
+  ...(design?.silhouetteIcon?{silhouetteIcon:design.silhouetteIcon}:{}),
+  ...(design?.passcodeSilhouette?{passcodeSilhouette:design.passcodeSilhouette}:{}),
   ...(design?.invertedIcon===undefined?{}:{invertedIcon:design.invertedIcon}),
   parts:design?.parts??{}
  };
@@ -157,11 +164,13 @@ export function serializeDesignSheet(project,slots){
 }
 
 export function validateDesign(value,slots){
- object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','passcodeMode','menuIconMode','offTonePercent','invertedIcon']);
+ object(value,'制作設計',['characters','motifs','notes','parts','redo','lastImport','passcodeMode','menuIconMode','offTonePercent','invertedIcon','silhouetteIcon','passcodeSilhouette']);
  const result={
   ...(own(value,'passcodeMode')?{passcodeMode:passcodeMode(value.passcodeMode)}:{}),
   ...(own(value,'menuIconMode')?{menuIconMode:menuIconMode(value.menuIconMode)}:{}),
   ...(own(value,'offTonePercent')?{offTonePercent:offTonePercent(value.offTonePercent)}:{}),
+  ...(own(value,'silhouetteIcon')?{silhouetteIcon:silhouette(value.silhouetteIcon)}:{}),
+  ...(own(value,'passcodeSilhouette')?{passcodeSilhouette:silhouette(value.passcodeSilhouette)}:{}),
   ...(own(value,'invertedIcon')?{invertedIcon:invertedIcon(value.invertedIcon)}:{}),
   characters:characters(own(value,'characters')?value.characters:[],'characters'),
   motifs:motifs(own(value,'motifs')?value.motifs:[],'motifs'),
@@ -193,7 +202,7 @@ export function designDiff(project,sheet,slots){
  const {world,style,colors,design}=project.production;
  const current={workName:project.name,worldview:world,style,colors,
   characters:design?.characters??[],motifs:design?.motifs??[],notes:design?.notes??'',passcodeMode:design?.passcodeMode??null,menuIconMode:design?.menuIconMode??null,
-  offTonePercent:design?.offTonePercent??null,invertedIcon:design?.invertedIcon??null};
+  offTonePercent:design?.offTonePercent??null,silhouetteIcon:design?.silhouetteIcon??null,passcodeSilhouette:design?.passcodeSilhouette??null,invertedIcon:design?.invertedIcon??null};
  const rows=[];
  function add(key,label,before,after){
   if(JSON.stringify(before)===JSON.stringify(after))return;

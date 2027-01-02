@@ -14,6 +14,7 @@ const groups=[
 
 export function modeLabel(design){
  if(design?.menuIconMode==='separate')return '別画像方式（ON・OFFをそれぞれ作成）';
+ if(design?.menuIconMode==='silhouette')return 'シルエット方式。彩色したONだけを作成し、OFFは制作室で外形を保ち'+(design.silhouetteIcon?.color??'#B6A99A')+'の単色にします。';
  if(design?.menuIconMode==='inverted')return '反転方式（共通原画からOFF・ONを加工）';
  if(design?.menuIconMode!=='derived')return '方式未設定（ON・OFFの両方を集計）';
  const tone=design.offTonePercent;
@@ -27,7 +28,7 @@ function filled(part){
 
 export function partGroups(project){
  const design=project?.production.design;
- const targets=activeSlots(project).filter(({id})=>design?.menuIconMode==='derived'?!id.endsWith('-off'):design?.menuIconMode==='inverted'?!id.endsWith('-on'):true);
+ const targets=activeSlots(project).filter(({id})=>!design?.passcodeSilhouette||!id.startsWith('passcodeOff')).filter(({id})=>['derived','silhouette'].includes(design?.menuIconMode)?!id.endsWith('-off'):design?.menuIconMode==='inverted'?!id.endsWith('-on'):true);
  return groups.map(([label,match])=>{
   const slots=targets.filter(({id})=>match(id));
   return {label,slots,missing:slots.filter(({id})=>!filled(design?.parts?.[id]))};
@@ -100,8 +101,9 @@ export function partProposal(project,{allModes=false}={}){
   'メニューは3×3の白背景で各セル中央の約80%に配置。別画像方式はONとOFFの対応を揃えます。2×2のパスコードは純白背景、プロフィールは作品の固定色から選んだ単色背景で、直径65%の中央の円に収め、四隅と上端15%は背景だけにします。',
   'トーク背景の提出はiOS 1482×1334px、Android 1300×1300px。トーク背景は左下・中央下・右下・模様全面などを必ず相談しplacementに記録してください。小物は横28〜72%・縦58〜95%の下方に幅16%・高さ10%以内が目安。メニュー背景の柄は左43%以内。ガイドは生成時の条件です。'
  ];
+ if(design?.passcodeSilhouette)lines[2]='設定済みの枠は維持し、変更は理由を示して了承を得てください。パスコードはONのみ設計。OFFは同じ輪郭で'+design.passcodeSilhouette.color+'の単色に自動変換します。';
  const seen=new Set();
- for(const group of partGroups(allModes?{production:{design:{passcodeMode:design?.passcodeMode}}}:project)){
+ for(const group of partGroups(allModes&&!design?.passcodeSilhouette&&design?.menuIconMode!=='silhouette'?{production:{design:{passcodeMode:design?.passcodeMode}}}:project)){
   for(const slot of group.slots){
    const type=templateForSlot(slot.id),part=promptPart(slot,design?.parts?.[slot.id]);
    if(!seen.has(type)){

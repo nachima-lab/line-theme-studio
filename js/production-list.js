@@ -1,3 +1,4 @@
+import {sourceFor} from './silhouette.js';
 import {setupMenuIconSheetPanel} from './menu-icon-sheet-panel.js';
 import {hasPartDesign,imagePrompt} from './image-prompt.js';
 import {activeSlots,ALL_SLOTS} from './store.js';
@@ -7,7 +8,7 @@ const menuOff=id=>/^menu-.+-off$/.test(id);
 export const menuPairId=id=>/^menu-.+-(off|on)$/.test(id??'')?id.replace(/-(off|on)$/,''):null;
 
 export function nextImage(project,exclude){
- const excluded=slot=>slot.id===exclude;
+ const excluded=slot=>slot.id===exclude||sourceFor(project.production.design,slot.id);
  const {images,production:{design}}=project;
  const redo=activeSlots(project).find(slot=>!excluded(slot)&&images[slot.id]&&design?.redo.includes(slot.id));
  if(redo)return {...redo,redo:true};
@@ -114,10 +115,16 @@ export function setupProductionList({openPartDesign,selectTool,toggleRedo,openPa
    if(id.startsWith('passcode')){
     const hidden=!activeSlots(project).some(slot=>slot.id===id);
     card.hidden=hidden;
-    const option=previewSlot.querySelector('option[value="'+id+'"]');
-    option.hidden=option.disabled=hidden;
     if(hidden&&previewSlot.value===id)previewSlot.value='mainImage';
    }
+   const automatic=sourceFor(project?.production.design,id);
+   if(id.startsWith('menu-')||id.startsWith('passcode')){
+    const option=previewSlot.querySelector('option[value="'+id+'"]');
+    option.disabled=option.hidden=Boolean(automatic)||!activeSlots(project).some(slot=>slot.id===id);
+    if(automatic&&previewSlot.value===id)previewSlot.value=automatic.id;
+   }
+   if(automatic)card.hidden=true;
+   else if(id.startsWith('menu-'))card.hidden=false;
    const registered=Boolean(project?.images[id]);
    const marked=Boolean(project?.production.design?.redo.includes(id));
    const design=hasPartDesign(project?.production.design?.parts[id]);
